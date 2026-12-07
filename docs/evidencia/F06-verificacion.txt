@@ -1,0 +1,22 @@
+F06 · verificación final (2026-11-22, stack local)
+
+npm run lint ............ sin errores
+npm run typecheck ....... sin errores
+npm run build ........... correcto (Next 16.4.6)
+npm test (Vitest) ....... 29 de 29
+npm run test:integration  26 de 26 (4 archivos, contra el stack local real; incluye revocación de personal)
+npm run test:resilience . 2 de 2 (caída y recuperación del correo)
+LazyMotion .............. portada y archivo: JS 609 -> 558 KB; resto sin cambios
+npm run test:db (pgTAP) . 183 de 183 (7 archivos)
+npm run test:e2e ........ 451 aprobadas, 5 omitidas a propósito (4 motores: desktop-chromium, mobile-chromium, mobile-webkit, desktop-firefox)
+npm run contrast:photos . todo cumple AA tras reforzar el velo del héroe
+npm audit ............... 0 vulnerabilidades
+Secretos en el bundle ... 0 apariciones de SUPABASE_SECRET_KEY / JOBS_SECRET en .next/static
+
+Nota: ejecutar Vitest desde Git Bash con la ruta /e/... duplica módulos y falla
+("failed to find the current suite"); usar PowerShell o la ruta E:\...
+
+No verificado (requiere terceros/dispositivos): reporte real de Mercado Pago, cámara en celular físico con HTTPS,
+proveedor de correo real, límites vigentes de Netlify/Supabase, lector de pantalla real.
+
+Responsive (2026-11-23): tests/e2e/responsive.spec.ts, 120/120 en 4 motores; suite completa 571 aprobadas / 5 omitidas. Capturas en docs/evidencia/responsive/.

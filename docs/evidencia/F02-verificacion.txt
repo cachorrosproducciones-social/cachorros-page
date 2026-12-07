@@ -1,0 +1,110 @@
+# Evidencia F02 · 2026-11-21 · Windows 11 · Docker Desktop · sin secretos
+
+## Versiones
+node v22.23.3 · npm 10.9.9
+Docker version 29.8.2, build 7fc2dff
+Docker Compose version v5.5.1
+supabase CLI 3.2.0
+PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GC
+
+## Imágenes del stack local
+cachorros-web-1 | cachorros-web | Up 30 seconds (healthy)
+supabase_studio_cachorros-local | public.ecr.aws/supabase/studio:2026.11.16-sha-51bd16d | Up 2 minutes (healthy)
+supabase_pg_meta_cachorros-local | public.ecr.aws/supabase/postgres-meta:v0.100.0 | Up 2 minutes (healthy)
+supabase_storage_cachorros-local | public.ecr.aws/supabase/storage-api:v1.96.0 | Up 2 minutes (healthy)
+supabase_rest_cachorros-local | public.ecr.aws/supabase/postgrest:v16.5 | Up 2 minutes
+supabase_inbucket_cachorros-local | public.ecr.aws/supabase/mailpit:v1.31.3 | Up 2 minutes (healthy)
+supabase_auth_cachorros-local | public.ecr.aws/supabase/gotrue:v2.198.0 | Up 2 minutes (healthy)
+supabase_kong_cachorros-local | public.ecr.aws/supabase/kong:2.8.1 | Up 2 minutes (healthy)
+supabase_db_cachorros-local | public.ecr.aws/supabase/postgres:17.12.0.000 | Up 2 minutes (healthy)
+
+## npm run lint
+> cachorros-producciones@0.1.0 lint
+> eslint .
+
+
+## npm run typecheck
+> cachorros-producciones@0.1.0 typecheck
+> tsc --noEmit
+
+
+## npm test
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+## npm run test:db
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/000_base.test.sql .. ok
+All tests successful.
+Files=1, Tests=4,  0 wallclock secs ( 0.01 usr +  0.00 sys =  0.01 CPU)
+Result: PASS
+
+## npm run stack:health
+✓ Supabase Auth  (navegador → http://127.0.0.1:58321) → 200
+✓ Supabase REST  (PostgREST) → 200
+✓ Mailpit        (http://127.0.0.1:58324) → 200
+✓ Studio         (http://127.0.0.1:58323) → 200
+✓ Postgres       (pg_isready en contenedor) → 200
+✓ Next.js        (http://127.0.0.1:3000) → 200
+✓ Contenedor Next → Supabase por host.docker.internal → ok
+
+## npm run test:e2e (contra el contenedor, 3 proyectos)
+Running 12 tests using 3 workers
+
+  ok  1 [desktop-chromium] › tests\e2e\smoke.spec.ts:5:3 › arranque (F02) › la portada abre sin errores de consola ni solicitudes fallidas (222ms)
+  ok  3 [mobile-chromium] › tests\e2e\smoke.spec.ts:5:3 › arranque (F02) › la portada abre sin errores de consola ni solicitudes fallidas (267ms)
+  ok  4 [desktop-chromium] › tests\e2e\smoke.spec.ts:19:3 › arranque (F02) › no hay desborde horizontal (148ms)
+  ok  5 [mobile-chromium] › tests\e2e\smoke.spec.ts:19:3 › arranque (F02) › no hay desborde horizontal (252ms)
+  ok  6 [desktop-chromium] › tests\e2e\smoke.spec.ts:25:3 › arranque (F02) › axe no encuentra violaciones (577ms)
+  ok  8 [desktop-chromium] › tests\e2e\smoke.spec.ts:31:3 › arranque (F02) › salud: la app responde y la ruta a Supabase está resuelta (34ms)
+  ok  7 [mobile-chromium] › tests\e2e\smoke.spec.ts:25:3 › arranque (F02) › axe no encuentra violaciones (599ms)
+  ok  9 [mobile-chromium] › tests\e2e\smoke.spec.ts:31:3 › arranque (F02) › salud: la app responde y la ruta a Supabase está resuelta (23ms)
+  ok  2 [desktop-firefox] › tests\e2e\smoke.spec.ts:5:3 › arranque (F02) › la portada abre sin errores de consola ni solicitudes fallidas (1.0s)
+  ok 10 [desktop-firefox] › tests\e2e\smoke.spec.ts:19:3 › arranque (F02) › no hay desborde horizontal (451ms)
+  ok 11 [desktop-firefox] › tests\e2e\smoke.spec.ts:25:3 › arranque (F02) › axe no encuentra violaciones (649ms)
+  ok 12 [desktop-firefox] › tests\e2e\smoke.spec.ts:31:3 › arranque (F02) › salud: la app responde y la ruta a Supabase está resuelta (20ms)
+
+  12 passed (3.3s)
+
+## db advisors
+Target: local stack (127.0.0.1:58322)
+No issues found
+{"results":[],"message":"db advisors","target":{"kind":"local","host":"127.0.0.1","port":58322}}
+
+## npm run stack:reset-db -- --yes (reconstrucción de la base LOCAL vacía)
+Resetting local database...
+Recreating database...
+Initialising schema...
+Seeding globals from roles.sql...
+Seeding data from supabase/seed.sql...
+Restarting containers...
+Finished supabase db reset.
+{"version":"","message":"Reset local database.","target":{"kind":"local","host":"127.0.0.1","port":58322}}
+
+## test:db tras el reset
+Files=1, Tests=4,  0 wallclock secs ( 0.01 usr +  0.01 sys =  0.02 CPU)
+Result: PASS
+
+## Next.js standalone build (npm run build) y build Docker: ver stack:up (imagen cachorros-web construida con npm ci + next build)
+
+## ACTUALIZACIÓN: interfaz visual implementada (2026-11-21)
+### npm run lint / typecheck
+> eslint .
+
+> tsc --noEmit
+
+### npm test
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+### npm run test:db
+Files=1, Tests=4,  0 wallclock secs ( 0.01 usr +  0.00 sys =  0.01 CPU)
+Result: PASS
+### stack:health
+✓ Supabase Auth  (navegador → http://127.0.0.1:58321) → 200
+✓ Supabase REST  (PostgREST) → 200
+✓ Mailpit        (http://127.0.0.1:58324) → 200
+✓ Studio         (http://127.0.0.1:58323) → 200
+✓ Postgres       (pg_isready en contenedor) → 200
+✓ Next.js        (http://127.0.0.1:3000) → 200
+✓ Contenedor Next → Supabase por host.docker.internal → ok
+### test:e2e (contenedor, desktop-chromium + mobile-chromium + desktop-firefox)
+  82 passed (24.4s)

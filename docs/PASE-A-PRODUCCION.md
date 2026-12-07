@@ -1,0 +1,157 @@
+# Pase a producción · migraciones, datos y configuración
+
+> **Última actualización:** 2026-12-06 · **Estado de producción:** *no existe todavía* (no hay proyecto remoto de Supabase vinculado; `supabase/.temp/project-ref` no existe).
+> **DOCUMENTO VIVO.** Actualizalo en el mismo cambio en que ocurra algo de esta lista:
+> - agregás una **migración** → sumá una fila a la tabla de la sección 3;
+> - el código lee una **variable de entorno** nueva → sumala a la sección 7 y a [`.env.example`](../.env.example);
+> - una migración o una función exige **datos de referencia** nuevos → sumalo a [`supabase/prod/`](../supabase/prod/README.md) y a la sección 4;
+> - resolvés (o descubrís) un **bloqueo** → actualizá la sección 8;
+> - cambia el hosting, el proveedor de correo o la forma de desplegar → sección 5 y 8.
+
+## 0. Reglas que no se negocian
+
+1. **Producción se toca solo con autorización expresa del propietario, operación por operación.** Esto incluye crear el proyecto, vincularlo, empujar migraciones, correr los scripts de `supabase/prod/`, configurar Auth y desplegar. Un chat anterior o este documento **no** son autorización.
+2. **Primero en un proyecto de ensayo (staging), después en producción.** Los mismos pasos, el mismo orden, el mismo script de verificación.
+3. **El CLI de Supabase opera sobre LOCAL por defecto.** Sin `--remote`, `db push`, `migration list`, `db dump`, `db advisors` y `gen types` apuntan a la base local. Con `--remote` apuntan al proyecto **vinculado**. Verificá siempre la línea `Target:` que imprime el comando **antes** de continuar (debe decir `remote`, con el ref que esperás).
+4. **Nunca** `--include-seed` en remoto: `supabase/seed.sql` es material de prueba (salones, fechas y precios ficticios).
+5. **Una migración ya aplicada en cualquier ambiente compartido no se edita.** Los cambios se hacen con una migración nueva. (Las que solo están en tu base local sí se podrían reescribir, pero evitalo: ya hay pruebas y tipos generados sobre ellas.)
+6. Ningún secreto en el repositorio, en este documento ni en el chat. Ver sección 7.
+
+## 1. Dónde estamos hoy
+
+- 14 migraciones en `supabase/migrations/`, **todas aplicadas en la base local** y **ninguna en remoto** (no hay remoto).
+- Verificado el 2026-12-06: `npx supabase db diff --schema public,storage` → *«No schema changes found»*. Es decir, **las migraciones reproducen exactamente el esquema local**: no hay cambios hechos a mano que falten en un archivo. Volvé a correrlo antes de cada pase.
+- Una base remota recién creada **no queda lista para operar** solo con las migraciones (sección 4).
+
+## 2. Cómo agregar una migración nueva (flujo local)
+
+1. Crear el archivo con marca de tiempo posterior a la última: `supabase/migrations/<AAAAMMDDHHMMSS>_<descripcion>.sql`. Cambios chicos y ordenados; un tema por archivo.
+2. Seguir los principios de las existentes: RLS en todo lo expuesto, sin permisos de escritura directos, funciones con `search_path` fijo y el rol comprobado **dentro** de la función, y una fila en `audit_log` por cada cambio. Revisá una migración reciente (p. ej. `20261205120000_hero_slides.sql`) como molde.
+3. Aplicar en local: `npx supabase migration up` (aplica solo las pendientes, **no** borra datos).
+4. Regenerar los tipos: `npx supabase gen types --lang typescript > src/lib/database.types.tmp`, revisar el diff contra `src/lib/database.types.ts` y reemplazarlo si es solo lo esperado. (`npm run db:types` hace lo mismo pero escribe directo sobre el archivo.)
+5. Escribir la prueba en `supabase/tests/database/NNN_*.test.sql` (pgTAP) y correr `npm run test:db`. **Hoy `010_catalog_rls` falla por la fecha del seed** (ver `ESTADO-ACTUAL.md`); las demás deben pasar.
+6. Comprobar que no quedó deriva: `npx supabase db diff --schema public,storage` debe decir *No schema changes found*.
+7. **Actualizar este documento** (tabla de la sección 3) y `ESTADO-ACTUAL.md`, y agregar el registro en `ENTREGA-Y-CONTINUIDAD.md`.
+
+## 3. Migraciones, en orden de aplicación
+
+`supabase db push` las aplica en este orden y registra cada una en `supabase_migrations.schema_migrations`.
+
+| # | Archivo | Qué hace | Escribe datos | En producción |
+|---|---|---|---|---|
+| 1 | `20261121191608_profiles_legal_staff` | Perfiles, documentos legales versionados, aceptaciones, roles del personal, disparador de alta. | No | Pendiente |
+| 2 | `20261121191611_catalog` | Salones, eventos, tipos y tandas, vista `agenda`. | No | Pendiente |
+| 3 | `20261121221113_orders_inventory_proofs_reconciliation` | Pedidos, inventario sin sobreventa, comprobantes, conciliación manual, auditoría. **Crea el bucket privado `comprobantes`.** | Bucket | Pendiente |
+| 4 | `20261121225744_batch_quota_guard` | El cupo de una tanda no puede bajar de lo ya retenido. | No | Pendiente |
+| 5 | `20261121235224_tickets_door_refunds_outbox` | Tickets con QR de ingreso único, puerta, bandeja de correo (`email_outbox`). | No | Pendiente |
+| 6 | `20261122184405_rate_limits_retention_operation` | Límite de frecuencia compartido, retención de comprobantes abandonados. | No | Pendiente |
+| 7 | `20261125010335_site_admin_panel` | Ajustes del sitio, biblioteca de medios, funciones `admin_*`. **Crea el bucket público `site-media` y la fila única de `site_settings`.** | Fila + bucket | Pendiente |
+| 8 | `20261125231453_disable_regret_requests` | Apaga las solicitudes de arrepentimiento (decisión del propietario). No borra datos; reversible. | No | Pendiente |
+| 9 | `20261125232013_disable_refunds` | Apaga las devoluciones. No borra datos; reversible. | No | Pendiente |
+| 10 | `20261126002321_staff_orders` | Pantalla unificada «Pedidos»: consultas de solo lectura. | No | Pendiente |
+| 11 | `20261126140000_hero_sin_fusiones` | Corrige el texto por defecto de la portada (solo si sigue siendo el original). | Actualiza 1 fila | Pendiente |
+| 12 | `20261203130000_drive_connection` | Conexión a Google Drive (token cifrado; solo `service_role`). | No | Pendiente |
+| 13 | `20261205120000_hero_slides` | Carrusel de portada: tabla `hero_slides` (1 a 3 imágenes) y funciones de administración. | **Inserta 2 filas** (ver nota) | Pendiente |
+| 14 | `20261206120000_admin_event_capacity` | `admin_event_capacity()`: cupo y retenidas por evento en una consulta. | No | Pendiente |
+
+**Nota sobre la #13 (importante).** Siembra el carrusel con la imagen de portada actual de `site_settings` (en una base nueva es `/media/pista-02.jpg`) y, si no está, agrega `/media/pista-01.jpg`. Las dos son **fotos de ejemplo de terceros (CC BY)**. No se edita la migración; **después del pase hay que reemplazarlas desde Panel → Portada** (el script `99-verificar.sql` lo marca como `INFO` en el control 13).
+
+Las migraciones **8 y 9** no son destructivas, pero sí **retiran permisos**: si en el futuro el propietario quiere devoluciones, hay que volver a otorgarlos con una migración nueva, no editando estas.
+
+## 4. Lo que `db push` NO lleva a producción
+
+Esto es lo que dejaría el pase «a medias». Cada ítem tiene su lugar:
+
+| Falta | Qué pasa si no se hace | Cómo se resuelve |
+|---|---|---|
+| **Versiones legales vigentes** (`legal_documents`) | El registro de compradores **falla** («No hay versiones legales vigentes publicadas»). | `supabase/prod/01-referencia.sql` (con los textos legales definitivos ya publicados en la web). |
+| **Al menos un salón** (`venues`) | No se pueden crear eventos: el selector de salón queda vacío y **no hay pantalla para crear salones**. | `supabase/prod/01-referencia.sql`. Para sumar más salones después, hoy hace falta SQL (o desarrollar esa pantalla: está en `ESTADO-ACTUAL.md`, pendientes). |
+| **Primera cuenta administradora** | Nadie entra al panel (la función que da roles exige un admin existente). | La persona se registra y confirma el correo; luego `supabase/prod/02-primer-admin.sql`. El resto del equipo, desde `/admin/usuarios`. |
+| **Configuración de Auth** | Enlaces de confirmación que apuntan a localhost, correos que no salen, límites de local. | Panel de Supabase → Authentication (lista abajo). `supabase/config.toml` solo rige en local. |
+| **Variables de entorno** | La app no arranca o muestra datos de ejemplo. | Sección 7. |
+| **Programador (cron)** de correo y limpieza | Los avisos no se envían y los comprobantes abandonados no se retiran. | Sección 5, paso 12. |
+| **Buckets** | — | **Ya** se crean en las migraciones #3 y #7 (verificado). No hay que crearlos a mano. |
+
+**Auth, valores a fijar en el proyecto remoto** (hoy en `supabase/config.toml`, que es solo local):
+
+- `site_url` = dirección pública del sitio; `additional_redirect_urls` = esa misma dirección con `/**`.
+- Confirmación de correo **activada** (`enable_confirmations = true`).
+- **SMTP propio** del proveedor de correo (el SMTP integrado de Supabase está pensado para pruebas y tiene límites muy bajos: no sirve para vender entradas).
+- Límites de frecuencia de Auth, largo mínimo de contraseña (hoy 8), vencimiento del JWT (hoy 3600 s) y rotación del token de renovación.
+- `timebox` e `inactivity_timeout` de sesión (no se fijan en local; ver `docs/SEGURIDAD-CHECKLIST.md`).
+- **MFA (TOTP) para administración**: hoy desactivado en local a propósito; **es un bloqueo para publicar**.
+
+## 5. Procedimiento paso a paso
+
+Todos los comandos desde la raíz del proyecto, con el CLI del proyecto (`npx supabase …`). **Cada paso con `--remote` requiere autorización (regla 0.1).**
+
+1. **Preparar.** Confirmar con el propietario: proyecto de ensayo primero, luego producción; quién es dueño de las cuentas; región; que se acepta el costo/plan. Crear el proyecto y guardar la contraseña de la base en un gestor de contraseñas (no en un archivo del proyecto).
+2. **Vincular.** `npx supabase link --project-ref <ref>`. Revisar que el ref sea el del ambiente correcto.
+3. **Ver el estado remoto.** `npx supabase migration list --remote` → debe mostrar las 14 locales **sin** par remoto (base vacía). Si muestra otras, **detenerse** y entender por qué.
+4. **Respaldo.** `npx supabase db dump --remote -f respaldo-AAAAMMDD.sql` (y `--data-only` en otro archivo). El volcado **no incluye el contenido de Storage**: fotos y comprobantes se respaldan aparte. Guardar fuera del repositorio.
+5. **Ensayo.** `npx supabase db push --remote --dry-run` → debe listar exactamente las migraciones pendientes, en orden. Comparar con la tabla de la sección 3.
+6. **Aplicar.** `npx supabase db push --remote`. **Sin** `--include-seed`. **Sin** `--include-roles` salvo que se necesite y se entienda. El CLI actualiza además los *secretos de vault* que declare `supabase/config.toml` (salvo `--skip-vault`): hoy ese archivo **no define ninguno** (solo un bloque `[db.vault]` comentado), así que no se empuja nada. Si algún día se agregan secretos de vault locales, usar `--skip-vault` para que no viajen a producción.
+7. **Confirmar historial.** `npx supabase migration list --remote` → todas con par local y remoto.
+8. **Datos de referencia** (sección 4): `supabase/prod/01-referencia.sql` y `02-primer-admin.sql`, cada uno en **dos pasadas** (ensayo → `commit`).
+9. **Verificar.** Correr `supabase/prod/99-verificar.sql`. **Cero `FALLA`.** Los `INFO` (fotos de ejemplo, última migración) se leen y se anotan.
+10. **Asesores de seguridad/rendimiento.** `npx supabase db advisors --remote --type all --level warn`. Corregir lo bloqueante con una migración nueva (flujo de la sección 2).
+11. **Tipos.** Si el esquema remoto debería ser igual al local, `npx supabase gen types --remote` no debería cambiar nada respecto de `src/lib/database.types.ts`. Si cambia, hay deriva: investigar antes de seguir.
+12. **Configuración y despliegue.**
+    - Configurar Auth (sección 4) y las variables (sección 7) **en el proveedor de hosting, para ese ambiente**.
+    - **Construir de nuevo** para ese ambiente: las `NEXT_PUBLIC_*` se incorporan al bundle en el build; cambiarlas exige reconstruir.
+    - Programar un cron que llame con `Authorization: Bearer <JOBS_SECRET>` a `POST /api/jobs/emails` (cada pocos minutos) y `POST /api/jobs/cleanup` (una vez al día).
+    - HTTPS y HSTS los define la plataforma de despliegue; el código no los activa (comentarios en `next.config.ts` y `src/proxy.ts`).
+13. **Recorrido mínimo en el ambiente real** (con datos y transacciones autorizados):
+    - `GET /api/health` → `{"app":"ok","supabase":"ok"}`.
+    - Registro de una cuenta nueva: **llega el correo de confirmación** y el enlace vuelve al dominio correcto.
+    - El sitio carga el carrusel de portada (las imágenes de Storage se ven: la CSP permite el origen de Supabase).
+    - Compra de una entrada de prueba: reserva → pantalla de pago **sin** el aviso «Datos bancarios de ejemplo» → subir comprobante.
+    - Panel: ingresar por `/admin/ingresar`, confirmar el pedido, ver el QR en «Mis entradas», escanear en `/puerta/<evento>` (entrada válida y segundo intento «ya usada»).
+    - Sesiones separadas: tener una cuenta de comprador abierta en el sitio y otra del personal en el panel **en el mismo navegador**; cerrar una no cierra la otra.
+    - Indexación: no existe `/robots.txt` (el proyecto controla la indexación solo con la etiqueta `<meta name="robots">` del layout). Ver el código fuente de `/`: debe **permitir** indexar (ver bloqueo en sección 8), y el de `/admin/ingresar` debe seguir diciendo `noindex`. El `sitemap.xml` sí existe.
+14. **Si algo falla.** Pausar la venta (campo «Pausar la venta» del evento), volver al despliegue anterior y evaluar. Las migraciones **no tienen «deshacer»**: se corrige hacia adelante con una migración nueva o, si el daño es de datos, se restaura el respaldo del paso 4 (con autorización). No «arreglar a mano» el esquema: rompe la regla de que las migraciones son la fuente de verdad.
+
+## 6. Mantenimiento después de publicar
+
+- Antes de **cada** pase de migraciones: pasos 3 a 7 de arriba, más `99-verificar.sql` y `db advisors`.
+- Periódicamente: `99-verificar.sql` (control de salud de datos y permisos), respaldo, revisión de consumo contra los límites del plan (`docs/PRESUPUESTO-Y-LIMITES.md`).
+- La bandeja `/admin/correos` muestra avisos fallidos: si hay, revisar el proveedor de correo.
+
+## 7. Variables de entorno por ambiente
+
+Definidas en [`.env.example`](../.env.example) (verificado contra el código el 2026-12-06). **Los valores reales nunca van en el repositorio.**
+
+| Variable | Obligatoria en producción | Notas |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Sí | `https://<dominio>`. Se hornea en el build. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Sí | `https://<ref>.supabase.co`. Se hornea en el build. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sí | Pública por diseño (la protege la RLS). Se hornea en el build. |
+| `SUPABASE_SECRET_KEY` | **Sí** | Clave de servicio: acceso total a la base. Solo servidor. |
+| `SUPABASE_URL_INTERNAL` | **Sí, en la práctica** | En producción = la misma URL pública que `NEXT_PUBLIC_SUPABASE_URL`. El acceso a datos cae a la pública si falta, **pero** `/api/health` la usa para comprobar Supabase (sin ella informa `supabase: "not_configured"`, y el recorrido de verificación espera `"ok"`) y `compose.yaml` aborta si no está. Solo difiere de la pública en local con Docker. |
+| `PAYMENT_ALIAS`, `PAYMENT_HOLDER` | **Sí** | Sin alias, la pantalla de pago muestra el aviso de ejemplo y un alias de prueba. Datos reales: los confirma el propietario. |
+| `MAIL_ADAPTER`, `MAIL_FROM` | **Sí** (ver bloqueo) | Hoy el adaptador solo admite `mailpit` (local) o `none`. **No existe adaptador de producción.** |
+| `JOBS_SECRET` | **Sí** | Habilita `/api/jobs/emails` y `/api/jobs/cleanup`. Largo y aleatorio. |
+| `PROOF_RETENTION_DAYS` | No | Por defecto 90. El plazo legal lo confirma el propietario. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TOKEN_KEY` | Solo si se usa Drive | `GOOGLE_TOKEN_KEY` se genera **una vez** y se conserva: si se pierde, hay que volver a conectar Drive. |
+
+Sin uso en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL` (solo local) y `MERCADOPAGO_ACCESS_TOKEN` (reservada; el código actual no la lee).
+
+## 8. Bloqueos antes de publicar (estado al 2026-12-06)
+
+Marcá cada uno con fecha cuando se resuelva. **Ninguno está resuelto.**
+
+| Bloqueo | Detalle | Dónde |
+|---|---|---|
+| **No hay adaptador de correo de producción** | `MAIL_ADAPTER` solo acepta `mailpit` y `none`. En producción cada aviso (pedido recibido, confirmado, observado) **falla y se reintenta 5 veces** y queda como fallido. Hay que implementar un adaptador (SMTP o API del proveedor elegido) en `src/lib/mail.ts`. Aparte, los correos de Auth (confirmación, recuperación) salen por el SMTP configurado en Supabase. | `src/lib/mail.ts` |
+| **El sitio está marcado como no indexable** | `robots: { index: false, follow: false }` en `src/app/layout.tsx` (comentario: «hasta publicar»). Hay que cambiarlo al lanzar. El panel debe seguir sin indexarse (ya lo fija su propio layout). | `src/app/layout.tsx` |
+| **Textos legales en borrador** | `/condiciones` y `/privacidad` dicen «Borrador de maqueta». Los define Cachorros. Mientras tanto la versión vigente es `2026-11-borrador` (solo seed local) y el control 07 de `99-verificar.sql` la rechaza. | `src/app/(site)/{condiciones,privacidad}` |
+| **Datos de cobro** | `PAYMENT_ALIAS` y `PAYMENT_HOLDER` reales. | Variables de entorno |
+| **Fotos de terceros** | Las fotos de `public/media/*` y las de los eventos de ejemplo son CC BY 2.0 de terceros (crédito en el pie del sitio). Reemplazar por las propias desde el panel; con las propias se puede quitar el crédito. | Panel → Portada y fotos de evento |
+| **Texto de relleno** | «Descripciones de formatos: texto de ejemplo, a validar con Cachorros.» en la sección «Siete años bailando». | `src/components/landing.tsx` |
+| **MFA de administración** | Pendiente (ver `docs/SEGURIDAD-CHECKLIST.md`). | Auth remoto |
+| **Valores de sesión y límites de Auth** | A fijar en el proyecto remoto. | Auth remoto |
+| **Google Drive sin probar con cuenta real** | Conectar, crear carpeta y subir un archivo grande. | `/admin/drive` |
+| **Destino de despliegue sin decidir** | El plan menciona Netlify Free, pero **no hay `netlify.toml`** y el proyecto trae `Dockerfile` (salida `standalone`). Hay que decidir (Netlify, contenedor en un servicio, etc.) y documentarlo acá. Medir el consumo contra los planes (`docs/PRESUPUESTO-Y-LIMITES.md`). | — |
+| **Cuentas del equipo** | Crear las cuentas reales (admin, pagos, puerta por evento). El personal que hoy usa `/admin` **tiene que volver a ingresar una vez** porque la sesión del panel pasó a una cookie propia (`sb-cachorros-staff-token`). | `/admin/usuarios` |
+| **Contenido real** | Primer evento, precios, salón y fechas reales; contactos y redes en Panel → Contacto y redes. | Panel |
+| **Repositorio Git** | El proyecto **no está bajo Git** (ver `ESTADO-ACTUAL.md`). | — |

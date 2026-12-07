@@ -1,0 +1,61 @@
+{
+  "name": "cachorros-producciones",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cachorros Producciones: agenda, venta de entradas por transferencia y control de puerta.",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:resilience": "vitest run --config vitest.resilience.config.mts --passWithNoTests",
+    "test:integration": "vitest run --config vitest.integration.config.mts --passWithNoTests",
+    "test:db": "supabase test db",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "docs:check": "node scripts/verify-docs.mjs",
+    "stack:up": "node scripts/stack.mjs up",
+    "stack:down": "node scripts/stack.mjs down",
+    "stack:status": "node scripts/stack.mjs status",
+    "stack:health": "node scripts/stack.mjs health",
+    "stack:reset-db": "node scripts/stack.mjs reset-db",
+    "design:screens": "node design/export-screenshots.mjs",
+    "ui:screens": "node scripts/capture-ui.mjs",
+    "contrast:photos": "node scripts/contrast-on-photos.mjs",
+    "weight:pages": "node scripts/page-weight.mjs",
+    "load:test": "node scripts/load-test.mjs",
+    "dev:users": "node scripts/dev-users.mjs",
+    "dev:orders": "node scripts/dev-orders.mjs",
+    "db:types": "supabase gen types --lang typescript > src/lib/database.types.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
+    "@types/qrcode": "1.5.6",
+    "motion": "14.14.0",
+    "next": "16.4.6",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.15.0",
+    "eslint-config-next": "16.4.6",
+    "pngjs": "5.0.0",
+    "supabase": "3.2.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

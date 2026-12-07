@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+# Material de trabajo de diseño que se regenera
+design/media-src/
+.impeccable/
+.playwright-admin/

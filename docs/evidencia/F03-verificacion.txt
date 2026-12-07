@@ -1,0 +1,42 @@
+# Evidencia F03 + landing · 2026-11-21 · local · sin secretos
+
+## Versiones
+node v22.23.3 · supabase CLI 3.2.0 · PostgreSQL 17.12 on x86_64-pc-linux-gnu,
+
+## Migraciones aplicadas
+20261121191608_profiles_legal_staff.sql
+20261121191611_catalog.sql
+
+## npm run lint / typecheck
+> eslint .
+
+> tsc --noEmit
+
+## npm test
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+## npm run test:integration
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+## npm run test:db (pgTAP)
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/000_base.test.sql ......... ok
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/010_catalog_rls.test.sql .. ok
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/020_auth_legal.test.sql ... ok
+All tests successful.
+Files=3, Tests=42,  1 wallclock secs ( 0.01 usr  0.02 sys +  0.01 cusr  0.01 csys =  0.05 CPU)
+Result: PASS
+## supabase db advisors
+No issues found
+{"results":[],"message":"db advisors","target":{"kind":"local","host":"127.0.0.1","port":58322}}
+## stack:health
+✓ Supabase Auth  (navegador → http://127.0.0.1:58321) → 200
+✓ Supabase REST  (PostgREST) → 200
+✓ Mailpit        (http://127.0.0.1:58324) → 200
+✓ Studio         (http://127.0.0.1:58323) → 200
+✓ Postgres       (pg_isready en contenedor) → 200
+✓ Next.js        (http://127.0.0.1:3000) → 200
+✓ Contenedor Next → Supabase por host.docker.internal → ok
+## npm run build
+✓ Compiled successfully in 1006ms
+## test:e2e (contenedor: desktop-chromium, mobile-chromium, mobile-webkit, desktop-firefox)
+  190 passed (1.2m)  [segunda corrida tras ampliar un timeout; la primera dio 189 y 1 intermitente de WebKit bajo carga, que pasó 3 de 3 aislada]

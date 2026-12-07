@@ -1,0 +1,28 @@
+# Checklist de seguridad (CALIDAD-Y-DESPLIEGUE.md → «Controles de seguridad»)
+
+Fecha: 2026-11-22 (actualizado 2026-12-06: sesiones separadas del panel y del sitio). Estado en entorno local. «Pendiente de F07» = depende de la configuración remota, que solo se toca a pedido del propietario.
+
+| Control | Estado | Evidencia |
+|---|---|---|
+| RLS y permisos explícitos en todo lo expuesto | Hecho | pgTAP (183), advisors de Supabase sin hallazgos |
+| Roles controlados en servidor; funciones privilegiadas con `search_path` fijo y chequeo de rol dentro | Hecho | migraciones; pgTAP 020/030/050 |
+| Autoría y evento en los controles de acceso (puerta por evento) | Hecho | integración `sessions-revocation` («rol de puerta de un evento no sirve en otro») |
+| **Revocación del personal** | Hecho | Los roles se leen de `staff_roles` en cada solicitud, no del JWT: al quitar el rol, la MISMA sesión pierde el acceso al instante (integración, 2 casos). Para una baja completa: borrar el rol y cerrar sesiones con la API de administración (`auth.admin.signOut(jwt, "global")`); verificado que el refresh token deja de servir |
+| **Caducidad de sesiones** | Revisado; valores a fijar en remoto | Local: JWT 1 h, rotación de refresh token activada (reuso 10 s). `timebox` e `inactivity_timeout` de Auth **no se fijan en local** (requieren plan Pro en Supabase remoto; confirmarlo). Mitigación vigente: el rol se evalúa en la base, así que un JWT vivo no da privilegios revocados. **Decisión pendiente (propietario/F07):** inactividad máxima para personal |
+| **MFA para administración de producción** | **Pendiente de F07** (no se activa en local a propósito) | `[auth.mfa.totp] enroll_enabled` está en `false` en `supabase/config.toml` local. En producción hay que: activar TOTP, hacer que `requireStaff` exija sesión `aal2` para `admin` y `payments` (comprobar `aal` con `getAuthenticatorAssuranceLevel`), agregar pantalla de alta de factor y ensayar la recuperación si se pierde el dispositivo. No se implementó antes: sin proyecto remoto no se puede probar de punta a punta ni definir el plan de recuperación |
+| Bucket privado, firma real del tipo de archivo, tamaño, nombres generados, URLs firmadas cortas tras autorizar | Hecho | unit `files`, e2e, bucket `comprobantes` |
+| Retiro de comprobantes rechazados/abandonados | Hecho (plazo legal a confirmar) | `/api/jobs/cleanup`, pgTAP 060 |
+| Límites de frecuencia en registro, recuperación, compras, carga, solicitudes y escaneo | Hecho en lo propio; registro/recuperación dependen de Auth | `rate_limit_hit`; Auth: valores remotos pendientes de F07 |
+| Cookies y redirecciones seguras, cabeceras, orígenes en mutaciones | Hecho | e2e `security.spec.ts` |
+| Credenciales de servicio solo en servidor, fuera de versionado | Hecho | 0 apariciones en `.next/static`; `.env*` fuera del proyecto versionable |
+| **Logs sin QR, comprobantes, datos bancarios, tokens ni correos sin redactar** | Hecho (auditoría de código) | El código de la aplicación **no escribe logs propios** (no hay `console.*` en `src/`). Los mensajes de error que llegan a los logs de Next son de Supabase/validación y no incluyen datos de personas. Los avisos por correo guardan destinatario en la bandeja (tabla con RLS), no en logs. Revisar de nuevo si en F07 se agrega un servicio de monitoreo |
+| Auditoría de aprobaciones, anulaciones y escaneos con actor, referencia y fecha | Hecho | `audit_log`, tabla `scans`; pgTAP |
+| Acceso operativo mínimo | Hecho en el diseño | roles `admin`, `payments`, `door` por evento |
+| Revisar lo accesible como anónimo, comprador, producción y puerta | Hecho | pgTAP 010 + e2e por rol |
+
+**Panel de administración (F08):** autorización en la base (cada función `admin_*` comprueba el rol adentro y falla con 42501 para comprador, pagos y anónimo; probado por API real), sin escritura directa a `site_settings`/`site_media`, bucket `site-media` sin políticas de escritura (probado: ni el admin con su sesión sube o borra), subida validada por contenido, URLs de redes restringidas a https y a su dominio (sin `javascript:`), rutas de imagen sin `..`, rol `admin` protegido contra auto-remoción y contra dejar al sitio sin admin, `updated_by` fuera de la lectura pública, cambios de ajustes, medios y roles en `audit_log`, código de QR nunca completo en las listas. Texto del administrador (título, bajada) se muestra escapado por React.
+
+**Separación del panel (`/admin`):** puerta de ingreso propia (`/admin/ingresar`) que solo admite cuentas con rol de personal; las cuentas de personal no abren sesión por el ingreso de compradores; sin enlaces públicos ni sitemap; `noindex` fijo. **Sesión propia del personal (2026-12-06):** el panel y la puerta usan una cookie distinta (`sb-cachorros-staff-token`) de la del sitio (`sb-cachorros-auth-token`): una sesión de comprador **no vale** en `/admin`, `/puerta` ni `/api/admin` (sin sesión del panel redirige a `/admin/ingresar`; con sesión del personal pero **sin el rol pedido** responde 404). Entrar o salir de una sesión no abre ni cierra la otra, y un rechazo por «puerta equivocada» cierra solo la sesión recién abierta (`signOut` de alcance local). Única ruta compartida a propósito: `/api/admin/comprobante/[code]` (el comprador ve su propio comprobante; lo decide la RLS). Pruebas: `tests/e2e/admin-access.spec.ts`. Límite: sigue siendo el mismo proyecto de Auth y el mismo usuario puede tener las dos sesiones.
+
+**Hallazgos bloqueantes abiertos para publicar:** MFA de administración (F07) y los valores definitivos de sesión/límites de Auth en el proyecto remoto.
+**Límite conocido:** la cookie de sesión del navegador es legible por JavaScript (diseño de `@supabase/ssr` en el cliente); mitigada con CSP estricta.

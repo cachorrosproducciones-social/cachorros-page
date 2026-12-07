@@ -1,0 +1,45 @@
+# Evidencia F04 · 2026-11-21 · local · sin secretos
+
+## Migraciones
+20261121191608_profiles_legal_staff.sql
+20261121191611_catalog.sql
+20261121221113_orders_inventory_proofs_reconciliation.sql
+20261121225744_batch_quota_guard.sql
+
+## lint / typecheck
+> eslint .
+
+> tsc --noEmit
+
+## npm test
+ Test Files  3 passed (3)
+      Tests  17 passed (17)
+## npm run test:integration (concurrencia real, bucket privado)
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+## npm run test:db (pgTAP)
+Target: local stack (127.0.0.1:58322)
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/000_base.test.sql .............. ok
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/010_catalog_rls.test.sql ....... ok
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/020_auth_legal.test.sql ........ ok
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/030_orders_inventory.test.sql .. ok
+/Trabajo/Freelance/Clientes/Cachorros/Page/supabase/tests/database/040_quota_guard.test.sql ....... ok
+All tests successful.
+Files=5, Tests=102,  0 wallclock secs ( 0.02 usr  0.01 sys +  0.02 cusr  0.02 csys =  0.07 CPU)
+Result: PASS
+## supabase db advisors
+No issues found
+{"results":[],"message":"db advisors","target":{"kind":"local","host":"127.0.0.1","port":58322}}
+## stack:health
+✓ Supabase Auth  (navegador → http://127.0.0.1:58321) → 200
+✓ Supabase REST  (PostgREST) → 200
+✓ Mailpit        (http://127.0.0.1:58324) → 200
+✓ Studio         (http://127.0.0.1:58323) → 200
+✓ Postgres       (pg_isready en contenedor) → 200
+✓ Next.js        (http://127.0.0.1:3000) → 200
+✓ Contenedor Next → Supabase por host.docker.internal → ok
+## npm run build
+✓ Compiled successfully in 1295ms
+Clave de servicio en el bundle del navegador (.next/static): 0
+## test:e2e (contenedor; desktop-chromium, mobile-chromium, mobile-webkit, desktop-firefox)
+  246 passed (2.4m)

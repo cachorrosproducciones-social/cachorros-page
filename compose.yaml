@@ -1,0 +1,62 @@
+# Next.js en Docker. Los servicios de Supabase los levanta la CLI (`supabase start`) con su propia red;
+# este contenedor los alcanza por la puerta de enlace del host (host.docker.internal).
+# Uso recomendado: `npm run stack:up` (genera .env.local, levanta Supabase y este servicio).
+name: cachorros
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?ejecutá npm run stack:up}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    environment:
+      SUPABASE_URL_INTERNAL: ${SUPABASE_URL_INTERNAL:?}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?}
+      # Solo servidor (no es NEXT_PUBLIC_*, no entra al bundle del navegador)
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?}
+      PAYMENT_HOLDER: ${PAYMENT_HOLDER:-Titular de ejemplo}
+      PAYMENT_ALIAS: ${PAYMENT_ALIAS:-cachorros.demo}
+      MAIL_ADAPTER: ${MAIL_ADAPTER:-none}
+      MAILPIT_URL: ${MAILPIT_URL:-}
+      JOBS_SECRET: ${JOBS_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_TOKEN_KEY: ${GOOGLE_TOKEN_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Linux; Docker Desktop ya lo resuelve
+    restart: unless-stopped
+
+  # Desarrollo con recarga en caliente (perfil opcional): docker compose --profile dev up web-dev
+  web-dev:
+    profiles: ["dev"]
+    image: node:22.23.3-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --hostname 0.0.0.0 --port 3000"
+    volumes:
+      - ./:/app
+      - web_dev_node_modules:/app/node_modules
+    ports:
+      - "127.0.0.1:${WEB_DEV_PORT:-3001}:3000"
+    environment:
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:${WEB_DEV_PORT:-3001}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+      SUPABASE_URL_INTERNAL: ${SUPABASE_URL_INTERNAL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      PAYMENT_HOLDER: ${PAYMENT_HOLDER:-Titular de ejemplo}
+      PAYMENT_ALIAS: ${PAYMENT_ALIAS:-cachorros.demo}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_TOKEN_KEY: ${GOOGLE_TOKEN_KEY:-}
+      WATCHPACK_POLLING: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  web_dev_node_modules:

@@ -1,0 +1,105 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Field } from "./field";
+import { Icon } from "./icons";
+import { Button } from "./ui";
+
+type Msg = { ok: boolean; text: string } | null;
+
+/**
+ * Reemplazo de UNA imagen (la portada o la foto de un evento): se ve la actual, se elige la nueva y la reemplaza.
+ * No hay biblioteca ni varias imágenes para alternar: al subir la nueva, la anterior se borra (el servidor lo hace).
+ * Sube por contenido real (JPG, PNG o WebP, hasta 5 MB) y exige una descripción para quienes usan lector de pantalla.
+ */
+export function ImageReplacer({
+  title, target, currentSrc, currentAlt, hint, onSaveAlt, emptyNote, extra,
+}: {
+  title: string;
+  /** "hero", "slide:<1-3>" (carrusel de la portada) o "event:<id>": qué imagen reemplaza o agrega. */
+  target: string;
+  currentSrc: string | null;
+  currentAlt: string;
+  hint?: string;
+  /** Si se pasa, permite corregir solo la descripción de la imagen actual sin subir otra. */
+  onSaveAlt?: (alt: string) => Promise<{ ok: boolean; error?: string }>;
+  emptyNote?: string;
+  /** Acciones extra al pie de la tarjeta (p. ej. ordenar o quitar una imagen del carrusel). */
+  extra?: ReactNode;
+}) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [alt, setAlt] = useState(currentAlt);
+  const [msg, setMsg] = useState<Msg>(null);
+  // Si la imagen que muestra la tarjeta cambia (se reemplazó o se reordenó el carrusel), la descripción pasa a ser la de la nueva.
+  // Se ajusta durante el render, sin volver a montar la tarjeta: así no se pierde el mensaje de confirmación.
+  const [shownSrc, setShownSrc] = useState(currentSrc);
+  if (shownSrc !== currentSrc) { setShownSrc(currentSrc); setAlt(currentAlt); }
+  const [busy, setBusy] = useState(false);
+  const [pending, start] = useTransition();
+
+  // La vista previa de la imagen elegida: se crea al elegirla y se libera al cambiarla o al salir.
+  const urlRef = useRef<string | null>(null);
+  useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
+  function pick(f: File | null) {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = f ? URL.createObjectURL(f) : null;
+    setFile(f);
+    setPreview(urlRef.current);
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    if (alt.trim().length < 3) { setMsg({ ok: false, text: "Escribí una descripción de la imagen (al menos 3 caracteres): la leen los lectores de pantalla." }); return; }
+    if (!file) {
+      if (!onSaveAlt) { setMsg({ ok: false, text: "Elegí la imagen nueva." }); return; }
+      start(async () => {
+        const res = await onSaveAlt(alt.trim());
+        setMsg(res.ok ? { ok: true, text: "Descripción guardada." } : { ok: false, text: res.error ?? "No pudimos guardar." });
+        if (res.ok) router.refresh();
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) { setMsg({ ok: false, text: "La imagen pesa más de 5 MB. Comprimila o achicala antes de subirla." }); return; }
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.set("file", file); body.set("alt", alt.trim()); body.set("target", target);
+      const res = await fetch("/api/admin/imagen", { method: "POST", body });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) { setMsg({ ok: false, text: data.error ?? "No pudimos subir la imagen. Probá de nuevo." }); return; }
+      setMsg({ ok: true, text: currentSrc ? "Imagen reemplazada. El sitio ya muestra la nueva." : "Imagen agregada. El sitio ya la muestra." });
+      pick(null);
+      if (input.current) input.current.value = "";
+      router.refresh();
+    } catch {
+      setMsg({ ok: false, text: "No hay conexión. Probá de nuevo cuando vuelva la señal." });
+    } finally { setBusy(false); }
+  }
+
+  const shown = preview ?? currentSrc;
+  return (
+    <form onSubmit={submit} className="card stack" noValidate aria-label={title}>
+      <h2 className="h-ui">{title}</h2>
+      {msg ? <div role={msg.ok ? "status" : "alert"} className="alert"><Icon name={msg.ok ? "ok" : "warn"} width={26} height={26} /><div>{msg.text}</div></div> : null}
+      <figure className="imgbox">
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={shown} alt={preview ? "Vista previa de la imagen nueva" : currentAlt} />
+        ) : <div className="imgbox__empty mute">{emptyNote ?? "Todavía no hay imagen."}</div>}
+        <figcaption className="small mute">{preview ? "Vista previa: todavía no se guardó." : currentSrc ? "Imagen actual." : ""}</figcaption>
+      </figure>
+      <div className="field">
+        <label htmlFor={`img-${target}`}>{currentSrc ? "Reemplazar por otra imagen" : "Subir imagen"}</label>
+        <input ref={input} id={`img-${target}`} className="input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pick(e.target.files?.[0] ?? null)} style={{ paddingTop: ".9rem" }} />
+        <span className="hint">{hint ?? "JPG, PNG o WebP, hasta 5 MB."}{currentSrc ? " Al subirla, reemplaza a la actual (la anterior se borra)." : ""}</span>
+      </div>
+      <Field label="Descripción de la imagen" hint="Qué se ve en la foto. La leen los lectores de pantalla." value={alt} maxLength={160} onChange={(e) => setAlt(e.target.value)} />
+      <div className="tools"><Button type="submit" disabled={busy || pending}>{busy ? "Subiendo…" : !currentSrc ? "Agregar imagen" : file ? "Reemplazar imagen" : onSaveAlt ? "Guardar descripción" : "Reemplazar imagen"}</Button>{extra}</div>
+    </form>
+  );
+}

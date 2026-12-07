@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cachorros · Propuesta visual F01</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* Solo para el tablero de revisión (no es parte del producto) */
+.board{padding:0 0 6rem}
+.board > header{padding:2rem 2rem 1.5rem;display:grid;gap:1rem;border-bottom:1px solid var(--line)}
+.board nav.toc{display:flex;gap:.5rem;flex-wrap:wrap}
+.board nav.toc a{padding:.5rem 1rem;border:1.5px solid var(--line-strong);border-radius:var(--r-pill);font-weight:700;text-decoration:none;font-size:.9375rem}
+.board nav.toc a:hover{background:var(--s2)}
+.bsec{padding:3rem 2rem 1rem;display:grid;gap:1.5rem}
+.bsec > h2{font:900 clamp(2rem,5vw,3.2rem)/.95 var(--f-display);text-transform:uppercase}
+.bsec > p{max-width:70ch;color:var(--mute)}
+.frames{display:flex;flex-wrap:wrap;gap:2.5rem 2rem;align-items:flex-start}
+figure{margin:0;display:grid;gap:.7rem}
+figcaption{font-weight:700;font-size:.9375rem;color:var(--mute);max-width:390px}
+.phone{width:390px;min-height:780px;background:var(--bg);border:1px solid var(--line-strong);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.phone > .grow{flex:1;display:flex;flex-direction:column}
+.desk-frame{width:1280px;border:1px solid var(--line-strong);border-radius:20px;overflow:hidden;background:var(--bg)}
+.scroller{overflow-x:auto;padding-bottom:1rem}
+.swatches{display:flex;flex-wrap:wrap;gap:.75rem}
+.sw{width:128px;display:grid;gap:.4rem;font-size:.8125rem}
+.sw i{height:72px;border-radius:14px;border:1px solid var(--line-strong);display:block}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:2rem}
+.logo-stage{background:#000;border:1px solid var(--line);border-radius:24px;padding:2rem;display:grid;gap:1.5rem;justify-items:center}
+table.mo{width:100%;border-collapse:collapse;font-size:.9375rem}
+table.mo th,table.mo td{text-align:left;padding:.8rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+table.mo th{font-weight:700;color:var(--mute);font-size:.875rem}
+.demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+.demo{display:grid;gap:.8rem;padding:1rem;border:1px solid var(--line);border-radius:18px;background:var(--s1)}
+.demo .stage{height:120px;border-radius:12px;background:var(--bg);display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .stage > *{transition:transform var(--dur-slow) var(--ease),opacity var(--dur-slow) var(--ease),clip-path var(--dur-slow) var(--ease)}
+.d-paw img{width:84px;clip-path:circle(0% at 50% 50%);opacity:0}
+.d-paw.on img{clip-path:circle(75% at 50% 50%);opacity:1}
+.d-slide .a{position:absolute;inset:auto 1rem;text-align:center;font-weight:700}
+.d-slide .b{opacity:0;transform:translateX(14px)}
+.d-slide.on .a{opacity:0;transform:translateX(-14px)}
+.d-slide.on .b{opacity:1;transform:none}
+.d-sheet .sheet{position:absolute;left:12%;right:12%;bottom:0;height:64px;background:var(--paper);color:var(--ink);border-radius:16px 16px 0 0;display:grid;place-items:center;font-weight:700;transform:translateY(100%)}
+.d-sheet.on .sheet{transform:none}
+.tools{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.sources li{margin:.3rem 0}
+@media (max-width:900px){.board > header,.bsec{padding-inline:1rem}}
+</style>
+</head>
+<body>
+
+<!-- Íconos: dibujados, trazo 2, extremos redondos -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12.5 3 3 6-7"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20.5H2z"/><path d="M12 10v5M12 17.8v.2"/></symbol>
+  <symbol id="i-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 5-2.9M22 8.8a15 15 0 0 0-8-3.7M5.5 12.5a10 10 0 0 1 3-1.8M18.5 12.5a10 10 0 0 0-2.6-1.7M9 16.3a5 5 0 0 1 6 0"/><path d="M12 20v.1M3 3l18 18"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-tix" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v2.5M14 11v2M14 15.5V18"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+ </defs>
+</svg>
+
+<div class="board" id="board" data-motion="auto">
+
+<header>
+  <div class="brand"><img class="huella" src="assets/brand/huella.png" alt="" width="60"><img class="letras" style="width:210px" src="assets/brand/lettering.png" alt="Cachorros"></div>
+  <h1 class="display d-l">Propuesta visual · F01</h1>
+  <p class="mute" style="max-width:72ch">Monocromo, noche, celular en mano. Todo lo que ves usa datos y precios de ejemplo: <strong>material de demostración</strong>, no una fecha ni un salón reales. Las fotos son de terceros con licencia CC&nbsp;BY&nbsp;2.0 (atribución al pie) y sirven solo para ilustrar el tono.</p>
+  <nav class="toc" aria-label="Secciones">
+    <a href="#base">Marca y sistema</a><a href="#movil">Recorrido móvil</a><a href="#escritorio">Escritorio</a><a href="#estados">Estados</a><a href="#movimiento">Movimiento</a><a href="#fuentes">Fuentes de imagen</a>
+  </nav>
+</header>
+
+<!-- ======================= BASE ======================= -->
+<section class="bsec" id="base">
+  <h2>Marca y sistema</h2>
+  <p>El logo es sagrado: huella, lettering y firma salen del original sin deformar, siempre en blanco sobre negro. El resto del sistema sale de sus formas: círculos (las almohadillas, las “O”), triángulos (la “A”) y bordes redondeados. Cero color; el estado se comunica con forma y palabra.</p>
+  <div class="spec">
+    <div class="logo-stage" aria-label="Logo">
+      <img src="assets/brand/huella.png" alt="" width="220">
+      <img src="assets/brand/lettering.png" alt="Cachorros" width="360">
+      <img class="firma" style="width:300px" src="assets/brand/firma.png" alt="Dance Social Friendly">
+      <p class="small mute" style="text-align:center">Derivados recortados de <code>logo-original.jpeg</code> con transparencia por luminancia. Se recomienda pedir el vectorial al cliente.</p>
+    </div>
+    <div class="stack">
+      <h3 class="h-ui">Paleta (grises neutros)</h3>
+      <div class="swatches" role="list">
+        <div class="sw" role="listitem"><i style="background:#0a0a0a"></i><b>bg #0A0A0A</b><span class="mute">fondo</span></div>
+        <div class="sw" role="listitem"><i style="background:#141414"></i><b>s1 #141414</b><span class="mute">tarjeta</span></div>
+        <div class="sw" role="listitem"><i style="background:#1d1d1d"></i><b>s2 #1D1D1D</b><span class="mute">elevada</span></div>
+        <div class="sw" role="listitem"><i style="background:#767676"></i><b>line #767676</b><span class="mute">control · 3,9:1</span></div>
+        <div class="sw" role="listitem"><i style="background:#9a9a9a"></i><b>dim #9A9A9A</b><span class="mute">apoyo · 6:1</span></div>
+        <div class="sw" role="listitem"><i style="background:#b4b4b4"></i><b>mute #B4B4B4</b><span class="mute">texto 2º · 9,6:1</span></div>
+        <div class="sw" role="listitem"><i style="background:#f4f4f4"></i><b>paper #F4F4F4</b><span class="mute">texto · 18:1</span></div>
+      </div>
+      <p class="small mute">Contrastes calculados sobre #0A0A0A. Bloques invertidos (blanco con tinta negra) reservados para lo que hay que ver primero: entrada válida, QR, botón principal.</p>
+    </div>
+    <div class="stack">
+      <h3 class="h-ui">Tipografía</h3>
+      <p class="display" style="font-size:3.4rem">Salsa y bachata</p>
+      <p class="small mute">Titulares: <b>Jost 900</b> en mayúsculas (Futura de construcción geométrica: la A es un triángulo y la O un círculo, como en el lettering del logo). Autoalojada, SIL OFL.</p>
+      <p style="font-size:1.25rem;font-weight:700">Nombre y apellido · Alias CVU · $&nbsp;12.000</p>
+      <p>Formularios, paneles y puerta en <b>Atkinson Hyperlegible Next</b>: letras diseñadas para no confundirse (I/l/1, O/0), con números tabulares. Autoalojada, SIL OFL.</p>
+      <p class="small mute">El lettering original no se reemplaza: la tipografía de titulares lo acompaña, nunca lo imita en el logo.</p>
+    </div>
+    <div class="stack">
+      <h3 class="h-ui">Componentes</h3>
+      <div class="tools"><a class="btn" href="#base">Sacá tu entrada</a><a class="btn btn--ghost" href="#base">Ver próximas fechas</a><button class="btn" disabled>Sin cupo</button></div>
+      <div class="field"><label for="d1">Correo electrónico</label><input id="d1" class="input" type="email" placeholder="nombre@correo.com"><span class="hint">Te mandamos un enlace para confirmarlo.</span></div>
+      <div class="field"><label for="d2">Contraseña</label><input id="d2" class="input" type="password" aria-invalid="true" aria-describedby="d2e" value="abc"><span id="d2e" class="err"><svg><use href="#i-warn"/></svg>Usá al menos 8 caracteres.</span></div>
+      <div class="tools">
+        <span class="status status--ok"><svg><use href="#i-ok"/></svg>Confirmado</span>
+        <span class="status status--wait"><svg><use href="#i-wait"/></svg>En revisión</span>
+        <span class="status status--warn"><svg><use href="#i-warn"/></svg>Observado</span>
+        <span class="status status--no"><svg><use href="#i-no"/></svg>Rechazado</span>
+        <span class="status status--off">Vencido</span>
+      </div>
+      <p class="small mute">Cada estado tiene forma de ícono, palabra y tratamiento de borde/relleno propios: se distinguen en escala de grises y sin color.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= MÓVIL ======================= -->
+<section class="bsec" id="movil">
+  <h2>Recorrido móvil</h2>
+  <p>Ancho de diseño 390&nbsp;px. Se ven en el orden en que las usa un comprador: de la historia de Instagram a la entrada guardada, y al final la puerta.</p>
+  <div class="frames">
+
+  <!-- 1 Portada -->
+  <figure id="m-portada">
+   <div class="phone">
+    <div class="appbar"><a class="brand" href="#m-portada"><img class="huella" src="assets/brand/huella.png" alt=""><img class="letras" src="assets/brand/lettering.png" alt="Cachorros"></a><nav><a class="iconbtn" href="#m-portada" aria-label="Mi cuenta"><svg><use href="#i-user"/></svg></a><button class="iconbtn" aria-label="Menú"><svg><use href="#i-menu"/></svg></button></nav></div>
+    <section class="hero" aria-labelledby="h1m">
+      <img class="hero__bg" src="assets/media/pista-02.jpg" alt="Una pareja baila en una pista iluminada (foto ilustrativa)">
+      <img class="hero__paw" src="assets/brand/huella.png" alt="">
+      <span class="demo-tag" style="justify-self:start">Foto ilustrativa · no es Cachorros</span>
+      <h1 id="h1m" class="display d-xl">Salsa y bachata para encontrarnos en la pista</h1>
+      <p class="mute" style="max-width:30ch">Noches, encuentros y fusiones en el Valle de Paravachasca. Siete años bailando.</p>
+      <div class="hero__cta"><a class="btn btn--block" href="#m-agenda">Ver próximas fechas <svg><use href="#i-arrow"/></svg></a></div>
+    </section>
+    <div class="marquee" aria-hidden="true"><div class="marquee__track"><span>Salsa</span><span>Bachata</span><span>Dance Social Friendly</span><span>Córdoba</span><span>Salsa</span><span>Bachata</span><span>Dance Social Friendly</span><span>Córdoba</span></div></div>
+    <div class="page">
+      <h2 class="display d-m">Próxima fecha</h2>
+      <a class="event" href="#m-ficha"><div class="event__date"><b>12</b><span>dic</span></div><div class="event__body"><h3>Noche de Salsa y Bachata</h3><div class="event__meta"><span>Sáb · 22:00 h</span><span>Salón de ejemplo, Alta Gracia</span></div><span class="status status--ok" style="justify-self:start"><svg><use href="#i-ok"/></svg>Entradas a la venta</span></div></a>
+      <span class="demo-tag" style="justify-self:start">Fecha, salón y precio de ejemplo</span>
+    </div>
+    <div class="footer"><span>Seguinos en <a href="#m-portada">Instagram</a> para enterarte primero.</span><span><a href="#m-portada">Privacidad</a> · <a href="#m-portada">Condiciones</a> · <a href="#m-arrep">Botón de arrepentimiento</a></span></div>
+   </div>
+   <figcaption>Portada. Expresiva: foto grande, titular en Jost, cinta que corre (se detiene con movimiento reducido).</figcaption>
+  </figure>
+
+  <!-- 2 Agenda -->
+  <figure id="m-agenda">
+   <div class="phone">
+    <div class="appbar"><a class="brand" href="#m-portada"><img class="huella" src="assets/brand/huella.png" alt=""><img class="letras" src="assets/brand/lettering.png" alt="Cachorros"></a><button class="iconbtn" aria-label="Menú"><svg><use href="#i-menu"/></svg></button></div>
+    <div class="page grow">
+      <h1 class="display d-l">Agenda</h1>
+      <div class="seg" role="group" aria-label="Filtrar"><button aria-pressed="true">Próximas</button><button aria-pressed="false">Galería</button></div>
+      <div>
+        <a class="event" href="#m-ficha"><div class="event__date"><b>12</b><span>dic</span></div><div class="event__body"><h3>Noche de Salsa y Bachata</h3><div class="event__meta"><span>Sáb · 22:00 h</span><span>Alta Gracia</span><span class="num">$ 12.000</span></div><span class="status status--ok"><svg><use href="#i-ok"/></svg>A la venta</span></div></a>
+        <a class="event" href="#m-agenda"><div class="event__date"><b>26</b><span>dic</span></div><div class="event__body"><h3>Fusión de fin de año</h3><div class="event__meta"><span>Sáb · 23:00 h</span><span>Salón de ejemplo</span></div><span class="status status--wait"><svg><use href="#i-wait"/></svg>Venta desde el 1 dic</span></div></a>
+        <a class="event event--soldout" href="#m-agenda"><div class="event__date"><b>09</b><span>ene</span></div><div class="event__body"><h3>Bachata sensual</h3><div class="event__meta"><span>Sáb · 22:30 h</span><span>Salón de ejemplo</span></div><span class="status status--off">Agotado</span></div></a>
+      </div>
+      <span class="demo-tag" style="justify-self:start">Eventos de ejemplo</span>
+    </div>
+    <nav class="tabbar" aria-label="Principal"><a href="#m-agenda" aria-current="page"><svg><use href="#i-cal"/></svg>Agenda</a><a href="#m-entradas"><svg><use href="#i-tix"/></svg>Mis entradas</a><a href="#m-registro"><svg><use href="#i-user"/></svg>Cuenta</a></nav>
+   </div>
+   <figcaption>Agenda. Lectura rápida: fecha grande, estado con ícono y texto. “Agotado” con borde punteado.</figcaption>
+  </figure>
+
+  <!-- 3 Ficha -->
+  <figure id="m-ficha">
+   <div class="phone">
+    <div class="appbar"><a class="crumbs" href="#m-agenda"><b>← Agenda</b></a><button class="iconbtn" aria-label="Compartir"><svg><use href="#i-copy"/></svg></button></div>
+    <div class="cover"><img src="assets/media/pista-01.jpg" alt="Pareja bailando, sonriendo (foto ilustrativa)" style="object-position:50% 25%"><span class="demo-tag">Foto ilustrativa</span></div>
+    <div class="page grow">
+      <h1 class="display d-l">Noche de Salsa y Bachata</h1>
+      <span class="status status--ok" style="justify-self:start"><svg><use href="#i-ok"/></svg>Entradas a la venta</span>
+      <dl class="facts" style="margin:0">
+        <div><dt>Cuándo</dt><dd>Sábado 12 de diciembre de 2026, 22:00 h</dd></div>
+        <div><dt>Dónde</dt><dd>Salón de ejemplo, Alta Gracia</dd></div>
+        <div><dt>Entrada</dt><dd class="num">$ 12.000 · Tanda 1</dd></div>
+        <div><dt>Cupos</dt><dd>Quedan pocos</dd></div>
+      </dl>
+      <p class="mute">Una noche para bailar y encontrarnos. Hay pista para quien recién arranca y para quien no se sienta.</p>
+      <p class="small mute">Condiciones: entrada por persona, un QR por entrada. Sin devolución salvo cancelación de la fecha. <a href="#m-arrep">¿Te arrepentiste?</a></p>
+    </div>
+    <div class="cta-bar"><div><div class="small mute">Desde</div><div class="price">$ 12.000</div></div><a class="btn" href="#m-checkout">Sacá tu entrada</a></div>
+   </div>
+   <figcaption>Ficha. Fecha, lugar, precio y condiciones antes del botón. La barra de compra queda fija abajo.</figcaption>
+  </figure>
+
+  <!-- 4 Registro -->
+  <figure id="m-registro">
+   <div class="phone">
+    <div class="appbar"><a class="crumbs" href="#m-ficha"><b>← Volver a la fecha</b></a></div>
+    <form class="page grow" onsubmit="return false" aria-labelledby="h-reg">
+      <h1 id="h-reg" class="display d-l">Creá tu cuenta</h1>
+      <p class="mute">La necesitás para comprar y para encontrar tu QR después. Te toma un minuto.</p>
+      <div class="field"><label for="r1">Nombre y apellido</label><input id="r1" class="input" autocomplete="name" value="Valeria Ejemplo"></div>
+      <div class="field"><label for="r2">Correo electrónico</label><input id="r2" class="input" type="email" autocomplete="email" value="valeria@ejemplo.com"></div>
+      <div class="field"><label for="r3">Contraseña</label><input id="r3" class="input" type="password" autocomplete="new-password" value="contraseña-larga"><span class="hint">Mínimo 8 caracteres.</span></div>
+      <fieldset style="border:0;padding:0;margin:0;display:grid;gap:.9rem"><legend class="label" style="padding:0 0 .6rem">Para continuar, aceptá:</legend>
+        <label class="check"><input type="checkbox"><span>Leí la <a href="#m-registro">Política de privacidad</a> y acepto el tratamiento de mis datos.</span></label>
+        <label class="check"><input type="checkbox"><span>Acepto las <a href="#m-registro">Condiciones de compra</a>.</span></label>
+      </fieldset>
+      <p class="small mute">Las casillas empiezan vacías. Guardamos la versión y la fecha en que las aceptás.</p>
+      <button class="btn btn--block" aria-disabled="true">Crear cuenta</button>
+      <p class="small" style="text-align:center">¿Ya tenés cuenta? <a class="link" href="#m-registro">Ingresá</a></p>
+    </form>
+   </div>
+   <figcaption>Registro y consentimiento. Casillas sin marcar; el botón se habilita cuando están ambas aceptadas.</figcaption>
+  </figure>
+
+  <!-- 5 Checkout -->
+  <figure id="m-checkout">
+   <div class="phone">
+    <div class="appbar"><a class="crumbs" href="#m-ficha"><b>← Noche de Salsa y Bachata</b></a></div>
+    <div class="page grow">
+      <h1 class="display d-l">Tu entrada</h1>
+      <div class="card stack">
+        <div class="tier"><div><h3>General · Tanda 1</h3><span class="small mute">Pista y barra</span></div><span class="price">$ 12.000</span></div>
+        <hr class="rule">
+        <div class="tier"><span class="label" id="cant">Cantidad</span><div class="stepper" role="group" aria-labelledby="cant"><button aria-label="Una menos">−</button><output aria-live="polite">2</output><button aria-label="Una más">+</button></div></div>
+      </div>
+      <div class="tier"><span class="mute">Total</span><span class="d-m display num">$ 24.000</span></div>
+      <p class="small mute">Al reservar, te guardamos las entradas <b>30 minutos</b> para que hagas la transferencia y subas el comprobante.</p>
+      <button class="btn btn--block">Reservar y pagar por transferencia</button>
+      <p class="small mute" style="text-align:center">Todavía no se cobra nada.</p>
+    </div>
+   </div>
+   <figcaption>Checkout. Un solo tipo, cantidad con stepper, total en grande. El precio queda congelado al reservar.</figcaption>
+  </figure>
+
+  <!-- 6 Transferencia + comprobante -->
+  <figure id="m-pago">
+   <div class="phone">
+    <div class="appbar"><a class="crumbs" href="#m-checkout"><b>← Pedido #A4F2</b></a><span class="status status--wait"><svg><use href="#i-wait"/></svg>Reservado</span></div>
+    <div class="page grow">
+      <div class="timer" role="timer" aria-label="Tiempo restante de la reserva"><svg><use href="#i-wait"/></svg><div><b>28:41</b><div class="small">para completar el pago. Vence a las 21:34 h.</div></div></div>
+      <h1 class="display d-m">Transferí $ 24.000</h1>
+      <dl class="card" style="margin:0">
+        <div class="copyrow"><div><dt>Titular</dt><dd style="font:700 1.1rem/1.2 var(--f-ui)">Titular de ejemplo</dd></div></div>
+        <div class="copyrow"><div><dt>Alias</dt><dd>cachorros.demo</dd></div><button class="btn btn--ghost btn--sm"><svg><use href="#i-copy"/></svg>Copiar</button></div>
+        <div class="copyrow"><div><dt>Importe exacto</dt><dd>$ 24.000</dd></div><button class="btn btn--ghost btn--sm"><svg><use href="#i-copy"/></svg>Copiar</button></div>
+      </dl>
+      <span class="demo-tag" style="justify-self:start">Datos bancarios de ejemplo</span>
+      <h2 class="h-ui">Subí el comprobante</h2>
+      <div class="drop"><svg><use href="#i-up"/></svg><b>Elegí una foto o PDF</b><span class="small mute">JPG, PNG o PDF · hasta 5 MB</span><button class="btn btn--sm">Elegir archivo</button></div>
+    </div>
+   </div>
+   <figcaption>Transferencia y comprobante. Alias e importe se copian con un toque; la cuenta regresiva es texto, no animación.</figcaption>
+  </figure>
+
+  <!-- 7 Estado del pedido -->
+  <figure id="m-estado">
+   <div class="phone">
+    <div class="appbar"><a class="crumbs" href="#m-entradas"><b>← Mis pedidos</b></a></div>
+    <div class="page grow">
+      <h1 class="display d-l">Pedido #A4F2</h1>
+      <div class="alert"><svg><use href="#i-wait"/></svg><div><b>Comprobante recibido.</b> Estamos verificando tu transferencia. Te avisamos por correo apenas esté listo.</div></div>
+      <ol class="steps" aria-label="Avance del pedido">
+        <li data-s="done"><div><b>Reservado</b><span class="small mute">Hoy, 21:04 h</span></div></li>
+        <li data-s="done"><div><b>Comprobante recibido</b><span class="small mute">Hoy, 21:11 h · comprobante.jpg</span></div></li>
+        <li data-s="now"><div><b>En revisión</b><span class="small mute">Producción compara con el movimiento real.</span></div></li>
+        <li data-s="next"><div><b>Entradas listas</b><span class="small mute">Vas a ver tus QR en “Mis entradas”.</span></div></li>
+      </ol>
+      <dl class="facts" style="margin:0"><div><dt>Evento</dt><dd>Noche de Salsa y Bachata</dd></div><div><dt>Entradas</dt><dd>2 × General</dd></div><div><dt>Total</dt><dd class="num">$ 24.000</dd></div></dl>
+      <a class="btn btn--ghost btn--block" href="#m-estado">Volver a la agenda</a>
+    </div>
+   </div>
+   <figcaption>Estado del pedido. Línea de tiempo con círculos llenos/vacíos y palabras; sin QR hasta confirmar.</figcaption>
+  </figure>
+
+  <!-- 8 Mis entradas -->
+  <figure id="m-entradas">
+   <div class="phone">
+    <div class="appbar"><a class="brand" href="#m-portada"><img class="huella" src="assets/brand/huella.png" alt=""><img class="letras" src="assets/brand/lettering.png" alt="Cachorros"></a><button class="iconbtn" aria-label="Menú"><svg><use href="#i-menu"/></svg></button></div>
+    <div class="page grow">
+      <h1 class="display d-l">Mis entradas</h1>
+      <article class="ticket" aria-label="Entrada 1 de 2">
+        <div class="ticket__top"><span class="status status--ok"><svg><use href="#i-ok"/></svg>Lista para entrar</span><h3>Noche de Salsa y Bachata</h3><p class="mute"><b>Sáb 12 dic 2026 · 22:00 h</b><br>Salón de ejemplo, Alta Gracia</p></div>
+        <div class="ticket__tear" aria-hidden="true"></div>
+        <div class="ticket__bot"><div class="qr" data-qr="A1" role="img" aria-label="Código QR de la entrada 1"></div><p class="small mute">Entrada 1 de 2 · General · Valeria Ejemplo</p></div>
+      </article>
+      <p class="small mute">Subí el brillo de la pantalla al llegar. Si no tenés señal, el QR igual se ve.</p>
+      <a class="btn btn--ghost btn--block" href="#m-entradas">Ver entrada 2 de 2</a>
+    </div>
+    <nav class="tabbar" aria-label="Principal"><a href="#m-agenda"><svg><use href="#i-cal"/></svg>Agenda</a><a href="#m-entradas" aria-current="page"><svg><use href="#i-tix"/></svg>Mis entradas</a><a href="#m-registro"><svg><use href="#i-user"/></svg>Cuenta</a></nav>
+   </div>
+   <figcaption>Mis entradas. Una entrada con borde troquelado (los círculos del logo). QR blanco puro: máximo contraste para escanear. QR de ejemplo, no válido.</figcaption>
+  </figure>
+
+  <!-- 9 Puerta -->
+  <figure id="m-puerta">
+   <div class="phone">
+    <div class="appbar"><b>Puerta · Noche de Salsa y Bachata</b><span class="status status--ok"><svg><use href="#i-ok"/></svg>En línea</span></div>
+    <div class="page grow door">
+      <div class="scan" role="img" aria-label="Visor de cámara"><p>Apuntá al QR de la entrada</p></div>
+      <button class="btn btn--block"><svg><use href="#i-cam"/></svg>Escanear</button>
+      <button class="btn btn--ghost btn--block">Ingresar código a mano</button>
+      <p class="small mute">Ingresaron <b class="num">128</b> de <b class="num">300</b> · Última lectura hace 4 s</p>
+    </div>
+   </div>
+   <figcaption>Puerta. Botones grandes, un solo foco. Datos mínimos: sin nombres ni correos.</figcaption>
+  </figure>
+
+  <figure id="m-ok">
+   <div class="phone" style="border-color:var(--paper)">
+    <div class="appbar"><b>Puerta · Noche de Salsa y Bachata</b><span class="status status--ok"><svg><use href="#i-ok"/></svg>En línea</span></div>
+    <div class="verdict verdict--ok grow" role="status">
+      <svg class="big" fill="none" stroke="currentColor"><use href="#i-ok"/></svg>
+      <h2 class="display">Entrada válida</h2>
+      <dl><dt>Tipo</dt><dd>General · Tanda 1</dd><dt>Entrada</dt><dd>1 de 2 del pedido</dd><dt>Hora</dt><dd class="num">22:07:14</dd></dl>
+      <button class="btn btn--block">Siguiente</button>
+    </div>
+   </div>
+   <figcaption>Puerta · aceptada. Fondo blanco, círculo con tilde y la frase.</figcaption>
+  </figure>
+
+  <figure id="m-usado">
+   <div class="phone" style="border-color:var(--paper)">
+    <div class="appbar"><b>Puerta · Noche de Salsa y Bachata</b><span class="status status--ok"><svg><use href="#i-ok"/></svg>En línea</span></div>
+    <div class="verdict verdict--used grow" role="alert">
+      <svg class="big" fill="none" stroke="currentColor"><use href="#i-warn"/></svg>
+      <h2 class="display">QR ya usado</h2>
+      <dl><dt>Ingresó</dt><dd class="num">22:07:14</dd><dt>Hace</dt><dd>9 minutos</dd><dt>Puerta</dt><dd>Escáner 1</dd></dl>
+      <button class="btn btn--block">Entendido</button>
+      <button class="btn btn--ghost btn--block">Llamar a producción</button>
+    </div>
+   </div>
+   <figcaption>Puerta · ya usado. Rayas + triángulo de advertencia + frase, con quién y cuándo ingresó. No depende del color.</figcaption>
+  </figure>
+
+  <!-- Arrepentimiento -->
+  <figure id="m-arrep">
+   <div class="phone">
+    <div class="appbar"><a class="crumbs" href="#m-portada"><b>← Inicio</b></a></div>
+    <form class="page grow" onsubmit="return false">
+      <h1 class="display d-l">Botón de arrepentimiento</h1>
+      <p class="mute">Si te arrepentiste de tu compra, avisanos acá. No necesitás cuenta.</p>
+      <div class="field"><label for="a1">Número de pedido o correo de la compra</label><input id="a1" class="input"></div>
+      <div class="field"><label for="a2">Contanos qué pasó <span class="mute">(opcional)</span></label><textarea id="a2" class="input"></textarea></div>
+      <button class="btn btn--block">Enviar solicitud</button>
+      <p class="small mute">Te respondemos por correo con el estado y los pasos. Plazos y trámite: a confirmar antes de publicar.</p>
+    </form>
+   </div>
+   <figcaption>Botón de arrepentimiento (REQ-11). Público, sin registro, enlazado desde el pie y la ficha.</figcaption>
+  </figure>
+
+  </div>
+</section>
+
+<!-- ======================= ESCRITORIO ======================= -->
+<section class="bsec" id="escritorio">
+  <h2>Escritorio</h2>
+  <p>1280&nbsp;px de ancho. Portada y galería editoriales; ficha con compra visible a la derecha; producción en dos paneles (lista y detalle).</p>
+
+  <div class="scroller">
+  <figure>
+   <div class="desk-frame desk">
+    <div class="appbar"><a class="brand" href="#escritorio"><img class="huella" src="assets/brand/huella.png" alt=""><img class="letras" src="assets/brand/lettering.png" alt="Cachorros"></a><nav style="gap:2rem"><a class="link" href="#escritorio">Agenda</a><a class="link" href="#escritorio">Galería</a><a class="link" href="#escritorio">Contacto</a><a class="btn btn--sm" href="#escritorio">Mis entradas</a></nav></div>
+    <section class="hero" aria-labelledby="h1d">
+      <img class="hero__bg" src="assets/media/pista-02.jpg" alt="Pareja bailando en una pista (foto ilustrativa)">
+      <img class="hero__paw" src="assets/brand/huella.png" alt="">
+      <div style="display:grid;gap:1.5rem"><span class="demo-tag" style="justify-self:start">Foto ilustrativa · no es Cachorros</span><h1 id="h1d" class="display d-xl">Salsa y bachata para encontrarnos en la pista</h1><p class="mute" style="max-width:44ch;font-size:1.2rem">Noches, encuentros y fusiones en el Valle de Paravachasca. Siete años bailando.</p></div>
+      <div style="display:grid;gap:1rem;justify-items:end;align-content:end"><a class="btn" href="#escritorio">Ver próximas fechas <svg><use href="#i-arrow"/></svg></a></div>
+    </section>
+    <div class="marquee" aria-hidden="true"><div class="marquee__track"><span>Salsa</span><span>Bachata</span><span>Dance Social Friendly</span><span>Córdoba</span><span>Salsa</span><span>Bachata</span><span>Dance Social Friendly</span><span>Córdoba</span><span>Salsa</span><span>Bachata</span><span>Dance Social Friendly</span><span>Córdoba</span></div></div>
+    <div class="page">
+      <h2 class="display d-l">Próximas fechas</h2>
+      <div class="grid-agenda">
+        <a class="event" href="#escritorio"><div class="event__date"><b>12</b><span>dic</span></div><div class="event__body"><h3>Noche de Salsa y Bachata</h3><div class="event__meta"><span>Sáb · 22:00 h</span><span>Alta Gracia</span><span class="num">$ 12.000</span></div><span class="status status--ok"><svg><use href="#i-ok"/></svg>A la venta</span></div></a>
+        <a class="event" href="#escritorio"><div class="event__date"><b>26</b><span>dic</span></div><div class="event__body"><h3>Fusión de fin de año</h3><div class="event__meta"><span>Sáb · 23:00 h</span><span>Salón de ejemplo</span></div><span class="status status--wait"><svg><use href="#i-wait"/></svg>Venta desde el 1 dic</span></div></a>
+      </div>
+      <h2 class="display d-l" style="margin-top:1.5rem">Galería</h2>
+      <p class="mute" style="max-width:60ch">Las noches que ya bailamos. En la galería la imagen manda: tira horizontal que se desplaza sola (y se frena con movimiento reducido).</p>
+      <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:1rem;height:320px">
+        <img src="assets/media/pista-02.jpg" alt="Galería: noche de ejemplo" style="width:100%;height:100%;object-fit:cover;border-radius:20px">
+        <img src="assets/media/pista-01.jpg" alt="Galería: noche de ejemplo" style="width:100%;height:100%;object-fit:cover;border-radius:20px;object-position:50% 25%">
+        <div class="card" style="display:grid;align-content:end;gap:.5rem"><b class="display d-s">Agosto 2026</b><span class="mute small">Siete años · Resumen de ejemplo</span><span class="demo-tag" style="justify-self:start">Demo</span></div>
+      </div>
+    </div>
+   </div>
+   <figcaption>Escritorio · portada, agenda y galería.</figcaption>
+  </figure>
+  </div>
+
+  <div class="scroller">
+  <figure>
+   <div class="desk-frame desk">
+    <div class="appbar"><a class="brand" href="#escritorio"><img class="huella" src="assets/brand/huella.png" alt=""><img class="letras" src="assets/brand/lettering.png" alt="Cachorros"></a><nav style="gap:2rem"><a class="link" href="#escritorio">Agenda</a><a class="link" href="#escritorio">Galería</a><a class="btn btn--sm" href="#escritorio">Mis entradas</a></nav></div>
+    <div class="page cols-buy">
+      <div class="stack" style="gap:1.5rem">
+        <div class="crumbs"><a href="#escritorio">Agenda</a> / Noche de Salsa y Bachata</div>
+        <h1 class="display d-xl" style="font-size:4.6rem">Noche de Salsa y Bachata</h1>
+        <div class="cover" style="border-radius:24px;aspect-ratio:16/9"><img src="assets/media/pista-02.jpg" alt="Pareja bailando (foto ilustrativa)"><span class="demo-tag">Foto ilustrativa</span></div>
+        <p class="mute" style="font-size:1.15rem;max-width:62ch">Una noche para bailar y encontrarnos. Hay pista para quien recién arranca y para quien no se sienta.</p>
+        <dl class="facts" style="margin:0"><div><dt>Cuándo</dt><dd>Sábado 12 de diciembre de 2026, 22:00 h</dd></div><div><dt>Dónde</dt><dd>Salón de ejemplo, Alta Gracia</dd></div><div><dt>Condiciones</dt><dd>Un QR por entrada. <a href="#escritorio">Ver condiciones completas</a></dd></div></dl>
+      </div>
+      <aside class="card sticky-buy stack" aria-label="Comprar entradas" style="gap:1.2rem;padding:1.5rem">
+        <span class="status status--ok" style="justify-self:start"><svg><use href="#i-ok"/></svg>Entradas a la venta</span>
+        <div class="tier"><div><h3>General · Tanda 1</h3><span class="small mute">Pista y barra</span></div><span class="price">$ 12.000</span></div>
+        <div class="tier"><span class="label" id="cant2">Cantidad</span><div class="stepper" role="group" aria-labelledby="cant2"><button aria-label="Una menos">−</button><output>2</output><button aria-label="Una más">+</button></div></div>
+        <hr class="rule">
+        <div class="tier"><span class="mute">Total</span><span class="display d-m num">$ 24.000</span></div>
+        <a class="btn btn--block" href="#escritorio">Sacá tu entrada</a>
+        <p class="small mute">Reservamos tus entradas 30 minutos para que completes la transferencia.</p>
+      </aside>
+    </div>
+   </div>
+   <figcaption>Escritorio · ficha con el panel de compra fijo a la derecha.</figcaption>
+  </figure>
+  </div>
+
+  <div class="scroller">
+  <figure id="d-conc">
+   <div class="desk-frame">
+    <div class="dash">
+      <nav class="side" aria-label="Producción">
+        <div class="brand" style="padding:.4rem .9rem 1.2rem"><img class="huella" src="assets/brand/huella.png" alt=""><b>Producción</b></div>
+        <a href="#d-conc">Eventos</a><a href="#d-conc" aria-current="page">Conciliación <span>7</span></a><a href="#d-conc">Pedidos</a><a href="#d-conc">Solicitudes <span>2</span></a><a href="#d-conc">Equipo</a>
+      </nav>
+      <div class="work">
+        <div class="list">
+          <header><h1 class="h-ui">Por conciliar · Noche de Salsa y Bachata</h1><span class="demo-tag">Datos de ejemplo</span></header>
+          <a class="row" href="#d-conc" aria-current="true"><div><b>#A4F2 · Valeria Ejemplo</b><br><small>2 × General · hoy 21:11 h</small></div><div style="text-align:right"><b class="num">$ 24.000</b><br><span class="status status--wait" style="min-height:26px"><svg><use href="#i-wait"/></svg>En revisión</span></div></a>
+          <a class="row" href="#d-conc"><div><b>#A4F9 · Marcos Prueba</b><br><small>1 × General · hoy 21:18 h</small></div><div style="text-align:right"><b class="num">$ 12.000</b><br><span class="status status--wait" style="min-height:26px"><svg><use href="#i-wait"/></svg>En revisión</span></div></a>
+          <a class="row" href="#d-conc"><div><b>#A51C · Lucía Demo</b><br><small>4 × General · hoy 21:30 h</small></div><div style="text-align:right"><b class="num">$ 48.000</b><br><span class="status status--warn" style="min-height:26px"><svg><use href="#i-warn"/></svg>Envío tardío</span></div></a>
+          <a class="row" href="#d-conc"><div><b>#A3E0 · Tomás Muestra</b><br><small>2 × General · ayer 23:02 h</small></div><div style="text-align:right"><b class="num">$ 24.000</b><br><span class="status status--warn" style="min-height:26px"><svg><use href="#i-warn"/></svg>Observado</span></div></a>
+        </div>
+        <div class="pane">
+          <header><h2 class="h-ui">Pedido #A4F2</h2><span class="status status--wait"><svg><use href="#i-wait"/></svg>En revisión</span></header>
+          <div class="body">
+            <div class="cols2">
+              <div class="stack"><b>Comprobante</b>
+                <div class="receipt" role="img" aria-label="Comprobante de ejemplo"><h4>Transferencia realizada</h4><div><span>Importe</span><b>$ 24.000,00</b></div><div><span>Destino</span><b>cachorros.demo</b></div><div><span>Fecha</span><b>12/12/2026 21:09</b></div><div><span>Operación</span><b>0000123456</b></div></div>
+                <span class="small mute">Hora declarada por el cliente: 21:09 h</span>
+              </div>
+              <div class="stack"><b>Cotejo con la cuenta</b>
+                <div class="field"><label for="c1">ID del movimiento</label><input id="c1" class="input" value="MOV-0000123456"></div>
+                <div class="cols2 stackf"><div class="field"><label for="c2">Monto (ARS)</label><input id="c2" class="input" value="24000"></div><div class="field"><label for="c3">Fecha asentada</label><input id="c3" class="input" value="12/12/2026 21:10"></div></div>
+              </div>
+            </div>
+            <div class="radio" role="radiogroup" aria-label="Resultado"><label><input type="radio" name="res" checked>Confirmar y emitir 2 entradas</label><label><input type="radio" name="res">Observar · pedir corrección</label><label><input type="radio" name="res">Rechazar</label></div>
+            <div class="field"><label for="c4">Justificación <span class="mute">(obligatoria si observás o rechazás)</span></label><textarea id="c4" class="input"></textarea></div>
+            <div class="alert alert--soft"><svg><use href="#i-warn"/></svg><div class="small">Una coincidencia solo por monto, fecha, imagen o nombre queda en revisión. Un movimiento acredita como máximo un pedido.</div></div>
+            <div class="tools"><button class="btn">Confirmar y emitir</button><button class="btn btn--ghost">Cancelar</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+   </div>
+   <figcaption>Escritorio · conciliación manual. Lista a la izquierda, detalle y decisión a la derecha. La fila activa lleva fondo y marca, y su estado tiene texto.</figcaption>
+  </figure>
+  </div>
+</section>
+
+<!-- ======================= ESTADOS ======================= -->
+<section class="bsec" id="estados">
+  <h2>Estados</h2>
+  <p>Vacío, cargando, sin red, error, confirmado, agotado y QR ya usado. Todos con ícono, texto y una acción de salida.</p>
+  <div class="frames">
+    <figure><div class="phone" style="min-height:0"><div class="empty"><img src="assets/brand/huella.png" alt=""><h3 class="display d-s">Todavía no hay fechas</h3><p class="mute">Estamos armando la próxima. Seguinos en Instagram para enterarte primero.</p><a class="btn btn--ghost" href="#estados">Ver la galería</a></div></div><figcaption>Agenda vacía</figcaption></figure>
+    <figure><div class="phone" style="min-height:0"><div class="page" aria-busy="true" aria-label="Cargando agenda"><div class="skel" style="height:34px;width:60%"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><span class="small mute">Cargando fechas…</span></div></div><figcaption>Cargando (esqueleto; estático con movimiento reducido)</figcaption></figure>
+    <figure><div class="phone" style="min-height:0"><div class="offline" role="status"><svg><use href="#i-off"/></svg>Sin conexión. No se registró ningún ingreso.</div><div class="page"><p class="mute">Cuando vuelva la señal, reintentá. No vamos a dar por válida ninguna entrada sin confirmarla.</p><button class="btn btn--block">Reintentar</button></div></div><figcaption>Sin red (puerta): no simula admisión</figcaption></figure>
+    <figure><div class="phone" style="min-height:0"><div class="page"><div class="alert"><svg><use href="#i-warn"/></svg><div><b>No pudimos subir el comprobante.</b> El archivo no se guardó. Probá de nuevo; tu reserva sigue vigente 19:12 min.</div></div><button class="btn btn--block">Reintentar subida</button><a class="btn btn--ghost btn--block" href="#estados">Elegir otro archivo</a></div></div><figcaption>Error de carga (REQ-04)</figcaption></figure>
+    <figure><div class="phone" style="min-height:0"><div class="page"><div class="alert"><svg><use href="#i-ok"/></svg><div><b>Pago confirmado.</b> Tus 2 entradas ya están en “Mis entradas”.</div></div><a class="btn btn--block" href="#m-entradas">Ver mis entradas</a></div></div><figcaption>Confirmado</figcaption></figure>
+    <figure><div class="phone" style="min-height:0"><div class="page"><h3 class="display d-m">Bachata sensual</h3><span class="status status--off">Agotado</span><p class="mute">Se agotaron las entradas. Si se libera alguna, la vas a ver acá.</p><button class="btn btn--block" disabled>Sin cupo</button></div></div><figcaption>Evento agotado</figcaption></figure>
+    <figure><div class="phone" style="min-height:0;border-color:var(--paper)"><div class="verdict verdict--bad" role="alert" style="min-height:0"><svg class="big" fill="none" stroke="currentColor"><use href="#i-no"/></svg><h2 class="display">QR no válido</h2><p>No reconocemos este código, está anulado o es de otra fecha.</p><button class="btn btn--block">Escanear otra vez</button></div></div><figcaption>Puerta · inválido / anulado / evento incorrecto (el motivo exacto va en el texto)</figcaption></figure>
+  </div>
+</section>
+
+<!-- ======================= MOVIMIENTO ======================= -->
+<section class="bsec" id="movimiento">
+  <h2>Movimiento</h2>
+  <p>CSS para foco, estados y controles. Motion para React solo donde orienta: transiciones de pantalla, hojas, cambio de lista. Lo expresivo se reserva a portada y galería. Opacidad y transformación, curva exponencial de salida. Con <code>prefers-reduced-motion</code>, todo se reduce a corte instantáneo o fundido corto.</p>
+  <div class="tools">
+    <button class="btn btn--sm" id="play">Reproducir demos</button>
+    <label class="check" style="grid-template-columns:28px auto"><input type="checkbox" id="reduce"><span>Simular movimiento reducido</span></label>
+  </div>
+  <div class="demos">
+    <div class="demo"><div class="stage d-paw" data-demo><img src="assets/brand/huella.png" alt=""></div><b>Portada · aparece la huella</b><span class="small mute">Motion · 700 ms · clip-path + opacidad. Reducido: visible de entrada.</span></div>
+    <div class="demo"><div class="stage d-slide" data-demo><span class="a">Paso 1 · Reserva</span><span class="a b" style="inset:auto 1rem">Paso 2 · Pago</span></div><b>Compra · entre pasos</b><span class="small mute">Motion · 220 ms · 14 px + opacidad. Reducido: corte instantáneo.</span></div>
+    <div class="demo"><div class="stage d-sheet" data-demo><span class="mute">Pantalla</span><div class="sheet">Hoja inferior</div></div><b>Hoja / modal</b><span class="small mute">Motion · 240 ms · translateY. Reducido: fundido 80 ms. Foco atrapado y Esc.</span></div>
+    <div class="demo"><div class="stage"><div style="width:70%;display:grid;gap:8px"><div class="skel" style="height:14px"></div><div class="skel" style="height:14px;width:60%"></div></div></div><b>Cargando · esqueleto</b><span class="small mute">CSS · 1,4 s en bucle. Reducido: estático.</span></div>
+  </div>
+  <div class="scroller"><table class="mo">
+    <caption class="sr">Cuadro de movimiento por interacción</caption>
+    <thead><tr><th>Interacción</th><th>Herramienta</th><th>Duración y curva</th><th>Qué anima</th><th>Movimiento reducido</th></tr></thead>
+    <tbody>
+      <tr><td>Foco, hover, presión de botón</td><td>CSS</td><td>120 ms · ease-out-expo</td><td>transform 1 px / escala .98, fondo</td><td>Sin transición. El anillo de foco permanece.</td></tr>
+      <tr><td>Portada: huella y titular</td><td>Motion</td><td>700 ms · ease-out-expo, escalonado 60 ms</td><td>clip-path, opacidad, translateY 16 px</td><td>Estado final visible de entrada.</td></tr>
+      <tr><td>Portada: cinta “Salsa · Bachata”</td><td>CSS</td><td>28 s lineal, bucle</td><td>translateX</td><td>Detenida. Contenido legible estático.</td></tr>
+      <tr><td>Galería: tira de fotos</td><td>Motion</td><td>Arrastre/scroll con inercia · reveal 500 ms</td><td>translateX, opacidad</td><td>Scroll nativo, sin automático ni reveal.</td></tr>
+      <tr><td>Agenda: filtrar Próximas/Galería</td><td>Motion (layout)</td><td>220 ms · ease-out-expo</td><td>Reordenamiento y opacidad</td><td>Corte instantáneo.</td></tr>
+      <tr><td>Pasos de compra</td><td>Motion</td><td>220 ms · ease-out-expo</td><td>translateX 14 px, opacidad</td><td>Corte instantáneo; foco al título.</td></tr>
+      <tr><td>Hoja inferior y modales</td><td>Motion</td><td>240 ms entrada · 160 ms salida</td><td>translateY, fondo</td><td>Fundido 80 ms.</td></tr>
+      <tr><td>Carga de comprobante</td><td>CSS</td><td>Progreso real, sin simular · 180 ms al confirmar</td><td>ancho de barra, ícono ✓</td><td>Sin transición; texto de estado en <code>aria-live</code>.</td></tr>
+      <tr><td>Cuenta regresiva de reserva</td><td>Ninguna</td><td>—</td><td>Texto actualizado (anuncio cada 5 min)</td><td>Igual.</td></tr>
+      <tr><td>Puerta: resultado del escaneo</td><td>Ninguna</td><td>Cambio inmediato</td><td>Pantalla completa con ícono, palabra y patrón</td><td>Igual. Sin vibración ni sonido obligatorios.</td></tr>
+      <tr><td>Esqueletos de carga</td><td>CSS</td><td>1,4 s lineal</td><td>background-position</td><td>Estático.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small mute">Nota: este tablero es HTML/CSS estático; las demos usan CSS. La implementación usará <b>Motion para React</b> (<code>motion/react</code>) con <code>MotionConfig reducedMotion="user"</code>, tal como indica el SDD y la guía de accesibilidad de Motion.</p>
+</section>
+
+<!-- ======================= FUENTES ======================= -->
+<section class="bsec" id="fuentes">
+  <h2>Fuentes de imagen y tipografía</h2>
+  <ul class="sources" style="padding-left:1.2rem">
+    <li><b>pista-01.jpg</b> — “Salsa dancing” por Ryan (Toronto, Canadá), <a href="https://commons.wikimedia.org/wiki/File:Salsa_dancing_(7564732146).jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>. Modificada: escala de grises, recorte y recompresión.</li>
+    <li><b>pista-02.jpg</b> — “Lapic and Johnson salsa shine” por Joel Riedesel, <a href="https://commons.wikimedia.org/wiki/File:Lapic_and_johnson_salsa_shine.jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>. Modificada: escala de grises y recompresión.</li>
+    <li>Jost (Owen Earl) y Atkinson Hyperlegible Next (Braille Institute), SIL Open Font License 1.1, vía paquetes <code>@fontsource-variable</code>.</li>
+    <li>Todas las fechas, salones, precios, nombres, alias bancarios, comprobantes y QR son <strong>de ejemplo</strong>.</li>
+  </ul>
+</section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
