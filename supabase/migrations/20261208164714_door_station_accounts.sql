@@ -127,7 +127,7 @@ begin
     on conflict (username) do update set event_id = excluded.event_id, password_hash = excluded.password_hash;
   end if;
 
-  delete from private.door_station_sessions;
+  delete from private.door_station_sessions where expires_at > now();
   insert into public.audit_log (actor, action, entity, entity_id, detail)
   values (v_admin, case when p_event_id is null then 'puerta_desactivada' else 'puerta_configurada' end,
           'door_station', p_event_id, jsonb_build_object('username', 'puerta'));

@@ -38,7 +38,7 @@ export function DoorAccessForm({ events, eventId }: { events: DoorEvent[]; event
       {events.length ? (
         <>
           <div className="field">
-            <label htmlFor="door-access-event">Evento asignado</label>
+            <label htmlFor="door-access-event">Fecha habilitada</label>
             <select key={eventId ?? ""} id="door-access-event" name="eventId" className="input" defaultValue={eventId ?? ""} required>
               <option value="" disabled>Elegí un evento</option>
               {events.map((event) => <option key={event.id} value={event.id}>{eventLabel(event.title, event.starts_at)}</option>)}

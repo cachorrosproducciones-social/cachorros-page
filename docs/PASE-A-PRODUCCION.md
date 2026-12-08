@@ -19,7 +19,7 @@
 
 ## 1. Dónde estamos hoy
 
-- 21 migraciones en `supabase/migrations/`, todas registradas con sus versiones de archivo en Supabase de producción al 2026-12-08.
+- 22 migraciones en `supabase/migrations/`. En Supabase de producción ya están registradas las primeras 21. La 22 agrega la estación de Puerta sin correo.
 - Verificado el 2026-12-06: `npx supabase db diff --schema public,storage` → *«No schema changes found»*. Es decir, **las migraciones reproducen exactamente el esquema local**: no hay cambios hechos a mano que falten en un archivo. Volvé a correrlo antes de cada pase.
 - Una base remota recién creada **no queda lista para operar** solo con las migraciones (sección 4).
 

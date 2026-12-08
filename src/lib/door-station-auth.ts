@@ -45,9 +45,12 @@ export async function signInDoorStation(password: string): Promise<"ok" | "inval
 
   const { data: stored } = await db.rpc("door_station_password");
   // Mantiene el costo de comprobación incluso si la estación todavía no está configurada.
-  const [salt, expected] = (stored ?? `${"0".repeat(32)}:${"0".repeat(64)}`).split(":");
+  // Formato guardado: `<salt 16 bytes hex>:<scrypt 32 bytes hex>`. Si no coincide, se trata como no configurada.
+  const parts = /^([0-9a-f]{32}):([0-9a-f]{64})$/.exec(stored ?? "");
+  const salt = parts?.[1] ?? "0".repeat(32);
+  const expected = parts?.[2] ?? "0".repeat(64);
   const candidate = await derivePassword(password, salt);
-  if (!stored || !timingSafeEqual(candidate, Buffer.from(expected, "hex"))) return "invalid";
+  if (!stored || !parts || !timingSafeEqual(candidate, Buffer.from(expected, "hex"))) return "invalid";
 
   const token = randomBytes(32).toString("hex");
   const { data: opened } = await db.rpc("open_door_station", { p_password_hash: stored, p_token_hash: digest(token) });

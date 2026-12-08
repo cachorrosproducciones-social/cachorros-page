@@ -511,6 +511,19 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
 - Retirados el autocompletado de Places y su variable de entorno. El enlace funciona sin cuenta de facturación de Google Cloud. El cambio está en el árbol local, pendiente de despliegue.
 - Verificación local con Supabase: compilación, ESLint, TypeScript, 65 unitarias y 22 pruebas de administración de eventos en Chromium de escritorio y móvil. Playwright verificó la carga, la edición, el destino y la apertura del enlace de indicaciones.
 
+### Registro 2026-12-08 · Build de Vercel roto por tipos en Puerta
+
+- El despliegue de `e331adb` falló en «Running TypeScript»: en `src/lib/door-station-auth.ts` la desestructuración de `split(":")` daba `string | undefined` (con `noUncheckedIndexedAccess`) para la sal y el hash esperado.
+- Ahora la contraseña guardada se valida con `^[0-9a-f]{32}:[0-9a-f]{64}$`; si falta o tiene otro formato se responde «invalid» manteniendo el costo de scrypt, y `timingSafeEqual` ya no puede fallar por largos distintos.
+- Verificado con `npm run check` (lint, TypeScript, unitarias y build de producción). Pendiente de commit y despliegue.
+
+### Registro 2026-12-08 · Administración y acceso de Puerta sin correo
+
+- Se asignó y verificó en producción el primer rol de Administración con autorización del propietario. El alta quedó en la auditoría.
+- La migración 22 incorpora el usuario `puerta` sin identidad de Supabase Auth. Administración configura la clave y un solo evento publicado desde `/admin/puerta`. Al cambiar la clave, cambiar de fecha o desactivar el acceso se revocan las sesiones. Cada escaneo registra si provino del usuario técnico de Puerta o de una cuenta del personal.
+- La migración y el código deben desplegarse juntos en producción. La cuenta de Puerta se habilita cuando haya un evento publicado y el administrador defina su clave.
+- Verificación local aprobada: build, lint, TypeScript, 65 unitarias, 42 pruebas pgTAP de escaneo y 4 recorridos de Chromium. Se verificaron los límites de evento, la revocación, el cierre de sesión y el ingreso previo del personal.
+
 ### Formato de actualización
 
 - Fecha, fase, estado e IDs de requisito.

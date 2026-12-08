@@ -22,6 +22,9 @@ export async function configureDoorAction(raw: unknown): Promise<{ ok: true } | 
     p_event_id: value.eventId,
     p_password_hash: await hashDoorPassword(value.password),
   });
-  if (error) return { ok: false, error: "No se pudo guardar el acceso. Revisá que el evento siga publicado y activo." };
+  if (error) {
+    console.error("Error al guardar acceso de Puerta", error.code);
+    return { ok: false, error: "No se pudo guardar el acceso. Revisá que el evento siga publicado y activo." };
+  }
   return { ok: true };
 }
