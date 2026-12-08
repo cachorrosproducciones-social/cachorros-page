@@ -3,33 +3,45 @@ import Link from "next/link";
 import { OrderStatusBadgeForEvent } from "@/components/event-admin-status";
 import { Icon } from "@/components/icons";
 import { DateTile, Meter, Panel, StaffPage } from "@/components/staff-page";
-import { LinkButton } from "@/components/ui";
+import { NewEventButton } from "@/components/event-admin";
 import { requireStaff } from "@/lib/auth";
+import { Pager } from "@/components/pager";
+import { pageFrom, rangeOf } from "@/lib/paging";
 import { eventDay, eventLong, eventMonthShort } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Producción · Eventos" };
 export const dynamic = "force-dynamic";
 
-type Row = { id: string; title: string; starts_at: string; status: string; sales_paused: boolean; venues: { name: string; city: string } | { name: string; city: string }[] | null };
+type Row = { id: string; code: string; title: string; starts_at: string; status: string; sales_paused: boolean; venues: { name: string; city: string } | { name: string; city: string }[] | null };
 
-/** Separa por fecha en el momento del pedido: lo que viene (más cercano primero) y lo que ya pasó (más reciente primero). */
-function splitByDate(all: Row[]) {
-  const now = Date.now();
-  const upcoming = all.filter((e) => new Date(e.starts_at).getTime() >= now && e.status !== "finished");
-  return { upcoming, past: all.filter((e) => !upcoming.includes(e)).reverse() };
-}
+const COLS = "id, code, slug, title, starts_at, status, sales_paused, venues(name, city)";
 
-/** Eventos: primero los que vienen (del más cercano al más lejano), después los que ya pasaron. Cada fila con su cupo tomado. */
-export default async function AdminEventsPage() {
+type Tab = "proximos" | "anteriores";
+
+/**
+ * Eventos, en dos pestañas: «Próximos» (del más cercano al más lejano) y «Anteriores» (del más reciente al más viejo).
+ * La pestaña queda en la dirección (`?vista=anteriores`) y solo se piden al servidor las 15 filas de su página; de la otra
+ * pestaña solo se cuenta cuántos hay (para el número de la pestaña).
+ */
+export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ vista?: string; p?: string }> }) {
+  const sp = await searchParams;
+  const tab: Tab = sp.vista === "anteriores" ? "anteriores" : "proximos";
+  const page = pageFrom(sp.p);
   const { supabase } = await requireStaff("/admin/eventos", ["admin"]);
-  const [{ data, error }, { data: capacity }] = await Promise.all([
-    supabase.from("events").select("id, slug, title, starts_at, status, sales_paused, venues(name, city)").order("starts_at", { ascending: true }),
-    supabase.rpc("admin_event_capacity"),
-  ]);
-  if (error) throw new Error(`No se pudieron leer los eventos: ${error.message}`);
-  const all = (data ?? []) as Row[];
-  const { upcoming, past } = splitByDate(all);
+  const now = new Date().toISOString();
+  const upcomingQ = (cols: string, opts: { count: "exact"; head?: boolean }) => supabase.from("events").select(cols, opts).gte("starts_at", now).neq("status", "finished");
+  const pastQ = (cols: string, opts: { count: "exact"; head?: boolean }) => supabase.from("events").select(cols, opts).or(`starts_at.lt.${now},status.eq.finished`);
+  const [rowsRes, otherRes] = await Promise.all(tab === "proximos"
+    ? [upcomingQ(COLS, { count: "exact" }).order("starts_at", { ascending: true }).range(...rangeOf(page)), pastQ("id", { count: "exact", head: true })]
+    : [pastQ(COLS, { count: "exact" }).order("starts_at", { ascending: false }).range(...rangeOf(page)), upcomingQ("id", { count: "exact", head: true })]);
+  const failure = rowsRes.error ?? otherRes.error;
+  if (failure) throw new Error(`No se pudieron leer los eventos: ${failure.message}`);
+  const rows = (rowsRes.data ?? []) as unknown as Row[];
+  const total = rowsRes.count ?? 0;
+  const counts = tab === "proximos" ? { proximos: total, anteriores: otherRes.count ?? 0 } : { proximos: otherRes.count ?? 0, anteriores: total };
+  const { data: capacity } = rows.length ? await supabase.rpc("admin_event_capacity", { p_events: rows.map((e) => e.id) }) : { data: [] };
   const capOf = (id: string) => capacity?.find((c) => c.event_id === id);
+  const href = (t: Tab, n = 1) => `/admin/eventos?vista=${t}${n > 1 ? `&p=${n}` : ""}`;
 
   const list = (rows: Row[], muted: boolean) => (
     <ul className="lrows">
@@ -38,11 +50,11 @@ export default async function AdminEventsPage() {
         const cap = capOf(e.id);
         return (
           <li key={e.id}>
-            <Link prefetch={false} href={`/admin/eventos/${e.id}`} className="lrow evrow">
+            <Link prefetch={false} href={`/admin/eventos/${e.code}`} className="lrow evrow">
               <DateTile day={eventDay(e.starts_at)} month={eventMonthShort(e.starts_at)} muted={muted || e.status !== "published"} />
               <span className="lrow__main">
                 <b>{e.title}</b>
-                <small>{eventLong(e.starts_at)}{v ? ` · ${v.name}, ${v.city}` : ""}</small>
+                <small>{e.code.toUpperCase()} · {eventLong(e.starts_at)}{v ? ` · ${v.name}, ${v.city}` : ""}</small>
               </span>
               <span className="lrow__end evrow__end">
                 {cap && Number(cap.quota) > 0 && !muted ? <Meter label="Tomadas" value={Number(cap.held)} max={Number(cap.quota)} /> : null}
@@ -60,17 +72,21 @@ export default async function AdminEventsPage() {
     <StaffPage
       current="eventos"
       title="Eventos"
-      lead="Fechas, salones, tandas y cupos. Un evento se crea como borrador y se publica cuando tiene al menos una tanda con cupo."
-      actions={<LinkButton href="/admin/eventos/nuevo" icon="arrow">Nuevo evento</LinkButton>}
+      lead="Fechas, direcciones, tandas y cupos. Un evento se publica apenas lo creás; después cargás sus tandas."
+      actions={<NewEventButton />}
     >
-      {all.length === 0 ? (
-        <Panel><div className="pnl__pad"><p className="mute">Todavía no hay eventos. Creá el primero como borrador.</p></div></Panel>
+      {counts.proximos + counts.anteriores === 0 ? (
+        <Panel><div className="pnl__pad"><p className="mute">Todavía no hay eventos. Creá el primero con «Nuevo evento».</p></div></Panel>
       ) : (
         <>
-          <Panel title={`Próximos · ${upcoming.length}`} id="proximos">
-            {upcoming.length ? list(upcoming, false) : <div className="pnl__pad"><p className="mute">No hay fechas por delante.</p></div>}
+          <nav className="tabs evtabs" aria-label="Eventos por fecha">
+            <Link prefetch={false} href={href("proximos")} aria-current={tab === "proximos" ? "page" : undefined}>Próximos <span className="tabs__n">{counts.proximos}</span></Link>
+            <Link prefetch={false} href={href("anteriores")} aria-current={tab === "anteriores" ? "page" : undefined}>Anteriores <span className="tabs__n">{counts.anteriores}</span></Link>
+          </nav>
+          <Panel id={tab}>
+            {rows.length ? list(rows, tab === "anteriores") : <div className="pnl__pad"><p className="mute">{tab === "proximos" ? "No hay fechas por delante. Creá una con «Nuevo evento»." : "Todavía no hay eventos pasados."}</p></div>}
+            <Pager page={page} total={total} href={(n) => href(tab, n)} label={`Páginas de eventos ${tab === "proximos" ? "próximos" : "anteriores"}`} noun="eventos" />
           </Panel>
-          {past.length ? <Panel title={`Anteriores · ${past.length}`} id="anteriores">{list(past, true)}</Panel> : null}
         </>
       )}
     </StaffPage>

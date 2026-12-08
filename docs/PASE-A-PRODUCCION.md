@@ -1,6 +1,6 @@
 # Pase a producción · migraciones, datos y configuración
 
-> **Última actualización:** 2026-12-06 · **Estado de producción:** *no existe todavía* (no hay proyecto remoto de Supabase vinculado; `supabase/.temp/project-ref` no existe).
+> **Última actualización:** 2026-12-07 · **Estado de producción:** proyecto de Supabase `wbubduryxqhydzwmynne` (cuenta de Cachorros), con las migraciones **1 a 5** aplicadas el 2026-12-07 vía MCP. Las 6 a 19 se aplican con `supabase/prod/00-aplicar-migraciones-06-a-19.sql`. Hosting: Vercel, proyecto `cachorros-page`. Lista de trabajo: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md). No hay proyecto vinculado al CLI (`supabase/.temp/project-ref` no existe; el CLI local está iniciado en otra cuenta).
 > **DOCUMENTO VIVO.** Actualizalo en el mismo cambio en que ocurra algo de esta lista:
 > - agregás una **migración** → sumá una fila a la tabla de la sección 3;
 > - el código lee una **variable de entorno** nueva → sumala a la sección 7 y a [`.env.example`](../.env.example);
@@ -19,7 +19,7 @@
 
 ## 1. Dónde estamos hoy
 
-- 14 migraciones en `supabase/migrations/`, **todas aplicadas en la base local** y **ninguna en remoto** (no hay remoto).
+- 18 migraciones en `supabase/migrations/`, **todas aplicadas en la base local** y **ninguna en remoto** (no hay remoto).
 - Verificado el 2026-12-06: `npx supabase db diff --schema public,storage` → *«No schema changes found»*. Es decir, **las migraciones reproducen exactamente el esquema local**: no hay cambios hechos a mano que falten en un archivo. Volvé a correrlo antes de cada pase.
 - Una base remota recién creada **no queda lista para operar** solo con las migraciones (sección 4).
 
@@ -39,11 +39,11 @@
 
 | # | Archivo | Qué hace | Escribe datos | En producción |
 |---|---|---|---|---|
-| 1 | `20261121191608_profiles_legal_staff` | Perfiles, documentos legales versionados, aceptaciones, roles del personal, disparador de alta. | No | Pendiente |
-| 2 | `20261121191611_catalog` | Salones, eventos, tipos y tandas, vista `agenda`. | No | Pendiente |
-| 3 | `20261121221113_orders_inventory_proofs_reconciliation` | Pedidos, inventario sin sobreventa, comprobantes, conciliación manual, auditoría. **Crea el bucket privado `comprobantes`.** | Bucket | Pendiente |
-| 4 | `20261121225744_batch_quota_guard` | El cupo de una tanda no puede bajar de lo ya retenido. | No | Pendiente |
-| 5 | `20261121235224_tickets_door_refunds_outbox` | Tickets con QR de ingreso único, puerta, bandeja de correo (`email_outbox`). | No | Pendiente |
+| 1 | `20261121191608_profiles_legal_staff` | Perfiles, documentos legales versionados, aceptaciones, roles del personal, disparador de alta. | No | Aplicada 2026-12-07 |
+| 2 | `20261121191611_catalog` | Salones, eventos, tipos y tandas, vista `agenda`. | No | Aplicada 2026-12-07 |
+| 3 | `20261121221113_orders_inventory_proofs_reconciliation` | Pedidos, inventario sin sobreventa, comprobantes, conciliación manual, auditoría. **Crea el bucket privado `comprobantes`.** | Bucket | Aplicada 2026-12-07 |
+| 4 | `20261121225744_batch_quota_guard` | El cupo de una tanda no puede bajar de lo ya retenido. | No | Aplicada 2026-12-07 |
+| 5 | `20261121235224_tickets_door_refunds_outbox` | Tickets con QR de ingreso único, puerta, bandeja de correo (`email_outbox`). | No | Aplicada 2026-12-07 |
 | 6 | `20261122184405_rate_limits_retention_operation` | Límite de frecuencia compartido, retención de comprobantes abandonados. | No | Pendiente |
 | 7 | `20261125010335_site_admin_panel` | Ajustes del sitio, biblioteca de medios, funciones `admin_*`. **Crea el bucket público `site-media` y la fila única de `site_settings`.** | Fila + bucket | Pendiente |
 | 8 | `20261125231453_disable_regret_requests` | Apaga las solicitudes de arrepentimiento (decisión del propietario). No borra datos; reversible. | No | Pendiente |
@@ -53,6 +53,11 @@
 | 12 | `20261203130000_drive_connection` | Conexión a Google Drive (token cifrado; solo `service_role`). | No | Pendiente |
 | 13 | `20261205120000_hero_slides` | Carrusel de portada: tabla `hero_slides` (1 a 3 imágenes) y funciones de administración. | **Inserta 2 filas** (ver nota) | Pendiente |
 | 14 | `20261206120000_admin_event_capacity` | `admin_event_capacity()`: cupo y retenidas por evento en una consulta. | No | Pendiente |
+| 15 | `20261206130000_batch_sin_limite` | `admin_event_capacity()` ignora las tandas «sin límite de cupo» (cupo = 1.000.000, ver `src/lib/batches.ts`). | No | Pendiente |
+| 16 | `20261206140000_event_capacity_por_pagina` | `admin_event_capacity(p_events uuid[] default null)`: calcula el cupo solo de los eventos de la página que se muestra (la lista de Eventos pagina de a 15). | No | Pendiente |
+| 17 | `20261207120000_event_code` | Columna `events.code` (código corto e incremental `cs0001`, `cs0002`…, con secuencia propia, única e inmutable) para las direcciones del panel. Los eventos existentes se numeran por fecha de creación. | No | Pendiente |
+| 18 | `20261207130000_conciliacion_sin_cotejo` | Conciliación sin cotejo ni justificación obligatorios (decisión del propietario): quita `reconciliations_check` y reemplaza `reconcile_order` (misma firma) con movimiento y motivo opcionales; si llega un movimiento se siguen validando monto exacto y unicidad. | No | Pendiente |
+| 19 | `20261207140000_gallery_items` | Galería estilo Pinterest: bucket público `gallery` (tope 50 MB por archivo; JPG, PNG, WebP, MP4, WebM), tabla `gallery_items` (foto o video con medidas, cuadro fijo del video, descripción y edición opcionales, orden) y funciones de administración auditadas. **En el proyecto remoto, revisar que el tope de subida del plan permita 50 MB** (Storage › Settings). | No | Pendiente |
 
 **Nota sobre la #13 (importante).** Siembra el carrusel con la imagen de portada actual de `site_settings` (en una base nueva es `/media/pista-02.jpg`) y, si no está, agrega `/media/pista-01.jpg`. Las dos son **fotos de ejemplo de terceros (CC BY)**. No se edita la migración; **después del pase hay que reemplazarlas desde Panel → Portada** (el script `99-verificar.sql` lo marca como `INFO` en el control 13).
 
@@ -65,7 +70,7 @@ Esto es lo que dejaría el pase «a medias». Cada ítem tiene su lugar:
 | Falta | Qué pasa si no se hace | Cómo se resuelve |
 |---|---|---|
 | **Versiones legales vigentes** (`legal_documents`) | El registro de compradores **falla** («No hay versiones legales vigentes publicadas»). | `supabase/prod/01-referencia.sql` (con los textos legales definitivos ya publicados en la web). |
-| **Al menos un salón** (`venues`) | No se pueden crear eventos: el selector de salón queda vacío y **no hay pantalla para crear salones**. | `supabase/prod/01-referencia.sql`. Para sumar más salones después, hoy hace falta SQL (o desarrollar esa pantalla: está en `ESTADO-ACTUAL.md`, pendientes). |
+| **Al menos un salón** (`venues`) | Ya no es necesario para crear eventos: el salón se crea solo a partir de la dirección que se escribe en el evento. Sigue siendo útil para la verificación `99-verificar.sql`. | `supabase/prod/01-referencia.sql`. Para sumar más salones después, hoy hace falta SQL (o desarrollar esa pantalla: está en `ESTADO-ACTUAL.md`, pendientes). |
 | **Primera cuenta administradora** | Nadie entra al panel (la función que da roles exige un admin existente). | La persona se registra y confirma el correo; luego `supabase/prod/02-primer-admin.sql`. El resto del equipo, desde `/admin/usuarios`. |
 | **Configuración de Auth** | Enlaces de confirmación que apuntan a localhost, correos que no salen, límites de local. | Panel de Supabase → Authentication (lista abajo). `supabase/config.toml` solo rige en local. |
 | **Variables de entorno** | La app no arranca o muestra datos de ejemplo. | Sección 7. |
@@ -87,7 +92,7 @@ Todos los comandos desde la raíz del proyecto, con el CLI del proyecto (`npx su
 
 1. **Preparar.** Confirmar con el propietario: proyecto de ensayo primero, luego producción; quién es dueño de las cuentas; región; que se acepta el costo/plan. Crear el proyecto y guardar la contraseña de la base en un gestor de contraseñas (no en un archivo del proyecto).
 2. **Vincular.** `npx supabase link --project-ref <ref>`. Revisar que el ref sea el del ambiente correcto.
-3. **Ver el estado remoto.** `npx supabase migration list --remote` → debe mostrar las 14 locales **sin** par remoto (base vacía). Si muestra otras, **detenerse** y entender por qué.
+3. **Ver el estado remoto.** `npx supabase migration list --remote` → debe mostrar las 18 locales **sin** par remoto (base vacía). Si muestra otras, **detenerse** y entender por qué.
 4. **Respaldo.** `npx supabase db dump --remote -f respaldo-AAAAMMDD.sql` (y `--data-only` en otro archivo). El volcado **no incluye el contenido de Storage**: fotos y comprobantes se respaldan aparte. Guardar fuera del repositorio.
 5. **Ensayo.** `npx supabase db push --remote --dry-run` → debe listar exactamente las migraciones pendientes, en orden. Comparar con la tabla de la sección 3.
 6. **Aplicar.** `npx supabase db push --remote`. **Sin** `--include-seed`. **Sin** `--include-roles` salvo que se necesite y se entienda. El CLI actualiza además los *secretos de vault* que declare `supabase/config.toml` (salvo `--skip-vault`): hoy ese archivo **no define ninguno** (solo un bloque `[db.vault]` comentado), así que no se empuja nada. Si algún día se agregan secretos de vault locales, usar `--skip-vault` para que no viajen a producción.
@@ -106,7 +111,7 @@ Todos los comandos desde la raíz del proyecto, con el CLI del proyecto (`npx su
     - Registro de una cuenta nueva: **llega el correo de confirmación** y el enlace vuelve al dominio correcto.
     - El sitio carga el carrusel de portada (las imágenes de Storage se ven: la CSP permite el origen de Supabase).
     - Compra de una entrada de prueba: reserva → pantalla de pago **sin** el aviso «Datos bancarios de ejemplo» → subir comprobante.
-    - Panel: ingresar por `/admin/ingresar`, confirmar el pedido, ver el QR en «Mis entradas», escanear en `/puerta/<evento>` (entrada válida y segundo intento «ya usada»).
+    - Panel: ingresar por `/admin/ingresar`, confirmar el pedido, ver el QR en «Mis entradas», escanear en `/puerta` (eligiendo el evento) (entrada válida y segundo intento «ya usada»).
     - Sesiones separadas: tener una cuenta de comprador abierta en el sitio y otra del personal en el panel **en el mismo navegador**; cerrar una no cierra la otra.
     - Indexación: no existe `/robots.txt` (el proyecto controla la indexación solo con la etiqueta `<meta name="robots">` del layout). Ver el código fuente de `/`: debe **permitir** indexar (ver bloqueo en sección 8), y el de `/admin/ingresar` debe seguir diciendo `noindex`. El `sitemap.xml` sí existe.
 14. **Si algo falla.** Pausar la venta (campo «Pausar la venta» del evento), volver al despliegue anterior y evaluar. Las migraciones **no tienen «deshacer»**: se corrige hacia adelante con una migración nueva o, si el daño es de datos, se restaura el respaldo del paso 4 (con autorización). No «arreglar a mano» el esquema: rompe la regla de que las migraciones son la fuente de verdad.
@@ -115,7 +120,7 @@ Todos los comandos desde la raíz del proyecto, con el CLI del proyecto (`npx su
 
 - Antes de **cada** pase de migraciones: pasos 3 a 7 de arriba, más `99-verificar.sql` y `db advisors`.
 - Periódicamente: `99-verificar.sql` (control de salud de datos y permisos), respaldo, revisión de consumo contra los límites del plan (`docs/PRESUPUESTO-Y-LIMITES.md`).
-- La bandeja `/admin/correos` muestra avisos fallidos: si hay, revisar el proveedor de correo.
+- Avisos fallidos: el panel ya no tiene sección «Correos»; revisar `select status, count(*) from public.email_outbox group by 1` (si hay `fallido`, revisar el proveedor de correo).
 
 ## 7. Variables de entorno por ambiente
 
@@ -132,9 +137,10 @@ Definidas en [`.env.example`](../.env.example) (verificado contra el código el 
 | `MAIL_ADAPTER`, `MAIL_FROM` | **Sí** (ver bloqueo) | Hoy el adaptador solo admite `mailpit` (local) o `none`. **No existe adaptador de producción.** |
 | `JOBS_SECRET` | **Sí** | Habilita `/api/jobs/emails` y `/api/jobs/cleanup`. Largo y aleatorio. |
 | `PROOF_RETENTION_DAYS` | No | Por defecto 90. El plazo legal lo confirma el propietario. |
+| `GOOGLE_MAPS_API_KEY` | Opcional (recomendado) | Sugerencias de dirección al crear/editar eventos (Places API «New», solo servidor). Restringila por API; sin ella la dirección se escribe a mano. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TOKEN_KEY` | Solo si se usa Drive | `GOOGLE_TOKEN_KEY` se genera **una vez** y se conserva: si se pierde, hay que volver a conectar Drive. |
 
-Sin uso en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL` (solo local) y `MERCADOPAGO_ACCESS_TOKEN` (reservada; el código actual no la lee).
+Sin uso en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL` (solo local) y `MERCADOPAGO_ACCESS_TOKEN` (reservada; el código no la lee: la carga de reportes de Mercado Pago se retiró).
 
 ## 8. Bloqueos antes de publicar (estado al 2026-12-06)
 
@@ -151,7 +157,7 @@ Marcá cada uno con fecha cuando se resuelva. **Ninguno está resuelto.**
 | **MFA de administración** | Pendiente (ver `docs/SEGURIDAD-CHECKLIST.md`). | Auth remoto |
 | **Valores de sesión y límites de Auth** | A fijar en el proyecto remoto. | Auth remoto |
 | **Google Drive sin probar con cuenta real** | Conectar, crear carpeta y subir un archivo grande. | `/admin/drive` |
-| **Destino de despliegue sin decidir** | El plan menciona Netlify Free, pero **no hay `netlify.toml`** y el proyecto trae `Dockerfile` (salida `standalone`). Hay que decidir (Netlify, contenedor en un servicio, etc.) y documentarlo acá. Medir el consumo contra los planes (`docs/PRESUPUESTO-Y-LIMITES.md`). | — |
+| ~~Destino de despliegue sin decidir~~ | **Resuelto 2026-12-07:** Vercel (plan Hobby), proyecto `cachorros-page`, conectado al repositorio de GitHub. Variables cargadas en parte: ver `docs/PENDIENTES-PRODUCCION.md`. Falta medir el consumo contra los planes (`docs/PRESUPUESTO-Y-LIMITES.md`). | — |
 | **Cuentas del equipo** | Crear las cuentas reales (admin, pagos, puerta por evento). El personal que hoy usa `/admin` **tiene que volver a ingresar una vez** porque la sesión del panel pasó a una cookie propia (`sb-cachorros-staff-token`). | `/admin/usuarios` |
 | **Contenido real** | Primer evento, precios, salón y fechas reales; contactos y redes en Panel → Contacto y redes. | Panel |
-| **Repositorio Git** | El proyecto **no está bajo Git** (ver `ESTADO-ACTUAL.md`). | — |
+| **Repositorio Git** | Hay repositorio (`cachorrosproducciones-social/cachorros-page`) con un solo commit inicial; el trabajo actual está **sin commitear**, así que Vercel despliega una versión vieja. Commit y subida solo a pedido del propietario. | — |

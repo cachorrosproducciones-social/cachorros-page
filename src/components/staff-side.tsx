@@ -4,27 +4,22 @@ import { Icon, type IconName } from "./icons";
 import { SideScroll } from "./side-scroll";
 
 export type StaffSection =
-  | "pedidos" | "mercadopago" | "eventos" | "correos"
-  | "resumen" | "entradas" | "usuarios" | "contacto" | "portada" | "apariencia" | "drive";
+  | "pedidos" | "eventos" | "puerta"
+  | "usuarios" | "contacto" | "portada" | "galeria" | "apariencia" | "drive";
 
 interface Item { key: StaffSection; href: string; label: string; icon: IconName }
 interface Group { id: string; title: string; items: Item[] }
 
-const OPERATION: Group = {
-  id: "operacion", title: "Operación",
-  items: [
-    { key: "pedidos", href: "/admin", label: "Pedidos", icon: "receipt" },
-    { key: "mercadopago", href: "/admin/mercadopago", label: "Mercado Pago", icon: "wallet" },
-  ],
-};
+const PEDIDOS: Item = { key: "pedidos", href: "/admin", label: "Pedidos", icon: "receipt" };
+/** Quien solo concilia pagos (rol «payments») ve únicamente Pedidos. */
+const PAYMENTS: Group = { id: "pagos", title: "Pagos", items: [PEDIDOS] };
 const ADMINISTRATION: Group = {
   id: "administracion", title: "Administración",
   items: [
-    { key: "resumen", href: "/admin/resumen", label: "Resumen", icon: "grid" },
     { key: "eventos", href: "/admin/eventos", label: "Eventos", icon: "cal" },
-    { key: "entradas", href: "/admin/entradas", label: "Entradas vendidas", icon: "tix" },
+    PEDIDOS,
+    { key: "puerta", href: "/admin/puerta", label: "Puerta", icon: "scan" },
     { key: "usuarios", href: "/admin/usuarios", label: "Usuarios", icon: "users" },
-    { key: "correos", href: "/admin/correos", label: "Correos", icon: "mail" },
   ],
 };
 const SITE: Group = {
@@ -32,6 +27,7 @@ const SITE: Group = {
   items: [
     { key: "contacto", href: "/admin/sitio", label: "Contacto y redes", icon: "chat" },
     { key: "portada", href: "/admin/sitio/portada", label: "Portada", icon: "layout" },
+    { key: "galeria", href: "/admin/galeria", label: "Galería", icon: "image" },
     { key: "apariencia", href: "/admin/sitio/apariencia", label: "Apariencia", icon: "palette" },
     { key: "drive", href: "/admin/drive", label: "Archivos en Drive", icon: "folder" },
   ],
@@ -40,12 +36,12 @@ const SITE: Group = {
 /**
  * Panel lateral de la administración: ES la única navegación del panel (no hay barra superior; el contenido ocupa todo el alto).
  * Queda fijo en la pantalla y entra completo sin desplazarse (la altura de cada opción se ajusta al alto de la ventana); solo se mueve
- * el contenido de la derecha. De arriba abajo: logo de Cachorros y rol → grupos (Operación, Administración, Sitio web) → «Ver el sitio» → «Cerrar sesión».
+ * el contenido de la derecha. De arriba abajo: logo de Cachorros y rol → grupos (Administración: Eventos, Pedidos, Puerta y Usuarios; y Sitio web; quien solo concilia pagos ve «Pagos») → «Ver el sitio» → «Cerrar sesión».
  * La pantalla actual se reconoce por forma y peso, no solo por color (fondo teñido, trazo del acento, flecha, aria-current).
  * En el teléfono pasa a una barra: logo y «Cerrar sesión» arriba y las secciones en una fila desplazable que se centra en la actual.
  */
 export function StaffSide({ current, isAdmin, pending }: { current: StaffSection; isAdmin: boolean; pending?: number }) {
-  const groups = isAdmin ? [OPERATION, ADMINISTRATION, SITE] : [OPERATION];
+  const groups = isAdmin ? [ADMINISTRATION, SITE] : [PAYMENTS];
   return (
     <aside className="side" aria-label="Barra lateral del panel">
       <div className="side__brand">

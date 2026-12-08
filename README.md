@@ -25,7 +25,7 @@ Sitio y sistema de venta de entradas de **Cachorros Producciones** (noches y enc
 | [README-LOCAL.md](README-LOCAL.md) | Cómo levantar, verificar y detener el entorno local. |
 | [.env.example](.env.example) | Variables de entorno (sin secretos), con cuáles son obligatorias en producción. |
 | [docs/SEGURIDAD-CHECKLIST.md](docs/SEGURIDAD-CHECKLIST.md) | Controles de seguridad: estado y pendientes (MFA, sesiones). |
-| [docs/DECISION-REQ10.md](docs/DECISION-REQ10.md) | Por qué la conciliación con Mercado Pago queda asistida y no automática. |
+| [docs/DECISION-REQ10.md](docs/DECISION-REQ10.md) | Histórico: por qué la conciliación con Mercado Pago no se automatizó (la herramienta de reportes se retiró del panel el 2026-12-06). |
 | [docs/PRESUPUESTO-Y-LIMITES.md](docs/PRESUPUESTO-Y-LIMITES.md) | Peso medido, consumo estimado y qué confirmar con los proveedores. |
 | [docs/ANALISIS-LANDING.md](docs/ANALISIS-LANDING.md) | Qué se tomó de la referencia para la portada y qué no. |
 | [design/DISENO.md](design/DISENO.md) | Propuesta de diseño F01 (prototipo, capturas, decisiones, licencias). |

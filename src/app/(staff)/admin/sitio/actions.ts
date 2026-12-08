@@ -6,6 +6,7 @@ import { messageFor } from "@/lib/orders";
 import { SITE_TAG } from "@/lib/site-settings";
 import { THEME_IDS } from "@/lib/themes";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { slideAltOrDefault } from "@/lib/media-alt";
 import { getStaffUser } from "@/lib/supabase/server";
 
 /**
@@ -84,7 +85,8 @@ const slidePos = z.number().int().min(1).max(3);
 
 /** Corrige la descripción de una imagen del carrusel sin subir otra. */
 export async function saveSlideAltAction(position: number, alt: string): Promise<Result> {
-  const p = z.object({ position: slidePos, alt: heroAltInput.shape.heroAlt }).safeParse({ position, alt });
+  // La descripción es opcional: vacía se guarda la genérica (la base exige un texto).
+  const p = z.object({ position: slidePos, alt: heroAltInput.shape.heroAlt }).safeParse({ position, alt: slideAltOrDefault(alt) });
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? messageFor("datos_invalidos") };
   const { supabase, user } = await getStaffUser();
   if (!user) return { ok: false, error: messageFor("sin_permiso") };

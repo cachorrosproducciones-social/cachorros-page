@@ -14,8 +14,10 @@ type Msg = { ok: boolean; text: string } | null;
  * Sube por contenido real (JPG, PNG o WebP, hasta 5 MB) y exige una descripción para quienes usan lector de pantalla.
  */
 export function ImageReplacer({
-  title, target, currentSrc, currentAlt, hint, onSaveAlt, emptyNote, extra,
+  title, target, currentSrc, currentAlt, hint, onSaveAlt, emptyNote, extra, noAlt = false,
 }: {
+  /** Sin campo de descripción (la foto de un evento usa el título como texto alternativo). */
+  noAlt?: boolean;
   title: string;
   /** "hero", "slide:<1-3>" (carrusel de la portada) o "event:<id>": qué imagen reemplaza o agrega. */
   target: string;
@@ -54,7 +56,7 @@ export function ImageReplacer({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
-    if (alt.trim().length < 3) { setMsg({ ok: false, text: "Escribí una descripción de la imagen (al menos 3 caracteres): la leen los lectores de pantalla." }); return; }
+    if (!noAlt && alt.trim().length < 3) { setMsg({ ok: false, text: "Escribí una descripción de la imagen (al menos 3 caracteres): la leen los lectores de pantalla." }); return; }
     if (!file) {
       if (!onSaveAlt) { setMsg({ ok: false, text: "Elegí la imagen nueva." }); return; }
       start(async () => {
@@ -68,7 +70,7 @@ export function ImageReplacer({
     setBusy(true);
     try {
       const body = new FormData();
-      body.set("file", file); body.set("alt", alt.trim()); body.set("target", target);
+      body.set("file", file); body.set("alt", noAlt ? "" : alt.trim()); body.set("target", target);
       const res = await fetch("/api/admin/imagen", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) { setMsg({ ok: false, text: data.error ?? "No pudimos subir la imagen. Probá de nuevo." }); return; }
@@ -95,10 +97,24 @@ export function ImageReplacer({
       </figure>
       <div className="field">
         <label htmlFor={`img-${target}`}>{currentSrc ? "Reemplazar por otra imagen" : "Subir imagen"}</label>
-        <input ref={input} id={`img-${target}`} className="input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pick(e.target.files?.[0] ?? null)} style={{ paddingTop: ".9rem" }} />
+        <div className="upl upl--stack">
+          <input ref={input} id={`img-${target}`} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+          <div className="upl__thumb" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {preview ? <img src={preview} alt="" /> : <Icon name="image" width={28} height={28} />}
+          </div>
+          <div className="upl__info">
+            <b className="upl__name">{file ? file.name : "Ninguna imagen elegida"}</b>
+            <small>{file ? (file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / 1024 / 1024).toFixed(1)} MB`) : "JPG, PNG o WebP, hasta 5 MB"}</small>
+          </div>
+          <div className="upl__acts">
+            <Button small variant="ghost" onClick={() => input.current?.click()}>{file ? "Cambiar" : "Elegir imagen"}</Button>
+            {file ? <Button small variant="ghost" aria-label="Quitar la imagen elegida" onClick={() => { pick(null); if (input.current) input.current.value = ""; }}>Quitar</Button> : null}
+          </div>
+        </div>
         <span className="hint">{hint ?? "JPG, PNG o WebP, hasta 5 MB."}{currentSrc ? " Al subirla, reemplaza a la actual (la anterior se borra)." : ""}</span>
       </div>
-      <Field label="Descripción de la imagen" hint="Qué se ve en la foto. La leen los lectores de pantalla." value={alt} maxLength={160} onChange={(e) => setAlt(e.target.value)} />
+      {noAlt ? null : <Field label="Descripción de la imagen" hint="Qué se ve en la foto. La leen los lectores de pantalla." value={alt} maxLength={160} onChange={(e) => setAlt(e.target.value)} />}
       <div className="tools"><Button type="submit" disabled={busy || pending}>{busy ? "Subiendo…" : !currentSrc ? "Agregar imagen" : file ? "Reemplazar imagen" : onSaveAlt ? "Guardar descripción" : "Reemplazar imagen"}</Button>{extra}</div>
     </form>
   );

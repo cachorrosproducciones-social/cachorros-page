@@ -1,0 +1,197 @@
+/* =====================================================================
+   Sitio público · «Funda de disco» (dirección en .impeccable/surfaces/src-app-site-page-tsx.md y DESIGN.md)
+   Cada noche es un lanzamiento: tapa (héroe), faja (próxima fecha), contratapa con la lista de temas (agenda), créditos (cómo
+   comprar), notas interiores (historia) y hoja de contactos (galería). Impreso a dos tintas: negro y UNA tinta directa (el acento
+   del tema) que solo toca lo que está sonando: comprar, la próxima fecha, la cuenta regresiva.
+   Todo vive bajo .shell (layout del sitio y 404): el panel y la puerta no cambian.
+   ===================================================================== */
+
+.shell{
+  /* Archivo variable: expandida para la tapa y los titulares, condensada para lista de temas, créditos y rótulos */
+  --f-display:var(--font-archivo),"Archivo","Arial Narrow",sans-serif;
+  --wd:100%;           /* ancho de los titulares: se abre con la pantalla */
+  --wd-label:84%;      /* rótulos condensados */
+  --r-pill:2px; --r-ctl:2px; --r-box:2px;   /* esquinas de cartulina cortada: rectas */
+  --sleeve-rule:1px solid var(--line-strong);
+}
+@media (min-width:600px){.shell{--wd:112%}}
+@media (min-width:1100px){.shell{--wd:125%}}
+
+/* ---------- Superficies del navegador: también son de la casa ---------- */
+.shell ::selection{background:var(--hot);color:var(--ink)}
+.shell :focus-visible{border-radius:var(--r-box)}
+.shell .input,.shell textarea{caret-color:var(--hot)}
+
+/* ---------- Tipografía ---------- */
+.shell .display{font-stretch:var(--wd);letter-spacing:-.015em;line-height:.9}
+.shell .d-l{font-size:clamp(1.9rem,8.4vw,3.6rem)}
+.shell .num{font-stretch:100%}
+/* Rótulos: la voz condensada de los créditos */
+.shell :is(.facts dt,.buy__note,.feature__mon,.nextbar__date span,.event__date span,.lp-stub__t,.pin__n){font-family:var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+.shell .facts dt{font-size:.8125rem;color:var(--mute);padding-top:.15rem}
+
+/* ---------- Esquinas: cartulina cortada, no píldoras ---------- */
+.shell :is(.card,.timer,.alert,.drop,.receipt,.radio label,.ticket,.scan,.cover,.feature__photo,.about__photo,.feature__stamp,.buy,.nextbar,.nextbar__date,.nextbar__cta,.countdown,.chips li,.toast,.skip,.skel,.qr,.check input,.pin__item,.pin__more,.pin__play,.social a){border-radius:var(--r-box)}
+.shell .sheet{border-radius:0}
+
+/* ---------- Controles ---------- */
+.shell .btn{font:700 .95rem/1 var(--f-display);font-stretch:100%;text-transform:uppercase;letter-spacing:.05em}
+.shell .btn:hover{transform:none}
+.shell .btn--lg{font-size:1.05rem;font-stretch:112%}
+.shell .btn--sm{font-size:.875rem}
+.shell .textlink{font:700 .95rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.05em;text-decoration-thickness:1px;text-underline-offset:.5em}
+.shell .countdown{font:700 .875rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.06em;padding:.45rem .7rem;border-width:1px}
+
+/* ---------- Cabecera y pie ---------- */
+.shell .nav-desk a.nl{font:700 .9rem/1 var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.12em;padding:.6rem 0}
+.shell .nav-desk a.nl:hover,.shell .nav-desk a.nl[aria-current]{border-bottom-color:var(--hot)}
+.shell .sheet{border-bottom-width:1px}
+.shell .sheet a{font-stretch:var(--wd)}
+
+/* ---------- Agenda: la lista de temas de la contratapa ---------- */
+.shell .event{grid-template-columns:5.25rem minmax(0,1fr);gap:1.1rem;padding:1.3rem 0;border-top:var(--sleeve-rule)}
+.shell .event:last-child{border-bottom:var(--sleeve-rule)}
+.shell .event__date{justify-items:start;align-content:start;border:0;border-right:1px solid var(--line-strong);border-radius:0;padding:.1rem .9rem .1rem 0}
+.shell .event__date b{font:900 2.5rem/.86 var(--f-display);font-stretch:112%;letter-spacing:-.03em}
+.shell .event__date span{font-size:.8125rem;margin-top:.45rem}
+.shell .event--soldout .event__date{border-right-style:dashed}
+.shell .event__body{gap:.5rem}
+.shell .event__body :is(h2,h3){font:800 1.3rem/1.05 var(--f-display);font-stretch:var(--wd);letter-spacing:-.01em;text-wrap:balance}
+.shell .event__meta{font:600 .875rem/1.35 var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.08em;gap:.3rem 1rem}
+.shell .event:hover :is(h2,h3){text-decoration-thickness:2px;text-decoration-color:var(--hot)}
+/* En una lista, un solo filete entre filas: cada fila cierra abajo y solo la primera (o las dos primeras, en dos columnas) abre arriba */
+.shell :is(ul,ol) > li > .event{border-top:0;border-bottom:var(--sleeve-rule)}
+.shell :is(ul,ol) > li:first-child > .event{border-top:var(--sleeve-rule)}
+@media (min-width:900px){.shell .agenda-grid > li:nth-child(2) > .event{border-top:var(--sleeve-rule)}}
+
+/* ---------- Tapa (héroe) ---------- */
+.shell .lp-hero__title{font-size:clamp(1.7rem,8.6vw,4.4rem);letter-spacing:-.025em;line-height:.88;max-width:18ch}
+.shell .lp-hero__lead{font-size:clamp(1.02rem,3.4vw,1.2rem)}
+@media (min-width:900px){
+  .shell .lp-hero__title{font-size:clamp(3rem,4.5vw,4.4rem)}
+  .shell .lp-hero__lead{font-size:1.2rem}
+}
+/* Botón principal: rectángulo de tinta directa; la flecha va en su propio campo, separada por un filete */
+.shell .ticketbtn{min-height:60px;font:800 1.02rem/1 var(--f-display);font-stretch:112%;letter-spacing:.04em}
+.shell .ticketbtn::before{-webkit-mask:none;mask:none;border-radius:var(--r-box)}
+.shell .ticketbtn__stub{border-left:1px solid color-mix(in srgb,var(--ink) 40%,transparent);margin-block:0}
+.shell .ticketbtn:focus-visible{border-radius:var(--r-box)}
+
+/* El disco: surcos alrededor de la etiqueta, anillo con el conteo girando y un brillo que no gira */
+.shell .lp-seal{width:clamp(132px,36vw,196px);border:0;background:
+    radial-gradient(circle closest-side,#0c0c0c 0 60%,rgba(244,244,244,.55) 60.5% 61.5%,transparent 62%),
+    repeating-radial-gradient(circle closest-side,#101010 0 2px,#1b1b1b 2px 3.5px);
+  box-shadow:0 0 0 1px rgba(244,244,244,.22),0 22px 44px rgba(0,0,0,.6)}
+.shell .lp-seal__ring text{font:700 14px/1 var(--f-display);font-stretch:84%;letter-spacing:.16em}
+.shell .lp-seal__sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 25deg,transparent 0 6%,rgba(255,255,255,.16) 11%,transparent 16% 50%,rgba(255,255,255,.1) 59%,transparent 64%);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 62%,#000 62.5%);mask:radial-gradient(circle closest-side,transparent 62%,#000 62.5%)}
+@media (min-width:900px){.shell .lp-seal{width:clamp(150px,12vw,188px)}}
+
+/* La faja: la próxima fecha impresa en una banda rectangular con filete de tinta directa arriba */
+.shell .nextbar{border:1px solid rgba(244,244,244,.28);border-top:3px solid var(--hot);background:rgba(10,10,10,.92);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.shell .nextbar:hover{background:#000}
+.shell .nextbar__date{padding:.5rem .65rem}
+.shell .nextbar__date b{font-stretch:112%}
+.shell .nextbar__title{font:800 1.1rem/1.05 var(--f-display);font-stretch:var(--wd)}
+.shell .nextbar__cta{font:800 .875rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.06em;padding:.7rem 1rem}
+
+/* ---------- Cinta del conteo: filete impreso, derecha ---------- */
+.shell .lp-marquee{box-shadow:none}
+.shell .marquee__track span{font-stretch:var(--wd);letter-spacing:.01em}
+.shell .marquee__track span::after{border-radius:0;width:10px;height:10px;rotate:45deg}
+
+/* ---------- La próxima noche ---------- */
+.shell .band--hot{background:var(--bg)}
+.shell .lp-feature__ghost{font-stretch:125%;-webkit-text-stroke:1.5px color-mix(in srgb,var(--hot) 45%,transparent)}
+.shell .feature__photo{box-shadow:0 0 0 1px rgba(244,244,244,.16),0 32px 60px -24px rgba(0,0,0,.8)}
+.shell .feature__stamp{padding:.6rem .8rem .55rem}
+.shell .feature__day{font-stretch:112%}
+.shell .buy{background:transparent}
+.shell .buy__amount{font-stretch:112%}
+
+/* ---------- Cómo sacar tu entrada: los créditos de la contratapa ---------- */
+.shell .lp-ticket{background:transparent;color:var(--ink);border-radius:0;box-shadow:none;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+.shell .lp-ticket__stub{padding:1.4rem 0 1.6rem;gap:.55rem}
+.shell .lp-ticket__stub + .lp-ticket__stub{border-top:1px solid var(--ink)}
+.shell .lp-ticket__stub + .lp-ticket__stub::before,.shell .lp-ticket__stub + .lp-ticket__stub::after{content:none}
+.shell .lp-ticket__n{font:900 3.4rem/.82 var(--f-display);font-stretch:125%;letter-spacing:-.04em;color:var(--ink)}
+.shell .lp-ticket h3{font:800 1.15rem/1.1 var(--f-display);font-stretch:100%}
+.shell .invert .lp-ticket p{color:#333}
+.shell .invert .lp-ticket__stub:last-child p{color:var(--ink)}
+/* El último paso es lo que se lleva: el QR. Va en la tinta directa. */
+.shell .lp-ticket__stub:last-child{border-radius:0;padding-inline:1.25rem;background:var(--hot)}
+@media (min-width:900px){
+  .shell .lp-ticket__stub{padding:1.75rem 1.5rem 2.1rem}
+  .shell .lp-ticket__stub:first-child{padding-left:0}
+  .shell .lp-ticket__stub + .lp-ticket__stub{border-top:0;border-left:1px solid var(--ink)}
+  .shell .lp-ticket__stub:last-child{border-radius:0;border-left-color:var(--ink);padding-inline:1.5rem}
+}
+
+/* ---------- Siete años: las notas interiores ---------- */
+.shell .lp-story::before{content:none}
+.shell .lp-story__title{font-size:clamp(2.3rem,10vw,5rem);max-width:10ch}
+.shell .lp-about__seven{font-stretch:125%;-webkit-text-stroke:1.5px color-mix(in srgb,var(--hot) 50%,transparent)}
+.shell .lp-story__photo{box-shadow:0 0 0 1px var(--line),0 32px 60px -24px rgba(0,0,0,.8)}
+.shell .lp-stubs{border-top:var(--sleeve-rule);margin-top:.25rem}
+.shell .lp-stub,.shell .lp-stub:is(:first-child,:last-child){border:0;border-radius:0;padding:1rem .75rem 0 0}
+.shell .lp-stub + .lp-stub{border-left:1px solid var(--line);padding-left:.9rem}
+.shell .lp-stub + .lp-stub::before,.shell .lp-stub + .lp-stub::after{content:none}
+.shell .lp-stub__n{font-stretch:125%;letter-spacing:-.03em}
+.shell .lp-stub__t{font-size:.8125rem}
+@media (min-width:900px){.shell .lp-story__photo{rotate:0deg}}
+
+/* ---------- Así se baila: la hoja de contactos ---------- */
+.shell .pin__more{background:var(--s1);border:1px solid var(--line-strong)}
+.shell .pin__more .display{font-stretch:100%}
+.shell .pin__play{backdrop-filter:none;background:rgba(10,10,10,.78)}
+
+/* ---------- Preguntas: filas con filete, sin cajas ---------- */
+.shell .faq{gap:0;border-top:var(--sleeve-rule)}
+.shell .faq details,.shell .faq details[open],.shell .lp-band--alt .faq details[open]{border:0;border-bottom:var(--sleeve-rule);border-radius:0;padding:0;background:transparent}
+.shell .faq summary{min-height:64px;padding:.75rem 0;font-size:1.05rem}
+.shell .faq details p{margin-bottom:1.25rem}
+.shell .faq details[open] .faq__icon::before{background:var(--hot)}
+.shell .faq-wrap .d-l{font-size:clamp(1.9rem,8.4vw,3rem)}
+@media (min-width:1100px){.shell .faq-wrap .d-l{font-stretch:112%}}
+
+/* ---------- Cierre ---------- */
+.shell .lp-finale::before{content:none}
+.shell .finale .d-xl{font-size:clamp(1.8rem,7.6vw,4.4rem)}
+
+/* ---------- Fotos: color natural, grado y sombra comunes; sin la luz del acento encima (la tinta directa no tiñe fotos) ---------- */
+.shell :is(.feature__photo,.about__photo,.pin__item--image,.pin__item--video,.cover)::before{content:none}
+
+/* ---------- Pie: la contratapa. Marca, un bloque de contacto y redes, y la franja de base con legales y crédito ---------- */
+.shell .footer-rich{border-top:var(--sleeve-rule);padding:clamp(2.5rem,6vw,4rem) var(--gutter) calc(64px + 2.5rem);display:grid;gap:clamp(2rem,5vw,3rem)}
+.shell .foot__top{display:grid;gap:2.25rem}
+.shell .foot__brand{display:grid;gap:1rem;justify-items:start;align-content:start}
+.shell .foot__tag{margin:0;max-width:30ch;color:var(--mute)}
+.shell .foot__contact{display:grid;gap:1.1rem;align-content:start;min-width:0}
+.shell .foot__h{font:700 .8125rem/1 var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.18em;color:var(--mute)}
+.shell .foot__rows{margin:0;border-top:var(--sleeve-rule)}
+.shell .foot__rows > div{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:1rem;align-items:center;min-height:52px;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.shell .foot__rows dt{font:700 .8125rem/1 var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
+.shell .foot__rows dd{margin:0;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.shell .foot__rows a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;text-decoration-thickness:1px;text-underline-offset:.3em}
+.shell .foot__rows a:hover{text-decoration:underline;text-decoration-color:var(--hot)}
+.shell .foot__rows span{color:var(--mute);font-weight:400}
+.shell .social{gap:.5rem;flex-wrap:wrap;padding-block:.25rem}
+.shell .social a{width:48px;height:48px;border:1px solid var(--line-strong);transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease)}
+.shell .social a:hover{border-color:var(--paper);background:var(--s2)}
+.shell .foot__base{display:grid;gap:1rem;justify-items:start;padding-top:1.5rem;border-top:var(--sleeve-rule);color:var(--mute);font-size:.875rem}
+.shell .foot__copy{margin:0}
+.shell .foot__legal{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem}
+.shell .foot__legal a{display:inline-flex;align-items:center;min-height:44px;color:var(--text);font-weight:700;text-decoration:none}
+.shell .foot__legal a:hover{text-decoration:underline;text-decoration-color:var(--hot)}
+.shell .foot__credit{display:inline-flex;align-items:center;gap:.75rem;min-height:44px;color:var(--mute);text-decoration:none;transition:color var(--dur) var(--ease)}
+.shell .foot__credit b{color:var(--text);font-weight:700}
+.shell .foot__credit:hover{color:var(--text)}
+.shell .foot__credit:hover b{text-decoration:underline;text-decoration-color:var(--hot);text-underline-offset:.3em}
+.shell .foot__credit-logo{width:auto;height:36px;flex:none}
+@media (min-width:900px){
+  .shell .footer-rich{padding-bottom:2.25rem}
+  .shell .foot__top{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:4rem}
+  .shell .foot__base{grid-template-columns:auto 1fr auto;align-items:center;gap:2rem;padding-right:calc(64px + 1.5rem)}
+}
+.shell .foot__rows .social a{display:grid;place-items:center;min-height:48px}

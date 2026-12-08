@@ -138,11 +138,12 @@ test.describe("acceso a superficies privadas", () => {
   test("un comprador no accede a producción ni a la puerta: su sesión del sitio no vale en el panel", async ({ page }) => {
     // La sesión de comprador vive en otra cookie que la del personal: para el panel es como no tener sesión.
     await loginUI(page, buyer);
-    for (const [route, next] of [["/admin", "%2Fadmin"], ["/puerta/noche-de-salsa-y-bachata", "%2Fpuerta%2Fnoche-de-salsa-y-bachata"]] as const) {
-      await page.goto(route);
-      await expect(page).toHaveURL(new RegExp(`/admin/ingresar\\?next=${next}$`));
-      await expect(page.locator(".side, .dash")).toHaveCount(0); // nada del panel
-    }
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/admin\/ingresar\?next=%2Fadmin$/);
+    await expect(page.locator(".side, .dash")).toHaveCount(0); // nada del panel
+    await page.goto("/puerta/noche-de-salsa-y-bachata");
+    await expect(page.getByRole("heading", { level: 1, name: "Ingreso del personal" })).toBeVisible(); // la puerta pide su propio ingreso
+    await expect(page.locator(".side, .dash, video, .scan")).toHaveCount(0);
     // y una sesión del personal SIN el rol pedido sigue respondiendo 404 (no se revela la superficie): ver «roles por evento»
   });
 
@@ -157,7 +158,8 @@ test.describe("acceso a superficies privadas", () => {
     await loginStaffUI(page, door);
     expect((await page.goto("/puerta/noche-de-salsa-y-bachata"))?.status()).toBe(200);
     expect((await page.goto("/puerta/fusion-de-fin-de-ano"))?.status()).toBe(404); // otro evento
-    expect((await page.goto("/admin"))?.status()).toBe(404);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/puerta$/); // sin panel: va a la puerta
     await page.context().clearCookies();
     await loginStaffUI(page, pay);
     expect((await page.goto("/admin"))?.status()).toBe(200);

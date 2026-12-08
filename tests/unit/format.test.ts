@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventDay, eventLong, eventMonthShort, eventTime, eventWeekdayShort, formatArs, formatCountdown } from "@/lib/format";
+import { eventDateShort, eventDay, eventLabel, eventLong, eventMonthShort, eventTime, eventWeekdayShort, formatArs, formatCountdown } from "@/lib/format";
 
 describe("formatArs", () => {
   it("formatea centavos enteros en ARS", () => {
@@ -64,5 +64,13 @@ describe("isoToCordobaLocal", () => {
     const iso = "2026-12-13T01:00:00.000Z";
     expect(isoToCordobaLocal(iso)).toBe("2026-12-12T22:00");
     expect(cordobaLocalToIso(isoToCordobaLocal(iso))).toBe(iso);
+  });
+});
+
+describe("eventLabel", () => {
+  it("nombre + día del evento en hora de Córdoba, sin hora", () => {
+    expect(eventDateShort("2026-10-22T23:00:00Z")).toBe("22-10-2026");
+    // 02:00 UTC del 23 = 23:00 del 22 en Córdoba
+    expect(eventLabel("Noche de Salsa y Bachata", "2026-10-23T02:00:00Z")).toBe("Noche de Salsa y Bachata 22-10-2026");
   });
 });

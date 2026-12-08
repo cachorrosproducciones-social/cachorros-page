@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { saveSlideAltAction } from "@/app/(staff)/admin/sitio/actions";
-import { ImageReplacer } from "@/components/image-replacer";
+import { HeroSlides } from "@/components/hero-slides";
 import { HeroForm } from "@/components/site-forms";
-import { SlideTools } from "@/components/slide-tools";
 import { StaffPage } from "@/components/staff-page";
 import { requireStaff } from "@/lib/auth";
 import { mediaUrl } from "@/lib/site-settings";
@@ -21,46 +19,13 @@ export default async function HeroPage() {
   ]);
   if (error || !s) throw new Error(`No se pudieron leer los ajustes: ${error?.message}`);
   if (slidesError) throw new Error(`No se pudieron leer las imágenes de la portada: ${slidesError.message}`);
-  const list = slides ?? [];
-  const next = list.length + 1;
+  const list = (slides ?? []).map((sl) => ({ position: sl.position, src: mediaUrl(sl.image_path), alt: sl.alt }));
 
   return (
     <StaffPage current="portada" isAdmin title="Portada" lead={<>Lo primero que se ve al entrar al sitio: hasta {MAX_SLIDES} fotos que se alternan solas, con el título y la bajada encima.
           El orden de acá es el orden en que aparecen; la primera también se usa en el cierre de la página de inicio.</>} width="narrow">
-
-        <section className="stack" aria-labelledby="t-carrusel">
-          <h2 id="t-carrusel" className="h-ui">Imágenes del carrusel · {list.length} de {MAX_SLIDES}</h2>
-          {/* Una sola lista con key = posición: al agregar, la tarjeta «Agregar imagen N» pasa a ser «Imagen N» sin volver
-              a montarse, y al reemplazar tampoco se monta de nuevo. Así no se pierde el mensaje de confirmación. */}
-          {[
-            ...list.map((sl) => (
-              <ImageReplacer
-                key={sl.position}
-                title={`Imagen ${sl.position}`}
-                target={`slide:${sl.position}`}
-                currentSrc={mediaUrl(sl.image_path)}
-                currentAlt={sl.alt}
-                hint={HINT}
-                onSaveAlt={saveSlideAltAction.bind(null, sl.position)}
-                extra={<SlideTools position={sl.position} count={list.length} />}
-              />
-            )),
-            next <= MAX_SLIDES ? (
-              <ImageReplacer
-                key={next}
-                title={`Agregar imagen ${next}`}
-                target={`slide:${next}`}
-                currentSrc={null}
-                currentAlt=""
-                hint={HINT}
-                emptyNote="Todavía no hay imagen en este lugar."
-              />
-            ) : null,
-          ]}
-          {next > MAX_SLIDES ? <p className="small mute">Ya están las {MAX_SLIDES} imágenes. Para cambiar una, reemplazala o quitala primero.</p> : null}
-        </section>
-
-        <HeroForm initial={{ heroTitle: s.hero_title, heroSubtitle: s.hero_subtitle }} />
+      <HeroSlides slides={list} max={MAX_SLIDES} hint={HINT} />
+      <HeroForm initial={{ heroTitle: s.hero_title, heroSubtitle: s.hero_subtitle }} />
     </StaffPage>
   );
 }

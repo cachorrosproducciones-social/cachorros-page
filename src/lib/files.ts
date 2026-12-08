@@ -71,3 +71,16 @@ export const IMAGE_ERRORS: Record<Exclude<ImageCheck, { ok: true }>["reason"], s
   tipo_no_permitido: "Ese formato no sirve. Subí una imagen JPG, PNG o WebP.",
   incompleto: "La imagen parece incompleta o dañada. Volvé a exportarla y probá de nuevo.",
 };
+
+/**
+ * Videos de la galería: MP4 o WebM reconocidos por los primeros bytes (nunca por el nombre ni el tipo declarado).
+ * MP4: caja «ftyp» en la posición 4. WebM: cabecera EBML 1A 45 DF A3. Se descartan MOV de iPhone (marca «qt  »): suelen ser HEVC
+ * y no se reproducen en Chrome para Windows ni Android.
+ */
+export interface VideoKind { mime: "video/mp4" | "video/webm"; ext: "mp4" | "webm" }
+export function checkVideoHead(head: Uint8Array): VideoKind | null {
+  if (head.length < 12) return null;
+  if (startsWith(head, [0x1a, 0x45, 0xdf, 0xa3])) return { mime: "video/webm", ext: "webm" };
+  if (ascii(head, 4, 8) === "ftyp" && ascii(head, 8, 12) !== "qt  ") return { mime: "video/mp4", ext: "mp4" };
+  return null;
+}

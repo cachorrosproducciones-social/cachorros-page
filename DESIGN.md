@@ -2,9 +2,28 @@
 
 Sistema visual del producto, derivado de la interfaz implementada (`src/app/globals.css`, `src/components/`) y de la propuesta aprobada (`design/DISENO.md`). Si algo de acá contradice el código, manda el código y se corrige este archivo.
 
+## Dirección artística del sitio público: «Funda de disco» (2026-12-07)
+
+Cada noche de Cachorros es un **lanzamiento**, y el sitio es la funda de un disco de salsa y bachata, impresa a dos tintas: **tapa** (héroe con la pista en movimiento), **faja** (la próxima fecha), **contratapa con la lista de temas** (agenda), **créditos** (cómo sacar la entrada), **notas interiores** (siete años) y **hoja de contactos** (galería). Contrato completo en `.impeccable/surfaces/src-app-site-page-tsx.md`.
+
+**Por qué este mundo.** El público baila con discos: las tapas de salsa de los setenta (foto a sangre, tipografía pesada, una tinta directa) y la contratapa con la lista de temas son objetos que conoce de memoria. Ese mundo ya es monocromo con una tinta, que es exactamente la marca: negro y blanco más el acento del tema.
+
+**Qué se tomó de las referencias (analizadas con capturas de escritorio y teléfono, 2026-12-07) y qué no.**
+- *Shotgun*: tipografía expandida y pesada en mayúsculas como voz de marca; el evento como protagonista; la entrada como objeto. **No** se copia su grilla de tarjetas ni su vitrina de la app.
+- *Báilalo*: la foto real de pista a sangre y la acción de compra a la vista en la primera pantalla. **No**: el neón rosa con degradés, las píldoras de todo, la cursiva serif de acento ni las cifras sin respaldo («+300», «12 años»).
+- *Bachata Sensual America*: cada edición con fecha y ciudad bien legibles. **No**: la serif de catálogo, las tarjetas de íconos iguales ni los afiches con texto incrustado.
+
+**Reglas del mundo.**
+- **Dos tintas.** Negro de funda y cartulina blanca; la **tinta directa** (el acento del tema) solo toca lo que está sonando: comprar, la próxima fecha, la cuenta regresiva y el paso «Recibí tu QR». Nunca tiñe fotos ni decora fondos.
+- **Sin degradés decorativos, sin vidrio, sin brillos de color.** Los únicos degradés son material o función: los velos de lectura sobre fotos, los surcos del disco y su brillo.
+- **Esquinas rectas** (2 px): cartulina cortada. Filetes de 1 px separan filas y columnas; nada de tarjetas redondeadas.
+- **Un solo objeto redondo:** el disco con su etiqueta. (El botón de WhatsApp conserva el círculo verde de su marca.)
+- La profundidad es calendario: cada fila de la agenda y cada pieza de la galería llevan fecha o edición.
+- El panel y la puerta **no** cambian: el mundo vive bajo `.shell` en `src/app/(site)/disco.css` (layout del sitio y 404).
+
 ## Identidad
 
-Noche, monocromo, celular en mano. Fondo casi negro, texto blanco, bloques invertidos (blanco con tinta negra) solo para lo que hay que ver primero: entrada válida, QR, botón principal. La huella, el lettering y la firma del logo se usan **sin deformar** (`public/brand/`). El resto del sistema sale de sus formas: círculos (almohadillas, «O»), triángulos («A») y píldoras. La interfaz no usa color para comunicar estado: va con forma y palabra. El color vive en las fotos y en el acento de compra.
+Noche, monocromo, celular en mano. Fondo casi negro, texto blanco, bloques invertidos (blanco con tinta negra) solo para lo que hay que ver primero: entrada válida, QR, botón principal. La huella, el lettering y la firma del logo se usan **sin deformar** (`public/brand/`). En el panel, el resto del sistema sale de sus formas: círculos (almohadillas, «O»), triángulos («A») y píldoras; en el sitio público manda la «Funda de disco» (arriba): rectángulos, filetes y un solo objeto redondo, el disco. La interfaz no usa color para comunicar estado: va con forma y palabra. El color vive en las fotos y en el acento de compra.
 
 ## Color (variables en `:root`)
 
@@ -23,14 +42,17 @@ Estrategia: neutros para la interfaz y un único acento (`--hot`, «brasa») par
 
 ## Tipografía
 
-- **Titulares:** Jost 900, mayúsculas, `line-height: .92`, `text-wrap: balance`. Escala: `d-xl` (portada/ficha, hasta 6 rem), `d-l` (títulos de página, hasta 4 rem), `d-m` 2 rem, `d-s` 1.4 rem. Autoalojada (`src/app/fonts`, SIL OFL).
+- **Titulares del sitio público:** **Archivo** variable (Omnibus-Type, SIL OFL, `src/app/fonts/archivo-latin-wdth-normal.woff2`, cargada con `next/font/local` en `src/app/fonts.ts` solo en el sitio). Peso 900 en mayúsculas, `line-height: .9`, tracking −0,015 em. El **ancho se abre con la pantalla** (`--wd`: 100 % en el teléfono, 112 % desde 600 px, 125 % expandida desde 1100 px): la tapa se lee expandida en escritorio sin desbordar en 320 px. Escala bajo `.shell`: `d-l` hasta 3,6 rem, héroe hasta 4,4 rem.
+- **Rótulos y lista de temas:** Archivo condensada (`--wd-label` 84 %), 600–800, mayúsculas con tracking .08–.18 em: navegación, fechas, datos de la agenda, «Cuándo / Dónde», títulos del pie, número de pieza.
+- **Panel y puerta:** siguen con Jost 900 (`--font-jost`), sin cambios.
 - **Interfaz y formularios:** Atkinson Hyperlegible Next 400–800, 17 px base, números tabulares. Autoalojada, SIL OFL.
 - El lettering original **no** se reemplaza ni se imita.
 - No hay eyebrows ni numeraciones de sección: el titular lleva el peso.
 
 ## Forma y espacio
 
-- Botón: píldora, 52 px de alto (44 px compacto), borde 2 px. Campo: 14 px de radio, 52 px, borde `--line-strong`. Tarjeta: 20 px.
+- **Sitio público:** botón rectangular (radio 2 px), 52 px de alto (44 px compacto), etiqueta en Archivo 700 mayúscula con tracking .05 em; campo y tarjeta con radio 2 px (`--r-pill`, `--r-ctl`, `--r-box` redefinidos bajo `.shell`). Filas separadas por filete `--line-strong` de 1 px.
+- **Panel:** botón píldora, campo 14 px, tarjeta 20 px (sin cambios).
 - Contenedor: 1200 px con `--gutter` (5vw acotado a 1.25–3 rem); cabecera, héroe, página y pie comparten el mismo borde.
 - Entrada: tarjeta blanca con borde troquelado (máscara radial) y línea de corte punteada.
 
@@ -46,6 +68,8 @@ Estrategia: neutros para la interfaz y un único acento (`--hot`, «brasa») par
 | Puerta | Pantalla completa: ícono 96 px + frase en Jost 900 + datos mínimos |
 
 ## Movimiento
+
+El gesto propio del sitio es **el disco** del héroe: el anillo con el conteo gira despacio (30 s por vuelta) mientras el brillo de los surcos queda fijo, como la luz sobre un vinilo que gira; la etiqueta (huella y lettering) no gira ni se deforma. Con movimiento reducido, quieto.
 
 CSS para foco, hover, estados, esqueletos, cinta y hoja del menú (`<dialog>` nativo, 240 ms). **Motion para React** (`motion/react`, `MotionConfig reducedMotion="user"` en `motion-provider.tsx`) para: entrada de la tira de la galería (opacidad + 16 px), y pasos de compra (`AnimatePresence`, 220 ms, 14 px). Curva `cubic-bezier(.16,1,.3,1)`. Con `prefers-reduced-motion`: cinta y esqueleto detenidos, sin transformaciones, solo fundido. La cuenta regresiva y el resultado de puerta no se animan.
 
@@ -69,14 +93,14 @@ El texto sobre fotos se mide contra el fondo real (`npm run contrast:photos`): l
 
 ## Portada: héroe en carrusel
 
-Hasta **3 fotos** cargadas desde `/admin/sitio/portada` ocupan todo el fondo del héroe y se alternan solas (6,5 s cada una): fundido de 1,4 s y un zoom lento de 1,16 → 1,04 (la cámara se acerca a la pista). Encima, dos focos del color del tema derivan en `soft-light` (luces de pista). Un velo oscuro de abajo hacia arriba (y de izquierda a derecha en escritorio) asegura la lectura con cualquier foto: titular ≥ 6,7:1 y bajada ≥ 9:1 medidos con `npm run contrast:photos`.
+Hasta **3 fotos** cargadas desde `/admin/sitio/portada` ocupan todo el fondo del héroe y se alternan solas (6,5 s cada una): fundido de 0,7 s (era 1,4 s; el propietario lo pidió más ágil el 2026-12-07) y un zoom lento de 1,16 → 1,04 (la cámara se acerca a la pista). Los dos focos de color que derivaban encima se quitaron con la «Funda de disco» (eran degradés decorativos). Un velo oscuro en el centro (donde va el texto) y en la base asegura la lectura con cualquier foto: titular ≥ 5,5:1 y bajada ≥ 6,1:1 en el peor punto, medidos con `npm run contrast:photos`.
 
-- **Segmentos de progreso** (`.lp-hero__bars`), como los de una historia de Instagram, de donde llega la gente: uno por foto, cada uno es un botón (28 px de alto) que lleva a su foto. El avance lo dispara el fin de la animación del segmento activo, así barra y foto nunca se desfasan.
-- **Pausa** (botón de 44 px, `aria-pressed`): obligatoria por WCAG 2.2.2. El carrusel también se detiene mientras el foco está en el texto o los controles, y con la pestaña oculta. Con `prefers-reduced-motion` arranca en pausa, sin zoom ni luces; si la persona aprieta «Reproducir», avanza con corte directo.
-- **Titular** abajo a la izquierda, Jost 900 hasta 6 rem; entra palabra por palabra (cada palabra sube desde detrás de su línea, solo CSS, se ve sin JS).
-- **Botón-entrada** (`.ticketbtn`): muescas laterales y talón troquelado, en el acento. La acción secundaria es un enlace subrayado con flecha.
-- **Sello giratorio** (`.lp-seal`): huella y lettering al centro, anillo con «Salsa · 1 2 3 · 5 6 7 · Bachata · 1 2 3 tap»; a la derecha del titular en escritorio, arriba en el teléfono, oculto en horizontal de teléfono.
-- Debajo, la **barra de la próxima fecha**. Con una sola foto no hay segmentos ni pausa.
+- **Loop continuo, sin botón de pausa** (decisión del propietario, 2026-12-07): las fotos se suceden sin fin. Para no dejar a nadie atrapado en el movimiento, se detiene solo mientras el foco del **teclado** está en el texto o el indicador, con la pestaña oculta o el héroe fuera de pantalla; con `prefers-reduced-motion` **no avanza solo** (se cambia desde el indicador, con corte directo y sin zoom). Es una excepción consciente a WCAG 2.2.2 (pausa de contenido que se mueve más de 5 s).
+- **Indicador de fotos** (`.lp-hero__dots`): abajo y al centro, encima de la barra de la próxima fecha; chico y sutil. Un punto de 6 px por foto; el activo se estira a 22 px y se llena con el tiempo que le queda (solo `scaleX`). Cada punto es un botón de 28×24 px que lleva a su foto. El avance lo dispara el fin de esa animación, así indicador y foto nunca se desfasan.
+- **Contenido centrado** en una columna: sello (logo) arriba, titular (Jost 900, `text-wrap:balance`, hasta 5,25 rem en escritorio para que todo entre en la primera pantalla), bajada, botón-entrada y enlace secundario. El velo oscurece el centro (donde está el texto) y la base; los bordes quedan más vivos.
+- **Botón principal** (`.ticketbtn`): rectángulo en tinta directa, etiqueta en Archivo 800 semiexpandida, flecha en su propio campo separada por un filete. La acción secundaria es un enlace en mayúsculas con subrayado fino y flecha.
+- **El disco** (`.lp-seal`, antes «sello»): surcos alrededor de una etiqueta negra con huella y lettering, anillo con «Salsa · 1 2 3 · 5 6 7 · Bachata · 1 2 3 tap» en Archivo condensada que gira, y un brillo fijo (`.lp-seal__sheen`); encima del titular, oculto en horizontal de teléfono.
+- Debajo, **la faja** (barra de la próxima fecha, `.nextbar`): banda rectangular con filete de tinta directa arriba, día en bloque, título, lugar, precio y acción. Con una sola foto no hay indicador.
 
 ### Rendimiento del héroe (medido con `node scripts/hero-perf.mjs`)
 
@@ -88,7 +112,7 @@ Toda la portada vive en un solo `MotionScope` (LazyMotion + `reducedMotion="user
 
 - **Words**: los titulares de sección entran palabra por palabra; cada palabra sube desde detrás de su línea (máscara con `clip-path` que solo recorta por debajo, para no cortar los costados de las letras).
 - **Sr**: `rise` (texto y bloques suben y aparecen), `zoom` (fotos y bloque de compra se acercan), `stamp` (el sello de fecha cae girando con resorte), `stub` (talones de la entrada).
-- **Stagger**: grupos que entran en cadena (talones de la entrada, fechas de la agenda, preguntas, mosaico, formatos).
+- **Stagger**: grupos que entran en cadena (talones de la entrada, fechas de la agenda, preguntas, vista previa de la galería, datos de la historia).
 - **Parallax** (`useScroll` + `useTransform`): el número calado de la próxima noche, el «7» y la foto del cierre se desplazan a otra velocidad que el scroll.
 - **ScrollX**: la cinta del conteo se corre de costado mientras se baja, además de su marcha propia.
 - **Héroe**: al bajar, el primer plano sube y se apaga y las fotos quedan atrás.
@@ -101,9 +125,9 @@ Las fotos se ven **a color natural**. Para que cualquiera de ellas (de día o de
 
 1. **Grado:** `--photo-grade: saturate(.88) contrast(1.06) brightness(.92)` sobre la imagen (apenas menos saturación y brillo; el color sigue siendo el de la foto).
 2. **Sombra:** degradé desde abajo hacia el negro del sitio (82 % → 0 en el 58 % de la altura), viñeta en los bordes y un velo leve arriba; la foto «se hunde» en el fondo de la página.
-3. **Luz brasa:** degradé diagonal del acento en `mix-blend-mode: soft-light` (esquina superior izquierda), que ata las fotos al acento sin teñirlas.
+3. **Luz brasa:** degradé diagonal del acento en `mix-blend-mode: soft-light`. **Solo en el panel**: en el sitio público se quita (`disco.css`), porque la tinta directa no tiñe fotos.
 
-Se aplica a `.feature__photo`, `.about__photo`, `.mosaic__inner`, `.strip [role=listitem]`, `.cover` (pseudoelementos `::before`/`::after`, z-index 1) y, como filtro, al héroe y al cierre (que además llevan su velo propio para el texto). Lo que va sobre la foto (sello de fecha, pie) tiene z-index 2. Una foto nueva solo necesita estar dentro de uno de esos contenedores. El contraste del texto sobre fotos se verifica con `npm run contrast:photos` (oculta la barra inferior y el botón de WhatsApp al medir, porque flotan sobre el contenido).
+Se aplica a `.feature__photo`, `.about__photo`, `.pin__item--image`/`.pin__item--video` (y `.pin__media` como filtro), `.strip [role=listitem]`, `.cover` (pseudoelementos `::before`/`::after`, z-index 1) y, como filtro, al héroe y al cierre (que además llevan su velo propio para el texto). Lo que va sobre la foto (sello de fecha, pie) tiene z-index 2. Una foto nueva solo necesita estar dentro de uno de esos contenedores. El contraste del texto sobre fotos se verifica con `npm run contrast:photos` (oculta la barra inferior y el botón de WhatsApp al medir, porque flotan sobre el contenido).
 
 ## Acento «brasa» y WhatsApp
 
@@ -118,7 +142,7 @@ Se aplica a `.feature__photo`, `.about__photo`, `.mosaic__inner`, `.strip [role=
 
 ## Imágenes del sitio: se reemplazan, no se acumulan
 
-La foto de cada evento tiene **una sola imagen** y la portada tiene **hasta 3** (tabla `hero_slides`, posiciones 1–3 sin huecos). Cada lugar usa la tarjeta de reemplazo (`ImageReplacer`): muestra la actual (o la vista previa de la nueva), pide la descripción y, al subir, reemplaza a la actual y borra la anterior. En la portada, cada tarjeta suma «Antes / Después» para ordenar y «Quitar» con confirmación en dos pasos (sin modal); la base impide dejar la portada sin imágenes y no deja borrar del registro de medios una imagen en uso. No hay biblioteca.
+La foto de cada evento tiene **una sola imagen** y la portada tiene **hasta 3** (tabla `hero_slides`, posiciones 1–3 sin huecos). La foto del evento usa la tarjeta de reemplazo (`ImageReplacer`). La portada es **una sola grilla** (`HeroSlides`, `.slides`): cada imagen es una miniatura numerada con su descripción y acciones (Editar, mover antes/después con íconos de 44 px y Quitar con confirmación en rojo), y el último casillero, punteado, es «Agregar imagen» mientras haya lugar; en el teléfono las miniaturas pasan a filas compactas. Agregar, reemplazar o corregir la descripción se hace en una ventana (vista previa, archivo y descripción **opcional**: vacía se guarda la genérica de `src/lib/media-alt.ts` y la miniatura dice «Sin descripción»); al subir, reemplaza a la actual y borra la anterior; la base impide dejar la portada sin imágenes y no deja borrar del registro de medios una imagen en uso. No hay biblioteca.
 
 ## Pedidos (una pantalla, dos secciones)
 
@@ -126,27 +150,52 @@ La foto de cada evento tiene **una sola imagen** y la portada tiene **hasta 3** 
 
 ## Navegación del panel (/admin)
 
-Tres niveles: **quién está adentro** (bloque «Panel · Administración/Pagos») → **grupo** (Operación, Administración, Sitio web: título en mayúsculas pequeñas, separador y aire) → **pantalla** (ícono de trazo + etiqueta, 44 px de alto). Segunda capa neutra (`--s1`) para distinguir la navegación del contenido; fija al desplazarse en escritorio.
+Tres niveles: **quién está adentro** (bloque «Panel · Administración/Pagos») → **grupo** (Administración —Eventos, Pedidos, Puerta, Usuarios— y Sitio web; quien solo concilia pagos ve «Pagos» con Pedidos: título en mayúsculas pequeñas, separador y aire) → **pantalla** (ícono de trazo + etiqueta, 44 px de alto). Segunda capa neutra (`--s1`) para distinguir la navegación del contenido; fija al desplazarse en escritorio.
 - **Pantalla actual:** fondo teñido con el acento (`--hot` al 15 %), trazo del acento de 1,5 px, ícono en el acento, texto en peso 800 y una **flecha** al final, además de `aria-current="page"`: se reconoce por forma y peso, no solo por color. Sin franja lateral de color.
 - **Estados:** hover (fondo `--s2`, texto pleno), foco de teclado (anillo del sistema), presión (`--s3`), contador de pendientes en Conciliación (píldora del acento con `aria-label`).
 - **Teléfono:** barra horizontal con los grupos separados por una línea, que se centra sola en la pantalla actual y se desvanece en los bordes; sin prefetch de páginas autenticadas.
 - Cada acción de la cabecera (Cerrar sesión) y «Ver el sitio» (pestaña nueva) quedan fuera de la lista de secciones.
 
+## Puerta
+
+Puesto de una sola columna (máx. 560 px): selector «Evento» (solo los activos por fecha) arriba y el escáner debajo. En `/puerta` (rol Puerta) va con la barra superior mínima (logo y «Cerrar sesión») y sin panel lateral; en `/admin/puerta` va dentro del panel, con los títulos un nivel más abajo. El ingreso de `/puerta` reutiliza la pantalla del ingreso del personal (`StaffLoginScreen`) con su propio rótulo.
+
+## Filtros de listas (Pedidos)
+
+Buscador con lupa y botón «Buscar» primario dentro de la misma píldora (no un botón suelto que se pierde). Selectores que se aplican al elegir. Rangos de fecha como **control segmentado de una sola opción** (`.seg`, `role=radiogroup`): nunca dos atajos marcados; las fechas propias se aplican con un botón explícito, nunca mientras se escriben. Lo activo se resume en «Filtrando por» con etiquetas quitables (`.fchip`, «×» y `aria-label` «Quitar el filtro …»). Los campos siempre reflejan la dirección.
+
+**Eventos en selectores:** siempre «Nombre DD-MM-AAAA» (sin hora), con `eventLabel()` de `src/lib/format.ts`, porque puede haber eventos con el mismo nombre.
+
+## Listas del panel
+
+Toda lista del panel muestra **15 filas por página** y pide al servidor solo esa página (límite/desplazamiento en la consulta, nunca «traer todo y cortar»). Pie común `Pager` (`listfoot`: «Página X de Y · a–b de N», Anterior/Siguiente) que no se dibuja si todo entra en una página. Constante única: `PAGE_SIZE` en `src/lib/paging.ts`.
+
 ## Sin rótulos de demostración
 
 El sitio, el panel y la cuenta del comprador no llevan avisos «Demostración», «Modo demostración», «Foto ilustrativa» ni «… de ejemplo» (se quitó el componente `DemoTag`). Queda **uno solo**, de seguridad y no decorativo: «Datos bancarios de ejemplo» en la pantalla de pago, que aparece únicamente si no está configurado el alias real (`PAYMENT_ALIAS`). Con la configuración de producción no se muestra.
+
+## Ventanas emergentes del panel (`Modal`, `ConfirmDialog`)
+
+Detalles, decisiones y formularios cortos se resuelven en una ventana; las tareas largas con dirección propia siguen siendo páginas (un modal no reemplaza a la navegación).
+
+- **Base:** `<dialog>` nativo (`src/components/modal.tsx`): foco atrapado, Esc y clic en el fondo cierran (en las ventanas con formulario el fondo **no** cierra, para no perder lo escrito: quedan Esc, la X y «Cancelar»), la página detrás queda inerte y el foco vuelve al control que la abrió. Se monta solo mientras está abierta (cada apertura arranca limpia). Nombre accesible por el título; botón «Cerrar ventana» de 48 px.
+- **Forma:** panel `--s1`, borde `--line-strong`, radio 20 px, encabezado (título en Atkinson 800 + línea de apoyo, p. ej. el estado), cuerpo que se desplaza y **pie fijo con las acciones** (la principal primero, «Cancelar» ghost). Tamaños `sm` (460), `md` (660), `lg` (880). Hasta 720 px es una hoja a pantalla completa (las chicas, anclada abajo) y respeta `prefers-reduced-motion`.
+- **Mientras guarda** no se puede cerrar (`busy`). Los errores del servidor van **dentro** de la ventana, junto al formulario, y no desaparecen solos; el resultado exitoso se anuncia **fuera** (`role="status"`) porque la ventana se cierra al guardar.
+- **Borrar o quitar** usa `ConfirmDialog`: título con el nombre de lo que se pierde, texto de qué pasa, dos botones con verbo («Conservar» —con el foco— y «Borrar tanda»). Sin rojo en general: la jerarquía es forma y palabra, como el resto del sistema. **Única excepción, pedida por el propietario:** lo destructivo y sin vuelta atrás (borrar un evento) usa el rojo de peligro `--danger` (`#ff6b6b`, ≥ 4,5:1 sobre fondo y tarjeta; tinta sobre él ≥ 7:1): la «zona de peligro» (`.danger-zone`, borde y fondo teñidos, ícono de advertencia y título en rojo) va **al final de la página** del evento, a todo el ancho en escritorio y en teléfono (botón a lo ancho en el teléfono), con el botón `.btn--danger` (contorno rojo, se rellena al pasar el mouse) y el «Borrar evento» de la confirmación también en rojo (`ConfirmDialog danger`). Siempre con verbo: el rojo nunca es el único indicio.
+- **Usos:** pedido (detalle y decisión), rol de un usuario, tanda (editar/agregar/borrar), quitar imagen de la portada. **No** usarla para: editor de evento, contacto, apariencia, Drive, nuevo evento.
+- **Filas que abren una ventana** son `<button aria-haspopup="dialog">` (Pedidos: `.orows .row`, con flecha); no son enlaces.
 
 ## Panel de producción: «cabina de luces»
 
 Modo Operar: precisión y lectura rápida, dentro del mismo mundo (negro, el acento del tema, Jost para títulos, Atkinson para leer).
 
-- **Un solo armazón** (`StaffPage`, `src/components/staff-page.tsx`): navegación lateral + encabezado común (título en Jost 900, para qué sirve la pantalla, acciones a la derecha y, si corresponde, «← volver») y un ancho según la tarea: `narrow` (formularios: contacto, portada, Mercado Pago, Drive), `normal` (listas y tablero) y `wide` (editor de evento). Todas arrancan en el mismo borde.
+- **Un solo armazón** (`StaffPage`, `src/components/staff-page.tsx`): navegación lateral + encabezado común (título en Jost 900, para qué sirve la pantalla, acciones a la derecha y, si corresponde, «← volver») y un ancho según la tarea: `narrow` (formularios: contacto, portada, Drive), `normal` (listas y tablero) y `wide` (editor de evento). Todas arrancan en el mismo borde.
 - **Bloques** (`Panel`): superficie `--s1`, borde `--line`, radio 18 px, encabezado propio. Nunca tarjetas dentro de tarjetas: adentro de un bloque las secciones se separan con línea (tandas, filas).
 - **Filas** (`.lrow`): fecha en bloque (`DateTile`, la misma lengua que la agenda pública), título + datos, y a la derecha estado, cupo y flecha.
 - **Cupo** (`Meter`): barra del acento con el número siempre escrito («17 de 120»): no depende del color.
-- **Tablero (Resumen)**: primero lo que pide acción (pedidos esperando revisión, en el acento), después la próxima noche (cuánto falta, cupo tomado, accesos a editar, puerta y ficha), atajos y una franja de cifras divididas por línea.
+- **Cifras del evento** (detalle de cada evento; ya no hay tablero «Resumen»): una franja de cifras divididas por línea (recaudado, pedidos confirmados, entradas activas, ya ingresaron, entradas tomadas) y, si hay, el aviso de pedidos esperando revisión.
 - **Usuarios**: una línea por persona en escritorio (iniciales · quién · roles · compras); el círculo de iniciales va en el acento si la persona tiene rol del equipo.
-- **Pedidos en el teléfono**: los filtros se pliegan detrás de «Filtros» (con el número de filtros activos) para que la lista aparezca primero; abiertos, quedan abiertos entre recargas (`filtros=1` en la dirección).
+- **Pedidos**: los filtros se pliegan (en el teléfono y en escritorio) detrás de «Filtros» (con el número de filtros activos) para que la lista aparezca primero; abiertos, quedan abiertos entre recargas (`filtros=1` en la dirección).
 - **Ingreso del personal** (`/admin/ingresar`): pantalla propia, distinta del ingreso de compradores: a un lado la marca y «Detrás de la pista» sobre un foco del acento con líneas verticales tenues; al otro el formulario, con botón para mostrar la clave y enlace al ingreso del sitio.
 
 ## Sesiones separadas: sitio y panel
@@ -159,12 +208,18 @@ Barrido automático de 320 a 3840 px en todas las pantallas (`tests/e2e/responsi
 
 ## Portada (landing)
 
-La portada cuenta **la noche en el orden en que se vive** (contrato en `.impeccable/surfaces/src-app-site-page-tsx.md`): héroe en carrusel (la puerta) → banda del conteo → «La próxima noche» como cartel → también en agenda → «Cómo sacar tu entrada» como **una entrada con cuatro talones** → siete años → mosaico → preguntas frecuentes → cierre sobre la primera foto del carrusel → pie. Cabecera fija; `--gutter` alinea todo al mismo borde.
+La portada cuenta **la noche en el orden en que se vive** (contrato en `.impeccable/surfaces/src-app-site-page-tsx.md`): héroe en carrusel (la puerta) → banda del conteo → «La próxima noche» como cartel → también en agenda → «Cómo sacar tu entrada» como **una entrada con cuatro talones** → siete años → «Así se baila» (vista previa de la galería) → preguntas frecuentes → cierre sobre la primera foto del carrusel → pie. Cabecera fija; `--gutter` alinea todo al mismo borde.
 
-- **Banda del conteo** (`.lp-band`): la cinta blanca, inclinada −2°, alterna nombres y el conteo del baile (salsa «1 2 3 · 5 6 7», bachata «1 2 3 tap») en letra calada. Decorativa (`aria-hidden`), quieta con movimiento reducido.
+- **Banda del conteo** (`.lp-band`): la cinta blanca, **derecha** (filete impreso; antes inclinada −2°), alterna nombres y el conteo del baile (salsa «1 2 3 · 5 6 7», bachata «1 2 3 tap») en letra calada. Decorativa (`aria-hidden`), quieta con movimiento reducido.
 - **Cartel de la próxima noche** (`.lp-feature__ghost`): el día del evento, enorme y calado en el acento, detrás de la ficha.
-- **Entrada de cuatro talones** (`.lp-ticket`): tarjeta tinta sobre la banda invertida, separada por líneas de corte punteadas con muescas; el último talón («Recibí tu QR») va en el acento con tinta encima.
-- **Siete años**: un «7» calado detrás del titular.
+- **Créditos: cómo sacar tu entrada** (`.lp-ticket`): sobre la cartulina blanca, cuatro columnas (filas en el teléfono) entre filetes de tinta, cada paso con su número grande en Archivo expandida (la secuencia sí informa); el último («Recibí tu QR») en tinta directa con tinta negra encima.
+- **Agenda como lista de temas** (`.event`, también en /eventos): filas entre filetes; a la izquierda el día en Archivo 900 y el mes condensado, separados del título por un filete vertical (punteado si está agotado o cancelado); título en Archivo 800, datos en condensada mayúscula, estado con forma y palabra.
+- **Siete años (las notas interiores)**: banda propia de ancho completo (`.lp-story`, fondo `--s1` plano), separada de la galería. Titular «Siete años **bailando**» (la última palabra en el acento, color plano), dos párrafos, los datos como **créditos** en columnas entre filetes (`.lp-stub`: número en el acento, rótulo condensado y detalle; solo datos confirmados) y la firma; al lado, la foto vertical recta con sombra y un «7» calado gigante detrás (parallax). En el teléfono, todo en una columna con la foto al final.
+- **Bandas de sección**: historia, galería y preguntas son bandas separadas (`.lp-band`: borde superior y aire propio; `.lp-band--alt` con fondo `--s1`), alternando fondo para que no se lean como un bloque: historia `--s1` → galería `--bg` → preguntas `--s1`.
+- **Así se baila (adelanto de la galería)** y **/galeria**: grilla **estilo Pinterest** (`GalleryGrid`, `.pin`): columnas de alto libre (2 en el teléfono, 3 desde 900 px, 4 en /galeria desde 1200 px), esquinas rectas (hoja de contactos), cada pieza con su proporción reservada (`aspect-ratio` acotado entre 0,6 y 1,8 para que nada desbalancee las columnas), número «01…» abajo a la izquierda y, si tiene edición pública, nombre y mes. Fotos y **videos** conviven: el video muestra su cuadro fijo, no se descarga hasta verse, se reproduce sin sonido y en loop **solo mientras está en pantalla**, con botón visible de pausa/reproducir (44 px); con «reducir movimiento» no arranca solo. La portada muestra las primeras 7 y un casillero final «Ver N más» → /galeria; sin piezas cargadas, se arma con la foto de cada edición finalizada. El orden de lectura baja por columna (es una galería, no una lista).
+
+- **Preguntas frecuentes**: filas entre filetes, sin cajas; la pregunta abierta marca su ícono en tinta directa.
+- **Pie (contratapa)**: sin listas de navegación (ya están en la cabecera, el menú y la barra inferior). Arriba, la marca con su frase y **un solo bloque «Contacto y redes»** en filas rótulo · valor entre filetes (WhatsApp, correo, teléfono y dirección si están cargados, y las redes como fila «Redes» con botones cuadrados de 48 px). Abajo, una franja con © y año, los legales (Privacidad, Condiciones) y el crédito **«Creado por GEC Soluciones Digitales»** con su logo (`public/logo-gec-sm.png`, 120 px derivado de `public/logo-gec.png`), enlace externo a https://gecdigital.dev/ en pestaña nueva. Deja aire abajo (y a la derecha en escritorio) para que el botón flotante de WhatsApp no tape nada.
 
 ## Divergencias respecto del prototipo aprobado
 

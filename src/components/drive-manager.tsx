@@ -74,7 +74,7 @@ export function DriveManager({ folderId }: { folderId: string }) {
         <h2 className="h-ui">Nueva carpeta</h2>
         <div className="field">
           <label htmlFor="drv-folder">Nombre de la carpeta</label>
-          <input id="drv-folder" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          <input id="drv-folder" className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </div>
         <div className="tools"><Button type="submit" disabled={creating || !name.trim()}>Crear carpeta</Button></div>
       </form>
@@ -82,7 +82,7 @@ export function DriveManager({ folderId }: { folderId: string }) {
         <h2 className="h-ui">Subir fotos y videos</h2>
         <div className="field">
           <label htmlFor="drv-files">Archivos para esta carpeta</label>
-          <input id="drv-files" type="file" multiple accept={UPLOAD_MIME.join(",")} disabled={uploading} onChange={(e) => void onFiles(e.currentTarget)} />
+          <input id="drv-files" className="input" type="file" multiple accept={UPLOAD_MIME.join(",")} disabled={uploading} onChange={(e) => void onFiles(e.currentTarget)} />
           <p className="hint">JPG, PNG, WebP, HEIC, MP4, MOV o WebM, hasta 5 GB cada uno. No cierres esta pestaña mientras suben.</p>
         </div>
         {items.length ? (

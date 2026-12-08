@@ -13,7 +13,7 @@ import { Button } from "./ui";
  * cierra la sesión que acaba de abrir y responde igual que con una clave incorrecta, sin decir qué falló.
  * La autorización real la hace el servidor en cada pantalla del panel (requireStaff) y la base en cada función.
  */
-export function StaffLoginForm({ next }: { next: string }) {
+export function StaffLoginForm({ next, cta = "Ingresar al panel" }: { next: string; cta?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,7 @@ export function StaffLoginForm({ next }: { next: string }) {
           <Icon name={show ? "eyeoff" : "eye"} width={22} height={22} />
         </button>
       </div>
-      <Button type="submit" block disabled={busy}>{busy ? "Ingresando…" : "Ingresar al panel"}</Button>
+      <Button type="submit" block disabled={busy}>{busy ? "Ingresando…" : cta}</Button>
     </form>
   );
 }

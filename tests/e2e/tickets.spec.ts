@@ -36,10 +36,7 @@ test.describe("de la compra a la entrada con QR", () => {
     await page.context().clearCookies();
     await loginStaffUI(page, pay, "/admin");
     await page.getByRole("button", { name: new RegExp(`#${code}`) }).click();
-    await page.getByLabel("ID del movimiento").fill(`MOV-${code}`);
-    await page.getByLabel("Monto asentado (ARS)").fill("24.000");
-    await page.getByLabel(/Fecha asentada/).fill("2026-12-12T21:10");
-    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
     await expect(page.getByText(`Pedido #${code} confirmado.`)).toBeVisible({ timeout: 15000 });
 
     // El comprador ve sus entradas: una por unidad, con QR.
@@ -147,8 +144,8 @@ test.describe("puerta", () => {
   test("un comprador no accede a la puerta: su sesión del sitio no vale ahí", async ({ page }) => {
     await loginUI(page, buyer);
     await page.goto(`/puerta/${SLUG}`);
-    await expect(page).toHaveURL(/\/admin\/ingresar/);
-    await expect(page.locator("video, .scanner")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Ingreso del personal" })).toBeVisible();
+    await expect(page.locator("video, .scan")).toHaveCount(0);
   });
 });
 
@@ -162,7 +159,7 @@ test.describe("avisos y bandeja de correo", () => {
     expect((await request.post("/api/jobs/emails", { headers: { Authorization: "Bearer incorrecto" } })).status()).toBe(401);
   });
 
-  test("la bandeja de correos es solo para administración", async ({ page }) => {
+  test("la sección «Correos» ya no existe en el panel (los avisos siguen saliendo)", async ({ page }) => {
     await loginStaffUI(page, pay);
     expect((await page.goto("/admin/correos"))?.status()).toBe(404);
   });

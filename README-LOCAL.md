@@ -85,7 +85,7 @@ npm run stack:reset-db -- --yes   # BORRA la base LOCAL y la reconstruye (migrac
 |---|---|---|
 | `npm run lint` | ESLint (flat config de Next) | ejecutable |
 | `npm run typecheck` | `tsc --noEmit` | ejecutable |
-| `npm test` | Vitest, unitarias (`tests/unit`) | 29 pruebas (entorno, importes, fechas, validación de comprobantes, reportes de Mercado Pago) |
+| `npm test` | Vitest, unitarias (`tests/unit`) | 48 pruebas (entorno, fechas, validación de comprobantes, Drive) |
 | `npm run test:integration` | Vitest contra Auth, PostgREST, Storage y correo capturado reales (carreras de reserva y de escáneres con sesiones independientes) | 21 pruebas |
 | `npm run test:resilience` | Caída del correo local: detiene y levanta su contenedor (correr solo, no junto con otras suites) | 2 pruebas |
 | `npm run test:db` | pgTAP con `supabase test db` | 183 pruebas (RLS, alta, reserva, comprobante, conciliación, aforo, tickets, puerta, correo, devoluciones, límites, retención) |
@@ -117,13 +117,13 @@ Todo el correo de Auth llega a Mailpit (<http://127.0.0.1:59324>). En `supabase/
 ## Entradas, puerta y correo (F05)
 
 - Recorrido manual completo: `npm run dev:users`; **comprador@cachorros.test** reserva y sube un comprobante; el **admin** (`DEV_ADMIN_*`) concilia en `/admin` (y devuelve en `/admin/pedidos`); el comprador ve sus QR en `/cuenta/entradas`; **puerta@cachorros.test** valida en `/puerta/noche-de-salsa-y-bachata` (copiá el código desde la base o usá la cámara de otro dispositivo).
-- Todos los correos (Auth y avisos de compra) llegan a Mailpit: <http://127.0.0.1:59324>. Los avisos usan `MAIL_ADAPTER=mailpit`; sin proveedor real (`none`) fallan de forma explícita y quedan visibles en `/admin/correos`.
+- Todos los correos (Auth y avisos de compra) llegan a Mailpit: <http://127.0.0.1:59324>. Los avisos usan `MAIL_ADAPTER=mailpit`; sin proveedor real (`none`) fallan de forma explícita y quedan como `fallido` en la tabla `email_outbox` (el panel ya no tiene sección «Correos»).
 - Cámara: el navegador exige HTTPS fuera de `localhost`/`127.0.0.1`. Para probar con un celular físico hace falta un túnel o certificado local de confianza (no configurado). `BarcodeDetector` existe en Chrome/Android; en Safari y Firefox queda la entrada manual.
 - Programador de correo: `POST /api/jobs/emails` con `Authorization: Bearer $JOBS_SECRET` (el valor local está en `.env.local`).
 
 ## Panel de administración (F08)
 
-Entrá como admin (`DEV_ADMIN_*` en `.env.local`) por <http://127.0.0.1:3000/admin/ingresar> (la puerta del personal; el ingreso de compradores `/ingresar` no admite cuentas del personal). Menú lateral: **Administración** (Resumen, Eventos, Entradas vendidas, Usuarios, Correos) y **Sitio web** (Contacto y redes, Portada, Apariencia, Imágenes). Los cambios del sitio se ven al instante. Las pruebas que cambian ajustes globales corren aparte: `npx playwright test --project=site-admin --no-deps` (en la corrida completa van al final).
+Entrá como admin (`DEV_ADMIN_*` en `.env.local`) por <http://127.0.0.1:3000/admin/ingresar> (la puerta del personal; el ingreso de compradores `/ingresar` no admite cuentas del personal). Menú lateral: **Administración** (Eventos, Pedidos, Puerta, Usuarios) y **Sitio web** (Contacto y redes, Portada, Apariencia, Imágenes). Los cambios del sitio se ven al instante. Las pruebas que cambian ajustes globales corren aparte: `npx playwright test --project=site-admin --no-deps` (en la corrida completa van al final).
 
 ## Archivos en Google Drive
 
@@ -132,6 +132,8 @@ Entrá como admin (`DEV_ADMIN_*` en `.env.local`) por <http://127.0.0.1:3000/adm
 1. En `.env.local`, guardá el archivo con `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REDIRECT_URI=http://localhost:3000/api/admin/drive/callback` (la misma dirección que figura en el cliente OAuth de Google).
 2. `npm run stack:up`. Conserva las líneas `DEV_*`, `GOOGLE_*` y `MP_*`, genera `GOOGLE_TOKEN_KEY` si falta y las pasa al contenedor.
 3. Entrá como admin por <http://localhost:3000/admin/ingresar> (**localhost**, no 127.0.0.1: la sesión es por dirección) y en «Archivos en Drive» tocá **Conectar Drive**.
+
+**«Acceso bloqueado: … no completó el proceso de verificación de Google» (Error 403: access_denied).** No es un fallo del código: la app de Google Cloud está en modo **Prueba** y la cuenta con la que se conecta no figura como usuario de prueba. En [Google Cloud Console](https://console.cloud.google.com/) → el proyecto del cliente OAuth → **Google Auth Platform → Público** (antes «Pantalla de consentimiento de OAuth»): o se agrega la cuenta en **Usuarios de prueba**, o se toca **Publicar app** para pasarla a **En producción**. Como `drive.file` no es un permiso sensible, publicarla no exige la verificación de Google. Ojo: en modo Prueba la autorización vence a los 7 días y hay que volver a conectar; para el uso real, publicarla.
 
 El permiso pedido es `drive.file`: el panel solo ve lo que él mismo crea, no el resto del Drive. El token de renovación se guarda cifrado (`drive_connection`, sin acceso para sesiones); si se cambia `GOOGLE_TOKEN_KEY` hay que volver a conectar. Desde el panel no se borra nada: eso se hace en Drive. Las imágenes públicas del sitio siguen en Supabase Storage.
 
@@ -146,7 +148,6 @@ El permiso pedido es `drive.file`: el panel solo ve lo que él mismo crea, no el
 - **CSP y cabeceras**: `src/proxy.ts` (nonce por pedido) y `next.config.ts`. En desarrollo la CSP permite `unsafe-eval` (lo necesita React); en producción no.
 - **Programador**: `POST /api/jobs/emails` y `POST /api/jobs/cleanup` con `Authorization: Bearer $JOBS_SECRET`. Retención de comprobantes: `PROOF_RETENTION_DAYS` (90 por defecto).
 - **Límite de frecuencia**: tabla `rate_limits` en Postgres (compartida entre instancias).
-- **Mercado Pago asistido**: `/admin/mercadopago` (solo sugiere; la automatización está desactivada).
 
 ## Seguridad
 

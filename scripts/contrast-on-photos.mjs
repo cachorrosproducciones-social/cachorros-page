@@ -18,8 +18,10 @@ const targets = [
   ["/", ".nextbar__title", "Portada: barra de próxima fecha (título)", false],
   ["/", ".finale h2", "Cierre: titular", true],
   ["/", ".finale .lead", "Cierre: bajada", false],
-  ["/galeria", ".strip .cap b", "Galería: título de la edición", true],
-  ["/galeria", ".strip .cap p", "Galería: fecha y ciudad", false],
+  ["/", ".pin__ev b", "Portada · Así se baila: nombre de la edición", false],
+  ["/", ".pin__n", "Portada · Así se baila: número de la pieza", false],
+  ["/galeria", ".pin__ev b", "Galería: nombre de la edición", false],
+  ["/galeria", ".pin__ev span", "Galería: mes de la edición", false],
 ];
 
 const browser = await chromium.launch();

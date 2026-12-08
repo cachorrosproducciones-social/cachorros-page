@@ -1,5 +1,7 @@
 # Decisión: conciliación asistida con Mercado Pago (REQ-10)
 
+> **Actualización 2026-12-06:** el propietario decidió no usar la carga de reportes. Se retiró del panel (`/admin/mercadopago` ahora redirige a `/admin`, y se borraron la herramienta, `src/lib/mercadopago/` y sus pruebas). La conciliación es solo manual en «Pedidos». Lo de abajo queda como historia de la evaluación.
+
 Fecha: 2026-11-22 · Estado: **la automatización queda DESACTIVADA; la conciliación manual es la vía oficial.**
 
 ## Contexto

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
-import { validateAction, type Outcome, type ScanResponse } from "@/app/(staff)/puerta/[evento]/actions";
+import { validateAction, type Outcome, type ScanResponse } from "@/app/(staff)/puerta/actions";
 import { Field } from "./field";
 import { Icon, type IconName } from "./icons";
 import { Button, Status } from "./ui";
@@ -32,7 +32,9 @@ type DetectorCtor = new (opts: { formats: string[] }) => Detector;
  * Puerta (REQ-07). Un solo foco, resultado en pantalla completa con ícono + frase + datos mínimos (sin nombres ni correos).
  * Con red caída se informa «Sin conexión» y NUNCA se simula una admisión: la decisión siempre la toma el servidor.
  */
-export function DoorScanner({ eventId, eventTitle, initialEntered, initialActive }: { eventId: string; eventTitle: string; initialEntered: number; initialActive: number }) {
+/** `embedded`: dentro del panel de administración (que ya tiene su título de página), los títulos bajan un nivel. */
+export function DoorScanner({ eventId, eventTitle, initialEntered, initialActive, embedded = false }: { eventId: string; eventTitle: string; initialEntered: number; initialActive: number; embedded?: boolean }) {
+  const H = embedded ? "h2" : "h1";
   const [shown, setShown] = useState<Shown | null>(null);
   const [data, setData] = useState<Ok | null>(null);
   const [message, setMessage] = useState("");
@@ -104,7 +106,7 @@ export function DoorScanner({ eventId, eventTitle, initialEntered, initialActive
       <div className="verdict-wrap">
         <div className={`verdict verdict--${c.tone}`} role={shown === "aceptado" ? "status" : "alert"}>
           <Icon name={c.icon} className="big" />
-          <h1 ref={titleRef} tabIndex={-1} className="display">{c.title}</h1>
+          <H ref={titleRef} tabIndex={-1} className="display">{c.title}</H>
           <p style={{ fontWeight: 700, fontSize: "1.15rem", maxWidth: "36ch" }}>{shown === "error" ? message : c.detail}</p>
           {data && shown === "aceptado" ? <dl><dt>Tipo</dt><dd>{data.typeName}</dd><dt>Entrada</dt><dd>{data.seq} de {data.total} del pedido</dd></dl> : null}
           {data && shown === "ya_usado" ? <dl><dt>Ingresó</dt><dd className="num">{hora(data.firstScannedAt)}</dd><dt>Entrada</dt><dd>{data.seq} de {data.total} del pedido</dd></dl> : null}
@@ -115,9 +117,9 @@ export function DoorScanner({ eventId, eventTitle, initialEntered, initialActive
   }
 
   return (
-    <div className="page door" style={{ maxWidth: 560 }}>
+    <div className="door">
       <div className="tier">
-        <h1 className="h-ui">Puerta · {eventTitle}</h1>
+        <H className="h-ui">Puerta · {eventTitle}</H>
         {online ? <Status kind="ok">En línea</Status> : <Status kind="no">Sin conexión</Status>}
       </div>
       <div className="scan" aria-label="Visor de la cámara" role="group">

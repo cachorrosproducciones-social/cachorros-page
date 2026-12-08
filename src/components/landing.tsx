@@ -2,9 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PublicEvent } from "@/lib/catalog";
+import type { GalleryItem } from "@/lib/gallery";
 import { countdownText, eventDay, eventLong, eventMonthShort, eventTime, eventWeekdayShort, formatArs } from "@/lib/format";
 import { EventCard, EventStatus } from "./event-row";
 import { ExternalLink } from "./external-link";
+import { GalleryGrid, GalleryMoreTile } from "./gallery-grid";
 import { HeroCarousel } from "./hero-carousel";
 import { Icon } from "./icons";
 import { Parallax, Sr, Stagger, Words } from "./scroll-motion";
@@ -27,7 +29,16 @@ function RisingWords({ text }: { text: string }) {
 
 export function HomeHero({ event: e, settings, slides }: { event: PublicEvent | null; settings: SiteSettings; slides: HeroSlide[] }) {
   return (
-    <HeroCarousel slides={slides} labelledBy="titulo-portada">
+    <HeroCarousel slides={slides} labelledBy="titulo-portada" footer={e ? (
+      <Link href={`/eventos/${e.slug}`} className="nextbar lp-hero__next">
+        <span className="nextbar__date" aria-hidden="true"><b>{eventDay(e.startsAt)}</b><span>{eventMonthShort(e.startsAt)}</span></span>
+        <span className="nextbar__body">
+          <b className="nextbar__title">{e.title}</b>
+          <span className="mute">{eventWeekdayShort(e.startsAt)} · {eventTime(e.startsAt)} · {e.venue}, {e.city}</span>
+        </span>
+        <span className="nextbar__go">{e.priceCents !== null ? <span className="num">{formatArs(e.priceCents)}</span> : null}<span className="nextbar__cta">{e.saleStatus === "a_la_venta" ? "Sacá tu entrada" : "Ver la fecha"}<Icon name="arrow" width={20} height={20} /></span></span>
+      </Link>
+    ) : null}>
       <div className="lp-hero__body">
         <div className="lp-hero__copy">
           <h1 id="titulo-portada" className="display lp-hero__title"><RisingWords text={settings.heroTitle} /></h1>
@@ -41,6 +52,8 @@ export function HomeHero({ event: e, settings, slides }: { event: PublicEvent | 
             <Link href="/eventos" className="textlink">Ver próximas fechas<Icon name="arrow" width={18} height={18} /></Link>
           </div>
         </div>
+        {/* El disco: surcos, anillo con el conteo (gira despacio) y la etiqueta con huella y lettering (quieta, sin deformar). El brillo
+            queda fijo mientras el disco gira, como la luz sobre un vinilo. */}
         <div className="lp-seal" aria-hidden="true">
           <svg viewBox="0 0 200 200" className="lp-seal__ring">
             <defs><path id="seal-circle" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" /></defs>
@@ -50,19 +63,10 @@ export function HomeHero({ event: e, settings, slides }: { event: PublicEvent | 
             <Image src="/brand/huella.png" alt="" width={120} height={108} unoptimized className="lp-seal__paw" />
             <Image src="/brand/lettering.png" alt="" width={420} height={58} unoptimized className="lp-seal__word" />
           </div>
+          <span className="lp-seal__sheen" />
         </div>
       </div>
 
-      {e ? (
-        <Link href={`/eventos/${e.slug}`} className="nextbar lp-hero__next">
-          <span className="nextbar__date" aria-hidden="true"><b>{eventDay(e.startsAt)}</b><span>{eventMonthShort(e.startsAt)}</span></span>
-          <span className="nextbar__body">
-            <b className="nextbar__title">{e.title}</b>
-            <span className="mute">{eventWeekdayShort(e.startsAt)} · {eventTime(e.startsAt)} · {e.venue}, {e.city}</span>
-          </span>
-          <span className="nextbar__go">{e.priceCents !== null ? <span className="num">{formatArs(e.priceCents)}</span> : null}<span className="nextbar__cta">{e.saleStatus === "a_la_venta" ? "Sacá tu entrada" : "Ver la fecha"}<Icon name="arrow" width={20} height={20} /></span></span>
-        </Link>
-      ) : null}
     </HeroCarousel>
   );
 }
@@ -168,64 +172,73 @@ export function HowItWorks({ event }: { event: PublicEvent | null }) {
 }
 
 /* --------------------------------------------------------------- Historia */
-const FORMATS = [
-  { t: "Noches", d: "Salsa y bachata para bailar de corrido." },
-  { t: "Encuentros", d: "Para conocernos y bailar sin apuro." },
+/** Datos confirmados (PRODUCT.md): nada de cifras sin validar. Se leen como talones de una entrada, que es la forma propia de la marca. */
+const STUBS = [
+  { n: "7", t: "años", d: "de pista, desde agosto de 2019" },
+  { n: "2", t: "ritmos", d: "salsa y bachata" },
+  { n: "1", t: "valle", d: "salones de Paravachasca" },
 ];
 
+/**
+ * La historia, en una banda propia (no comparte pantalla con la galería): titular con el 7 calado detrás y «bailando» en la luz
+ * del tema, dos párrafos, los datos como talones troquelados y la firma; al lado, la foto vertical con un halo de escenario.
+ */
 export function About() {
   return (
-    <section className="page about" aria-labelledby="t-historia">
-      <Sr kind="zoom" className="about__media">
-        <div className="about__photo">
-          <Image src="/media/pista-01.jpg" alt="Pareja bailando y sonriendo (foto ilustrativa)" fill unoptimized sizes="(min-width:900px) 40vw, 100vw" style={{ objectFit: "cover", objectPosition: "50% 25%" }} />
+    <section className="lp-story" aria-labelledby="t-historia">
+      <div className="page lp-story__grid">
+        <div className="lp-story__copy">
+          <Words id="t-historia" as="h2" className="display lp-story__title" text="Siete años bailando" />
+          <Sr as="p" className="lead lp-story__lead" delay={0.15}>Cachorros Producciones organiza noches y encuentros de salsa y bachata en Córdoba, con distintos formatos y salones del Valle de Paravachasca. En agosto de 2026 celebramos siete años de actividad.</Sr>
+          <Sr as="p" className="lp-story__text" delay={0.25}>Armamos noches para bailar de corrido y encuentros para conocernos y bailar sin apuro.</Sr>
+          <Stagger as="ul" gap={0.12} className="lp-stubs">
+            {STUBS.map((x) => (
+              <Sr inherit as="li" key={x.t} className="lp-stub">
+                <b className="lp-stub__n">{x.n}</b>
+                <span className="lp-stub__t">{x.t}</span>
+                <span className="lp-stub__d">{x.d}</span>
+              </Sr>
+            ))}
+          </Stagger>
+          <Sr as="p" className="firma-line"><Image src="/brand/firma.png" alt="Dance Social Friendly" width={240} height={36} unoptimized /></Sr>
         </div>
-      </Sr>
-      <div className="stack-lg">
-        <Words id="t-historia" className="display d-l lp-about__title" text="Siete años bailando"
-          before={<Parallax as="span" from={60} to={-60} className="lp-about__seven"><span aria-hidden="true">7</span></Parallax>} />
-        <Sr as="p" className="lead" delay={0.15}>Cachorros Producciones organiza noches y encuentros de salsa y bachata en Córdoba, con distintos formatos y salones del Valle de Paravachasca. En agosto de 2026 celebramos siete años de actividad.</Sr>
-        <Stagger as="ul" gap={0.12} className="formats">
-          {FORMATS.map((f) => (
-            <Sr inherit as="li" key={f.t}><b className="display">{f.t}</b><span>{f.d}</span></Sr>
-          ))}
-        </Stagger>
-        <p className="small mute">Descripciones de formatos: texto de ejemplo, a validar con Cachorros.</p>
-        <Sr as="p" className="firma-line"><Image src="/brand/firma.png" alt="Dance Social Friendly" width={240} height={36} unoptimized /></Sr>
+        <div className="lp-story__media">
+          <Parallax as="span" from={80} to={-80} className="lp-about__seven"><span aria-hidden="true">7</span></Parallax>
+          <Sr kind="zoom">
+          <div className="about__photo lp-story__photo">
+            <Image src="/media/pista-01.jpg" alt="Pareja bailando y sonriendo en la pista" fill unoptimized sizes="(min-width:900px) 34vw, 100vw" style={{ objectFit: "cover", objectPosition: "50% 25%" }} />
+          </div>
+          </Sr>
+        </div>
       </div>
     </section>
   );
 }
 
 /* ---------------------------------------------------------------- Galería */
-export function Mosaic({ gallery }: { gallery: PublicEvent[] }) {
-  const a = gallery[0];
-  const b = gallery[1] ?? gallery[0];
-  if (!a || !b) return null;
-  const tiles = [
-    { cls: "m1", src: a.photo, alt: a.photoAlt, pos: "30% 40%", scale: 1 },
-    { cls: "m2", src: b.photo, alt: b.photoAlt, pos: "50% 15%", scale: 1 },
-    { cls: "m3", src: a.photo, alt: "Detalle de una pista de baile (foto ilustrativa)", pos: "85% 30%", scale: 1.8 },
-    { cls: "m4", src: b.photo, alt: "Detalle de un baile en pareja (foto ilustrativa)", pos: "50% 70%", scale: 1.6 },
-  ];
+const PREVIEW = 7;
+
+/**
+ * «Así se baila»: adelanto de la galería en banda propia. Grilla estilo Pinterest con las primeras piezas (fotos y videos) y un
+ * casillero final que lleva a la galería completa. Sin piezas cargadas se arma con las fotos de las ediciones (lib/gallery).
+ */
+export function Mosaic({ items }: { items: GalleryItem[] }) {
+  if (items.length === 0) return null;
+  const shown = items.slice(0, PREVIEW);
   return (
-    <section className="page" aria-labelledby="t-galeria">
-      <Words id="t-galeria" className="display d-l" text="Así se baila" />
-      <Sr as="p" className="lead" delay={0.2}>Fragmentos de las noches que ya vivimos. Cada una tiene su historia en la galería.</Sr>
-      <Stagger gap={0.1} className="mosaic">
-        {tiles.map((t, i) => (
-          <Sr inherit kind="zoom" key={i} className={`mosaic__tile ${t.cls}`}>
-            <div className="mosaic__inner">
-              <Image src={t.src} alt={t.alt} fill unoptimized sizes="(min-width:900px) 30vw, 50vw" style={{ objectFit: "cover", objectPosition: t.pos, transform: `scale(${t.scale})` }} />
-            </div>
-          </Sr>
-        ))}
-        <Sr inherit className="mosaic__tile m5 mosaic__text">
-          <Image src="/brand/huella.png" alt="" width={72} height={65} unoptimized />
-          <b className="display d-s">Siete años de pista</b>
-          <Link href="/galeria" className="link">Entrá a la galería →</Link>
+    <section className="lp-band lp-gallery" aria-labelledby="t-galeria">
+      <div className="page lp-gallery__inner">
+        <div className="lp-gallery__head">
+          <div className="stack">
+            <Words id="t-galeria" className="display d-l" text="Así se baila" />
+            <Sr as="p" className="lead" delay={0.2}>Fotos y videos de las noches que ya vivimos.</Sr>
+          </div>
+          <Sr><LinkButton href="/galeria" variant="ghost" icon="arrow">Ver la galería</LinkButton></Sr>
+        </div>
+        <Sr kind="rise">
+          <GalleryGrid items={shown} label="Adelanto de la galería" extra={<GalleryMoreTile count={items.length - shown.length} />} />
         </Sr>
-      </Stagger>
+      </div>
     </section>
   );
 }
@@ -242,7 +255,8 @@ const FAQ = [
 
 export function Faq() {
   return (
-    <section className="page faq-wrap" id="preguntas" aria-labelledby="t-faq">
+    <section className="lp-band lp-band--alt" id="preguntas" aria-labelledby="t-faq">
+      <div className="page faq-wrap">
       <div className="stack">
         <Words id="t-faq" className="display d-l" text="Preguntas frecuentes" />
         <Sr as="p" className="lead" delay={0.2}>Lo que más nos preguntan antes de comprar. Si te queda una duda, escribinos por Instagram.</Sr>
@@ -258,6 +272,7 @@ export function Faq() {
         ))}
       </Stagger>
       <p className="small mute faq-note">Respuestas sujetas a las condiciones definitivas de compra. <Link href="/condiciones">Ver condiciones</Link></p>
+      </div>
     </section>
   );
 }

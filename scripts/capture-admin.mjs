@@ -12,10 +12,10 @@ const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
 await mkdir(out, { recursive: true });
 
 const db = adminClient();
-const { data: ev } = await db.from("events").select("id").eq("slug", "noche-de-salsa-y-bachata").single();
+const { data: ev } = await db.from("events").select("code").eq("slug", "noche-de-salsa-y-bachata").single();
 const routes = {
-  ingresar: "/admin/ingresar", pedidos: "/admin", eventos: "/admin/eventos", evento: `/admin/eventos/${ev?.id}`, nuevo: "/admin/eventos/nuevo",
-  resumen: "/admin/resumen", entradas: "/admin/entradas", usuarios: "/admin/usuarios", correos: "/admin/correos", mercadopago: "/admin/mercadopago",
+  ingresar: "/admin/ingresar", pedidos: "/admin", eventos: "/admin/eventos", evento: `/admin/eventos/${ev?.code}`,
+  usuarios: "/admin/usuarios",
   contacto: "/admin/sitio", portada: "/admin/sitio/portada", apariencia: "/admin/sitio/apariencia", drive: "/admin/drive", puerta: "/puerta/noche-de-salsa-y-bachata",
 };
 const admin = await createUser({ role: "admin" });

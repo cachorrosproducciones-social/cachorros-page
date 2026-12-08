@@ -6,6 +6,7 @@ import { checkImage, IMAGE_ERRORS, MAX_IMAGE_BYTES } from "@/lib/files";
 import { messageFor } from "@/lib/orders";
 import { isSameOrigin } from "@/lib/origin";
 import { allow } from "@/lib/rate-limit";
+import { slideAltOrDefault } from "@/lib/media-alt";
 import { mediaUrl, SITE_TAG } from "@/lib/site-settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStaffUser } from "@/lib/supabase/server";
@@ -41,6 +42,14 @@ export async function POST(request: NextRequest) {
   const slide = /^slide:[1-3]$/.test(target) ? Number(target.slice(6)) : null; // imagen del carrusel de la portada (posición 1 a 3)
   if (target !== "hero" && !slide && !(eventId && UUID.test(eventId))) return json({ error: "No sabemos qué imagen reemplazar." }, 400);
   if (!(file instanceof File)) return json({ error: "Elegí una imagen." }, 400);
+  // La foto de un evento no lleva descripción propia: se usa el título del evento como texto alternativo.
+  if (eventId) {
+    const { data: ev } = await supabase.from("events").select("title").eq("id", eventId).maybeSingle();
+    if (!ev) return json({ error: "No encontramos ese evento." }, 404);
+    alt = ev.title.trim().slice(0, 160);
+  }
+  // Las fotos de la portada (carrusel) tienen descripción opcional: vacía se usa la genérica.
+  if (slide) alt = slideAltOrDefault(alt);
   if (alt.length < 3 || alt.length > 160) return json({ error: "Escribí una descripción de la imagen (entre 3 y 160 caracteres): la leen los lectores de pantalla." }, 400);
 
   const bytes = new Uint8Array(await file.arrayBuffer());

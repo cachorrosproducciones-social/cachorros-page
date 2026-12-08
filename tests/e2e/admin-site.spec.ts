@@ -18,18 +18,29 @@ const DEFAULTS = {
 let admin: TestUser;
 // El carrusel se deja exactamente como estaba (puede tener imágenes propias cargadas en la base local).
 let initialSlides: { position: number; image_path: string; alt: string }[] = [];
+// Igual con los ajustes y las fotos de los eventos: se guardan antes y se devuelven tal cual (no se pisan con valores fijos).
+let initialSettings: Record<string, unknown> | null = null;
+let initialCovers: { id: string; cover_path: string | null; cover_alt: string | null }[] = [];
+const startedAt = new Date().toISOString();
 test.beforeAll(async () => {
   admin = await createUser({ role: "admin" });
-  initialSlides = (await adminClient().from("hero_slides").select("position, image_path, alt").order("position")).data ?? [];
+  const db = adminClient();
+  initialSlides = (await db.from("hero_slides").select("position, image_path, alt").order("position")).data ?? [];
+  initialSettings = (await db.from("site_settings").select(Object.keys(DEFAULTS).join(", ")).eq("id", true).single()).data as Record<string, unknown> | null;
+  initialCovers = (await db.from("events").select("id, cover_path, cover_alt")).data ?? [];
 });
 test.afterAll(async () => {
   const db = adminClient();
-  await db.from("site_settings").update(DEFAULTS).eq("id", true);
+  await db.from("site_settings").update(initialSettings ?? DEFAULTS).eq("id", true);
   await db.from("hero_slides").delete().gte("position", 1);
   if (initialSlides.length) await db.from("hero_slides").insert(initialSlides);
-  await db.from("events").update({ cover_path: null, cover_alt: null }).like("cover_path", "uploads/%");
-  const { data: media } = await db.from("site_media").select("id, path").like("alt", "E2E %");
-  if (media?.length) { await db.storage.from("site-media").remove(media.map((m) => m.path)); await db.from("site_media").delete().in("id", media.map((m) => m.id)); }
+  for (const c of initialCovers) await db.from("events").update({ cover_path: c.cover_path, cover_alt: c.cover_alt }).eq("id", c.id);
+  // Lo subido en esta corrida: las de la portada («E2E …») y las fotos de evento (su descripción es el título), menos las que ya estaban en uso.
+  const kept = new Set([...initialCovers.map((c) => c.cover_path), ...initialSlides.map((s) => s.image_path)]);
+  const { data: mine } = await db.from("site_media").select("id, path").gte("created_at", startedAt);
+  const { data: e2e } = await db.from("site_media").select("id, path").like("alt", "E2E %");
+  const media = [...new Map([...(mine ?? []), ...(e2e ?? [])].map((m) => [m.id, m])).values()].filter((m) => !kept.has(m.path));
+  if (media.length) { await db.storage.from("site-media").remove(media.map((m) => m.path)); await db.from("site_media").delete().in("id", media.map((m) => m.id)); }
   await deleteUser(admin.id);
 });
 
@@ -148,7 +159,9 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   const db = adminClient();
   const slidePaths = async () => ((await db.from("hero_slides").select("image_path").order("position")).data ?? []).map((r) => r.image_path);
   const library = async () => (await db.from("site_media").select("path").like("alt", "E2E %")).data ?? [];
-  const card = (name: string) => page.getByRole("form", { name, exact: true });
+  // Una sola grilla: cada imagen se edita en una ventana («Editar la imagen N») y «Agregar imagen» es un casillero más.
+  const dialog = () => page.getByRole("dialog");
+  const edit = async (n: number) => { await page.getByRole("button", { name: `Editar la imagen ${n}` }).click(); await expect(dialog()).toBeVisible(); };
   const start = await slidePaths();
   expect(start.length).toBeGreaterThanOrEqual(1);
   // punto de partida conocido: dos imágenes incluidas en el sitio (afterAll restaura las que hubiera)
@@ -158,13 +171,19 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   await page.waitForLoadState("networkidle"); // hidratado: si no, el archivo elegido se pierde
 
   // rechazos: ejecutable con nombre de imagen, demasiado grande, sin descripción, destino inválido
-  await card("Imagen 1").getByLabel("Reemplazar por otra imagen").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: Buffer.concat([Buffer.from("MZ"), Buffer.alloc(200, 1)]) });
-  await card("Imagen 1").getByLabel("Descripción de la imagen").fill("E2E archivo falso");
-  await card("Imagen 1").getByRole("button", { name: "Reemplazar imagen" }).click();
-  await expect(card("Imagen 1").locator('.alert[role="alert"]')).toContainText("formato");
+  // la página es una grilla corta: miniaturas + un casillero para agregar, sin formularios a la vista
+  await expect(page.getByRole("list", { name: "Imágenes del carrusel, en orden" }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByLabel("Descripción de la imagen")).toHaveCount(0);
+  await edit(1);
+  await dialog().getByLabel("Reemplazar por otra imagen").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: Buffer.concat([Buffer.from("MZ"), Buffer.alloc(200, 1)]) });
+  await dialog().getByLabel("Descripción de la imagen").fill("E2E archivo falso");
+  await dialog().getByRole("button", { name: "Reemplazar imagen" }).click();
+  await expect(dialog().locator('.alert[role="alert"]')).toContainText("formato");
+  await dialog().getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog()).toHaveCount(0);
   const big = await page.request.post("/api/admin/imagen", { multipart: { alt: "E2E enorme", target: "slide:1", file: { name: "g.png", mimeType: "image/png", buffer: Buffer.alloc(6 * 1024 * 1024, 7) } } });
   expect([413, 415]).toContain(big.status());
-  expect((await page.request.post("/api/admin/imagen", { multipart: { alt: "", target: "slide:1", file: { name: "g.png", mimeType: "image/png", buffer: gradientPng(40, 40) } } })).status()).toBe(400);
+  expect((await page.request.post("/api/admin/imagen", { multipart: { alt: "", target: "hero", file: { name: "g.png", mimeType: "image/png", buffer: gradientPng(40, 40) } } })).status()).toBe(400);
   for (const target of ["otro", "slide:4", "slide:0"]) {
     expect((await page.request.post("/api/admin/imagen", { multipart: { alt: "E2E sin destino", target, file: { name: "g.png", mimeType: "image/png", buffer: gradientPng(40, 40) } } })).status()).toBe(400);
   }
@@ -172,10 +191,11 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   expect(await library()).toHaveLength(0);
 
   // reemplazar la primera
-  await card("Imagen 1").getByLabel("Reemplazar por otra imagen").setInputFiles({ name: "portada nueva.png", mimeType: "image/png", buffer: gradientPng(1200, 700) });
-  await expect(card("Imagen 1").getByAltText("Vista previa de la imagen nueva")).toBeVisible();
-  await card("Imagen 1").getByLabel("Descripción de la imagen").fill("E2E degradé uno");
-  await card("Imagen 1").getByRole("button", { name: "Reemplazar imagen" }).click();
+  await edit(1);
+  await dialog().getByLabel("Reemplazar por otra imagen").setInputFiles({ name: "portada nueva.png", mimeType: "image/png", buffer: gradientPng(1200, 700) });
+  await expect(dialog().getByAltText("Vista previa de la imagen nueva")).toBeVisible();
+  await dialog().getByLabel("Descripción de la imagen").fill("E2E degradé uno");
+  await dialog().getByRole("button", { name: "Reemplazar imagen" }).click();
   await expect(page.locator('.alert[role="status"]')).toContainText("Imagen reemplazada");
   const A = (await slidePaths())[0]!;
   expect(A).toMatch(/^uploads\/[0-9a-f-]{36}\.png$/); // el nombre original nunca se usa
@@ -184,15 +204,16 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   await expect(first).toHaveAttribute("src", new RegExp(A.replace(".", "\\.")));
   await pub.p.waitForLoadState("networkidle");
   expect(await first.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); // carga de verdad (CSP incluida)
-  await expect(pub.p.locator(".lp-hero__bar")).toHaveCount(2);
+  await expect(pub.p.locator(".lp-hero__dot")).toHaveCount(2);
   await pub.close();
 
   // reemplazarla otra vez: la anterior se borra (no se acumulan)
   await page.reload();
   await page.waitForLoadState("networkidle"); // hidratado: si no, el archivo elegido se pierde
-  await card("Imagen 1").getByLabel("Reemplazar por otra imagen").setInputFiles({ name: "otra.png", mimeType: "image/png", buffer: gradientPng(1300, 700) });
-  await card("Imagen 1").getByLabel("Descripción de la imagen").fill("E2E degradé dos");
-  await card("Imagen 1").getByRole("button", { name: "Reemplazar imagen" }).click();
+  await edit(1);
+  await dialog().getByLabel("Reemplazar por otra imagen").setInputFiles({ name: "otra.png", mimeType: "image/png", buffer: gradientPng(1300, 700) });
+  await dialog().getByLabel("Descripción de la imagen").fill("E2E degradé dos");
+  await dialog().getByRole("button", { name: "Reemplazar imagen" }).click();
   await expect(page.locator('.alert[role="status"]')).toContainText("Imagen reemplazada");
   const B = (await slidePaths())[0]!;
   expect(B).not.toBe(A);
@@ -202,15 +223,21 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   // agregar la tercera: ya no se ofrece una cuarta
   await page.reload();
   await page.waitForLoadState("networkidle"); // hidratado: si no, el archivo elegido se pierde
-  await card("Agregar imagen 3").getByLabel("Subir imagen").setInputFiles({ name: "tercera.png", mimeType: "image/png", buffer: gradientPng(1250, 700) });
-  await card("Agregar imagen 3").getByLabel("Descripción de la imagen").fill("E2E tercera");
-  await card("Agregar imagen 3").getByRole("button", { name: "Agregar imagen" }).click();
+  await page.getByRole("button", { name: /^Agregar imagen/ }).click();
+  await expect(dialog().getByRole("heading", { name: "Agregar imagen 3" })).toBeVisible();
+  await dialog().getByLabel("Subir imagen").setInputFiles({ name: "tercera.png", mimeType: "image/png", buffer: gradientPng(1250, 700) });
+  // la descripción es opcional: sin escribirla se agrega igual, con la genérica
+  await expect(dialog().getByLabel("Descripción de la imagen (opcional)")).toHaveValue("");
+  await dialog().getByRole("button", { name: "Agregar imagen" }).click();
   await expect(page.locator('.alert[role="status"]')).toContainText("Imagen agregada");
   const D = (await slidePaths())[2]!;
   expect(D).toMatch(/^uploads\//);
+  expect((await db.from("hero_slides").select("alt").eq("position", 3).single()).data!.alt).toBe("Foto de la portada de Cachorros Producciones");
+  await expect(page.getByRole("listitem", { name: "Imagen 3" })).toContainText("Sin descripción");
   await page.reload();
   await page.waitForLoadState("networkidle"); // hidratado: si no, el archivo elegido se pierde
   await expect(page.getByText("Ya están las 3 imágenes")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Agregar imagen/ })).toHaveCount(0);
   expect((await page.request.post("/api/admin/imagen", { multipart: { alt: "E2E cuarta", target: "slide:4", file: { name: "g.png", mimeType: "image/png", buffer: gradientPng(40, 40) } } })).status()).toBe(400);
 
   // ordenar: la tercera pasa a segunda
@@ -220,34 +247,41 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   // quitar (con confirmación): se corre la siguiente y el archivo se borra
   await page.reload();
   await page.waitForLoadState("networkidle"); // hidratado: si no, el archivo elegido se pierde
-  await card("Imagen 2").getByRole("button", { name: "Quitar" }).click();
-  await card("Imagen 2").getByRole("button", { name: "Sí, quitar la imagen 2" }).click();
+  await page.getByRole("button", { name: "Quitar la imagen 2" }).click();
+  await page.getByRole("dialog", { name: "¿Quitar la imagen 2?" }).getByRole("button", { name: "Quitar la imagen 2" }).click();
   await expect.poll(slidePaths).toEqual([B, "/media/pista-01.jpg"]);
   await expect.poll(async () => (await page.request.get(urlOf(D))).status()).toBeGreaterThanOrEqual(400);
 
   // corregir solo la descripción
   await page.reload();
   await page.waitForLoadState("networkidle"); // hidratado: si no, el archivo elegido se pierde
-  await card("Imagen 1").getByLabel("Descripción de la imagen").fill("E2E descripción corregida");
-  await card("Imagen 1").getByRole("button", { name: "Guardar descripción" }).click();
+  await edit(1);
+  await dialog().getByLabel("Descripción de la imagen").fill("E2E descripción corregida");
+  await dialog().getByRole("button", { name: "Guardar descripción" }).click();
   await expect(page.locator('.alert[role="status"]')).toContainText("Descripción guardada");
   expect((await db.from("hero_slides").select("alt, image_path").eq("position", 1).single()).data).toMatchObject({ alt: "E2E descripción corregida", image_path: B });
 
-  // sitio público: dos fotos, segmentos de progreso y pausa accesible
+  // sitio público: dos fotos en loop continuo, sin pausa; indicador chico abajo que también lleva a cada foto; contenido centrado
   const live = await publicPage(page);
-  await expect(live.p.locator(".lp-hero__bar")).toHaveCount(2);
-  const pause = live.p.getByRole("button", { name: "Pausar las fotos" });
-  await pause.click();
-  await expect(live.p.getByRole("button", { name: "Reproducir las fotos" })).toHaveAttribute("aria-pressed", "true");
+  await expect(live.p.getByRole("list", { name: "Fotos de la portada" }).getByRole("button")).toHaveCount(2);
+  await expect(live.p.getByRole("button", { name: /Pausar|Reproducir/ })).toHaveCount(0);
   await live.p.getByRole("button", { name: "Ver la foto 2 de 2" }).click();
   await expect(live.p.locator(".lp-hero__slide").nth(1)).toHaveAttribute("data-active", "true");
+  await live.p.mouse.click(5, 5); // el clic con el mouse no frena el loop; después de la última vuelve a la primera
+  await expect(live.p.locator(".lp-hero__slide").nth(0)).toHaveAttribute("data-active", "true", { timeout: 10_000 });
+  const heroBox = (await live.p.locator(".lp-hero").boundingBox())!;
+  for (const sel of [".lp-hero h1", ".lp-seal", ".lp-hero__actions", ".lp-hero__dots"]) {
+    const b = (await live.p.locator(sel).first().boundingBox())!;
+    expect(Math.abs(b.x + b.width / 2 - (heroBox.x + heroBox.width / 2)), sel).toBeLessThan(24); // centrado
+  }
+  const dots = (await live.p.locator(".lp-hero__dots").boundingBox())!;
+  expect(dots.y).toBeGreaterThan(heroBox.y + heroBox.height * 0.6); // abajo
   await live.close();
 
   // foto de un evento: también se reemplaza en su editor
-  const { data: ev } = await db.from("events").select("id, slug").eq("slug", "fusion-de-fin-de-ano").single();
-  await page.goto(`/admin/eventos/${ev!.id}`);
+  const { data: ev } = await db.from("events").select("id, code, slug").eq("slug", "fusion-de-fin-de-ano").single();
+  await page.goto(`/admin/eventos/${ev!.code}`);
   await page.getByLabel(/Reemplazar por otra imagen|Subir imagen/).setInputFiles({ name: "evento.png", mimeType: "image/png", buffer: gradientPng(1100, 700) });
-  await page.getByLabel("Descripción de la imagen").fill("E2E foto del evento");
   await page.getByRole("button", { name: /Reemplazar imagen|Agregar imagen/ }).click();
   await expect(page.locator('.alert[role="status"]')).toContainText(/Imagen (reemplazada|agregada)/);
   const C = (await db.from("events").select("cover_path").eq("id", ev!.id).single()).data!.cover_path!;
@@ -258,12 +292,14 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   await page.reload();
   await page.waitForLoadState("networkidle"); // hidratado: si no, el archivo elegido se pierde
   await page.getByLabel("Reemplazar por otra imagen").setInputFiles({ name: "evento2.png", mimeType: "image/png", buffer: gradientPng(1150, 700) });
-  await page.getByLabel("Descripción de la imagen").fill("E2E foto del evento dos");
   await page.getByRole("button", { name: "Reemplazar imagen" }).click();
   await expect(page.locator('.alert[role="status"]')).toContainText("Imagen reemplazada");
   expect((await db.from("events").select("cover_path").eq("id", ev!.id).single()).data!.cover_path).not.toBe(C);
   await expect.poll(async () => (await page.request.get(urlOf(C))).status()).toBeGreaterThanOrEqual(400);
   expect((await slidePaths())[0]).toBe(B);
   expect((await page.request.get(urlOf(B))).status()).toBe(200);
-  expect(await library()).toHaveLength(2); // la de la portada y la actual del evento: nunca más de una por lugar
+  // nunca más de una por lugar: la de la portada (descripción «E2E …») y, del evento, solo la actual (su descripción es el título)
+  expect(await library()).toHaveLength(1);
+  const cover = (await db.from("events").select("cover_path").eq("id", ev!.id).single()).data!.cover_path!;
+  expect(((await db.from("site_media").select("path").in("path", [C, cover])).data ?? []).map((r) => r.path)).toEqual([cover]);
 });

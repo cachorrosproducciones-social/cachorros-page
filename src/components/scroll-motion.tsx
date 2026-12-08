@@ -9,7 +9,7 @@ import { createElement, useRef, type ComponentProps, type CSSProperties, type Re
  * Un gesto por tipo de elemento, nunca el mismo fundido en todo:
  *   Words    → los titulares entran palabra por palabra, cada una sube desde detrás de su línea.
  *   Sr       → «rise» sube y aparece · «zoom» la foto se acerca · «stamp» el sello de fecha cae girando.
- *   Stagger  → un grupo (talones de la entrada, fechas, preguntas, mosaico) entra en cadena; los hijos usan <Sr inherit>.
+ *   Stagger  → un grupo (talones de la entrada, fechas, preguntas, galería) entra en cadena; los hijos usan <Sr inherit>.
  *   Parallax → el elemento se desplaza más lento o más rápido que el scroll (números calados, foto del cierre).
  *   ScrollX  → la cinta del conteo se corre de costado mientras se baja.
  * Solo transform y opacity (lo barato de componer). Con «reducir movimiento» Motion anula las transformaciones

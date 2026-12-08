@@ -55,12 +55,18 @@ test.describe("Pedidos: una sola pantalla con dos secciones", () => {
     await expect(page).toHaveURL(new RegExp(`q=${tag}`)); // la búsqueda se conserva al cambiar de sección
     await expect(rowsOf(page)).toHaveCount(1);
     await expect(page.getByRole("button", { name: new RegExp(o1.code) })).toBeVisible();
-    // el detalle de un confirmado es de consulta: movimiento, quién compró y comprobante
-    const detail = page.getByRole("region", { name: `Detalle del pedido ${o1.code}` });
+    // el detalle de un confirmado se abre en una ventana y es de consulta: movimiento, quién compró y comprobante
+    await page.getByRole("button", { name: new RegExp(o1.code) }).click();
+    const dialog = page.getByRole("dialog", { name: `Pedido #${o1.code}` });
+    await expect(dialog).toBeVisible();
+    const detail = dialog.getByRole("region", { name: `Detalle del pedido ${o1.code}` });
     await expect(detail).toContainText(`Ana ${tag} Pedidos`);
     await expect(detail).toContainText(ana.email);
     await expect(detail.getByText("Movimiento acreditado")).toBeVisible();
-    await expect(detail.getByRole("button", { name: /Confirmar|Rechazar|Observar/ })).toHaveCount(0);
+    await expect(detail.getByText("Hora declarada")).toHaveCount(0); // la hora que declara el cliente ya no se muestra
+    await expect(dialog.getByRole("button", { name: /Confirmar|Rechazar|Observar/ })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
   });
 
   test("buscar por nombre, correo, N.º de pedido, operación, importe y evento", async ({ page }) => {
@@ -107,6 +113,7 @@ test.describe("Pedidos: una sola pantalla con dos secciones", () => {
     await expect(page.getByRole("button", { name: new RegExp(o3.code) })).toBeVisible();
     // evento
     await page.getByLabel("Estado").selectOption("");
+    await expect(page.getByLabel("Evento").locator(`option[value="${T.eventId}"]`)).toHaveText(/ \d{2}-\d{2}-\d{4}$/); // nombre + fecha
     await page.getByLabel("Evento").selectOption(T.eventId);
     await expect(page).toHaveURL(new RegExp(`evento=${T.eventId}`));
     await expect(rowsOf(page)).toHaveCount(2);
@@ -117,8 +124,32 @@ test.describe("Pedidos: una sola pantalla con dos secciones", () => {
     await expect(rowsOf(page)).toHaveCount(0);
     await go(page, `?${mine}&evento=${T.eventId}`);
     // fechas: «Hoy» los incluye, «desde mañana» no
-    await page.getByRole("link", { name: "Hoy" }).click();
-    await expect(page.getByRole("link", { name: "Hoy" })).toHaveAttribute("aria-current", "true");
+    await openFilters();
+    await page.getByRole("radio", { name: "Hoy" }).click();
+    await expect(page).toHaveURL(/rango=hoy/);
+    await expect(page.getByRole("radio", { name: "Hoy" })).toHaveAttribute("aria-checked", "true");
+    await expect(rowsOf(page)).toHaveCount(2);
+    // el período es UNA opción a la vez: pasar a «Este mes» y volver a «Hoy» deja marcada solo la elegida (antes, el día 7,
+    // «Últimos 7 días» y «Este mes» quedaban marcados juntos y «Hoy» no cambiaba nada)
+    await page.getByRole("radio", { name: "Este mes" }).click();
+    await expect(page).toHaveURL(/rango=mes/);
+    await page.getByRole("radio", { name: "Hoy" }).click();
+    await expect(page).toHaveURL(/rango=hoy/);
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Quitar el filtro Hoy" })).toBeVisible();
+    // fechas propias: no filtran mientras se escriben; se aplican con «Aplicar fechas» y validan el orden
+    await page.getByRole("radio", { name: "Elegir fechas" }).click();
+    await page.getByLabel("Desde").fill("2030-01-02");
+    await page.getByLabel("Hasta").fill("2030-01-01");
+    await expect(page).toHaveURL(/rango=hoy/); // todavía no se aplicó nada
+    await page.getByRole("button", { name: "Aplicar fechas" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "posterior" })).toBeVisible();
+    await page.getByLabel("Hasta").fill("2030-01-03");
+    await page.getByRole("button", { name: "Aplicar fechas" }).click();
+    await expect(page).toHaveURL(/desde=2030-01-02&hasta=2030-01-03/);
+    await expect(rowsOf(page)).toHaveCount(0);
+    await page.getByRole("link", { name: /Quitar el filtro Del 02\/01\/2030 al 03\/01\/2030/ }).click();
+    await expect(page).not.toHaveURL(/desde=/);
     await expect(rowsOf(page)).toHaveCount(2);
     const tomorrow = new Date(Date.now() + 36e5 * 30).toISOString().slice(0, 10);
     await go(page, `?${mine}&desde=${tomorrow}`);
@@ -162,16 +193,32 @@ test.describe("Pedidos: una sola pantalla con dos secciones", () => {
   test("conciliar desde la misma pantalla: el pedido pasa de Pendientes a Confirmados", async ({ page }) => {
     await loginStaffUI(page, pay);
     await go(page, `?q=${OP}`);
-    await page.getByRole("button", { name: new RegExp(o2.code) }).click();
-    const form = page.getByRole("form", { name: `Decisión sobre el pedido ${o2.code}` });
+    const opener = page.getByRole("button", { name: new RegExp(o2.code) });
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name: `Pedido #${o2.code}` });
+    const form = dialog.getByRole("form", { name: `Decisión sobre el pedido ${o2.code}` });
     await expect(form).toContainText(OP);
-    await form.getByLabel("ID del movimiento").fill(`MOV-E2E-${tag}`);
-    await form.getByLabel("Fecha asentada por la cuenta (hora de Córdoba)").fill("2026-11-25T10:30");
-    await form.getByRole("button", { name: "Confirmar" }).click();
-    await expect(page.getByText(`Pedido #${o2.code} confirmado.`)).toBeVisible({ timeout: 15000 });
+    // Esc cierra sin guardar y el foco vuelve a la fila que la abrió
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await opener.click();
+    // la decisión es directa: sin «cotejo con la cuenta» (movimiento, monto, fecha) ni justificación
+    for (const gone of ["ID del movimiento", "Monto asentado (ARS)", /Fecha asentada/, /Justificación/]) await expect(form.getByLabel(gone)).toHaveCount(0);
+    await expect(form.getByText("Cotejo con la cuenta")).toHaveCount(0);
+    await expect(form.getByText("se emiten las entradas")).toBeVisible(); // explica qué hace la opción elegida
+    await form.getByRole("radio", { name: "Rechazar" }).check();
+    await expect(form.getByText("se cierra sin entradas")).toBeVisible();
+    await form.getByRole("radio", { name: "Confirmar" }).check();
+    await dialog.getByRole("button", { name: "Confirmar pedido" }).click();
+    // el resultado se anuncia afuera de la ventana, que se cierra al guardar
+    await expect(page.getByRole("status").getByText(`Pedido #${o2.code} confirmado.`)).toBeVisible({ timeout: 15000 });
+    await expect(dialog).toHaveCount(0);
     await go(page, `?q=${OP}&seccion=confirmados`);
     await expect(page.getByRole("button", { name: new RegExp(o2.code) })).toBeVisible();
-    await expect(page.getByRole("region", { name: `Detalle del pedido ${o2.code}` })).toContainText(`MOV-E2E-${tag}`);
+    await page.getByRole("button", { name: new RegExp(o2.code) }).click();
+    await expect(page.getByRole("dialog").getByRole("region", { name: `Detalle del pedido ${o2.code}` })).toContainText("Confirmado");
+    await page.keyboard.press("Escape");
     await go(page, `?q=${OP}`);
     await expect(rowsOf(page)).toHaveCount(0);
   });
@@ -179,9 +226,10 @@ test.describe("Pedidos: una sola pantalla con dos secciones", () => {
   test("un pedido esperando pago se ve, pero no se decide (no hay comprobante)", async ({ page }) => {
     await loginStaffUI(page, pay);
     await go(page, `?q=${o3.code}`);
-    const detail = page.getByRole("region", { name: `Detalle del pedido ${o3.code}` });
-    await expect(detail).toContainText("Esperando que la persona suba el comprobante");
-    await expect(detail.getByRole("button", { name: /Confirmar|Rechazar|Observar/ })).toHaveCount(0);
+    await page.getByRole("button", { name: new RegExp(o3.code) }).click();
+    const dialog = page.getByRole("dialog", { name: `Pedido #${o3.code}` });
+    await expect(dialog).toContainText("Esperando que la persona suba el comprobante");
+    await expect(dialog.getByRole("button", { name: /Confirmar|Rechazar|Observar/ })).toHaveCount(0);
   });
 
   test("el alcance se respeta: pagos asignado a otro evento no ve estos pedidos; un comprador no entra", async ({ page, browser }) => {

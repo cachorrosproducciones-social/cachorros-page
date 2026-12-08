@@ -4,7 +4,7 @@ import { expectHealthyPage, loginUI, loginStaffUI } from "./helpers";
 
 const PUBLIC = ["/", "/eventos", "/eventos/noche-de-salsa-y-bachata", "/eventos/bachata-sensual", "/eventos/fusion-de-fin-de-ano", "/galeria", "/registro", "/ingresar", "/recuperar", "/privacidad", "/condiciones"];
 const BUYER = ["/cuenta", "/cuenta/entradas", "/cuenta/pedidos/{code}", "/cuenta/nueva-clave", "/comprar/noche-de-salsa-y-bachata"];
-const STAFF = ["/admin", "/admin/eventos", "/admin/eventos/nuevo", "/admin/eventos/{evento}", "/admin/correos", "/admin/resumen", "/admin/entradas", "/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/puerta/noche-de-salsa-y-bachata"];
+const STAFF = ["/admin", "/admin/eventos", "/admin/eventos/nuevo", "/admin/eventos/{evento}", "/admin/puerta", "/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/puerta/noche-de-salsa-y-bachata"];
 
 test.describe("rutas públicas", () => {
   for (const route of PUBLIC) {
@@ -33,7 +33,7 @@ test.describe("rutas de personal (administración)", () => {
   let eventId: string;
   test.beforeAll(async () => {
     admin = await createUser({ role: "admin" });
-    eventId = (await adminClient().from("events").select("id").eq("slug", "noche-de-salsa-y-bachata").single()).data!.id;
+    eventId = (await adminClient().from("events").select("code").eq("slug", "noche-de-salsa-y-bachata").single()).data!.code;
   });
   test.afterAll(async () => { await deleteUser(admin.id); });
 

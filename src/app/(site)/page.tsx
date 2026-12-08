@@ -2,12 +2,13 @@ import { About, Faq, FeaturedEvent, FinalCta, HomeHero, HowItWorks, MoreDates, M
 import { Marquee } from "@/components/marquee";
 import { MotionScope } from "@/components/motion-provider";
 import { listGallery, listUpcoming, pickNextOnSale } from "@/lib/catalog";
+import { coversAsGallery, listGalleryItems } from "@/lib/gallery";
 import { getHeroSlides, getSiteSettings } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic"; // lee el catálogo en cada pedido; la caché por revalidación se evalúa en F06
 
 export default async function HomePage() {
-  const [upcoming, gallery, settings, slides] = await Promise.all([listUpcoming(), listGallery(), getSiteSettings(), getHeroSlides()]);
+  const [upcoming, gallery, settings, slides, pieces] = await Promise.all([listUpcoming(), listGallery(), getSiteSettings(), getHeroSlides(), listGalleryItems()]);
   const next = pickNextOnSale(upcoming);
   const more = upcoming.filter((e) => e.slug !== next?.slug);
   // Un solo ámbito de Motion para toda la portada: carga solo las funciones de animación DOM y respeta «reducir movimiento».
@@ -19,7 +20,7 @@ export default async function HomePage() {
       <MoreDates events={more} />
       <HowItWorks event={next} />
       <About />
-      <Mosaic gallery={gallery} />
+      <Mosaic items={pieces.length ? pieces : coversAsGallery(gallery)} />
       <Faq />
       <FinalCta event={next} settings={settings} image={slides[0]!} />
     </MotionScope>

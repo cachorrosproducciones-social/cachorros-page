@@ -7,13 +7,13 @@ const BEATS: { w: string; count?: boolean }[] = [
   { w: "Dance Social Friendly" }, { w: "Córdoba" },
 ];
 
-/** Cinta decorativa (aria-hidden), inclinada como una banda cruzando la pista: marcha sola y además se corre de costado con el scroll.
+/** Cinta decorativa (aria-hidden), derecha como el filete impreso de una funda: marcha sola y además se corre de costado con el scroll.
  * La marcha se detiene con prefers-reduced-motion (ver globals.css). */
 export function Marquee() {
   const row = [...BEATS, ...BEATS, ...BEATS];
   return (
     <div className="lp-band" aria-hidden="true">
-      <ScrollX rotate={-2} className="marquee lp-marquee">
+      <ScrollX rotate={0} className="marquee lp-marquee">
         <div className="marquee__track">
           {[...row, ...row].map((b, i) => <span key={i} className={b.count ? "lp-marquee__count" : undefined}>{b.w}</span>)}
         </div>

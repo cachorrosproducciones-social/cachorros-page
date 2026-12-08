@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "capacity": number | null,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"id": string,"sales_paused": boolean,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"summary": string,"title": string,"updated_at": string,"venue_id": string
+                    "capacity": number | null,"code": string,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"id": string,"sales_paused": boolean,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"summary": string,"title": string,"updated_at": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "capacity"?: number | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"sales_paused"?: boolean,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"summary"?: string,"title": string,"updated_at"?: string,"venue_id": string
+                    "capacity"?: number | null,"code"?: string,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"sales_paused"?: boolean,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"summary"?: string,"title": string,"updated_at"?: string,"venue_id": string
                   }
                   Update: {
-                    "capacity"?: number | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"sales_paused"?: boolean,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"summary"?: string,"title"?: string,"updated_at"?: string,"venue_id"?: string
+                    "capacity"?: number | null,"code"?: string,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"sales_paused"?: boolean,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"summary"?: string,"title"?: string,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -102,6 +102,32 @@ isOneToOne: false
       columns: ["venue_id"]
 isOneToOne: false
       referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gallery_items": {
+                  Row: {
+                    "alt": string | null,"created_at": string,"event_id": string | null,"height": number,"id": string,"kind": string,"path": string,"position": number,"poster_path": string | null,"uploaded_by": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt"?: string | null,"created_at"?: string,"event_id"?: string | null,"height": number,"id"?: string,"kind": string,"path": string,"position": number,"poster_path"?: string | null,"uploaded_by"?: string | null,"width": number
+                  }
+                  Update: {
+                    "alt"?: string | null,"created_at"?: string,"event_id"?: string | null,"height"?: number,"id"?: string,"kind"?: string,"path"?: string,"position"?: number,"poster_path"?: string | null,"uploaded_by"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gallery_items_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "agenda"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gallery_items_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
       referencedColumns: ["id"]
     }
                   ]
@@ -494,11 +520,14 @@ isOneToOne: false
             "accept_current_legal":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"admin_add_gallery_item":
+{ Args: { "p_alt": string,"p_event": string,"p_height": number,"p_kind": string,"p_path": string,"p_poster": string,"p_width": number }; Returns: string
+                           },
 "admin_delete_media":
 { Args: { "p_id": string }; Returns: string
                            },
 "admin_event_capacity":
-{ Args: Record<PropertyKey, never>; Returns: {
+{ Args: { "p_events"?: (string)[] }; Returns: {
               "event_id": string,"held": number,"quota": number
             }[]
                            },
@@ -506,6 +535,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: {
               "created_at": string,"email": string,"email_confirmed": boolean,"full_name": string,"last_sign_in_at": string,"orders_count": number,"roles": Json,"spent_cents": number,"tickets_count": number,"total_count": number,"user_id": string
             }[]
+                           },
+"admin_move_gallery_item":
+{ Args: { "p_delta": number,"p_id": string }; Returns: undefined
                            },
 "admin_move_hero_slide":
 { Args: { "p_delta": number,"p_position": number }; Returns: undefined
@@ -517,6 +549,9 @@ isOneToOne: false
                            },
 "admin_register_media":
 { Args: { "p_alt": string,"p_mime_type": string,"p_path": string,"p_size_bytes": number }; Returns: string
+                           },
+"admin_remove_gallery_item":
+{ Args: { "p_id": string }; Returns: (string)[]
                            },
 "admin_remove_hero_slide":
 { Args: { "p_position": number }; Returns: string
@@ -534,6 +569,9 @@ isOneToOne: false
 { Args: { "p_event"?: string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
               "batch_name": string,"code_tail": string,"entered_at": string,"event_id": string,"event_title": string,"holder_email": string,"holder_id": string,"holder_name": string,"issued_at": string,"order_code": string,"order_id": string,"price_cents": number,"seq": number,"status": string,"ticket_id": string,"total_count": number,"type_name": string,"voided_at": string
             }[]
+                           },
+"admin_update_gallery_item":
+{ Args: { "p_alt": string,"p_event": string,"p_id": string }; Returns: undefined
                            },
 "attach_payment_proof":
 { Args: { "p_declared_at"?: string,"p_mime_type": string,"p_operation_id"?: string,"p_order_id": string,"p_size_bytes": number,"p_storage_path": string }; Returns: Database["public"]['Enums']["order_status"]

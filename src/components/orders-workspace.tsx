@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { reconcileAction } from "@/app/(staff)/admin/actions";
 import { formatArs } from "@/lib/format";
-import { Field } from "./field";
 import { Icon } from "./icons";
+import { Modal } from "./modal";
 import { Button, Status } from "./ui";
 
 export interface OrderRow {
@@ -28,60 +28,75 @@ function StateBadge({ row }: { row: OrderRow }) {
 }
 const needsDecision = (r: OrderRow) => r.has_proof && (r.status === "en_revision" || r.status === "observado" || r.status === "vencido");
 
+const DECISIONS: { value: Decision; label: string; help: string }[] = [
+  { value: "confirmar", label: "Confirmar", help: "El pago está bien: se emiten las entradas y se le avisa al comprador." },
+  { value: "observar", label: "Observar · pedir corrección", help: "El comprador vuelve a subir el comprobante. Su cupo sigue reservado." },
+  { value: "rechazar", label: "Rechazar", help: "El pedido se cierra sin entradas y se le avisa al comprador." },
+];
+const SUBMIT_LABEL: Record<Decision, string> = { confirmar: "Confirmar pedido", observar: "Observar pedido", rechazar: "Rechazar pedido" };
+
 /**
- * Pedidos: lista a la izquierda y detalle a la derecha. En «Pendientes», los pedidos con comprobante se conciliación acá mismo
- * (confirmar, observar o rechazar); en «Confirmados», el detalle es de consulta. Los datos y la decisión viven en Postgres;
- * esta pantalla solo los presenta y los envía.
+ * Pedidos: la lista ocupa todo el ancho y cada fila abre el pedido en una ventana emergente. En «Pendientes», los pedidos con
+ * comprobante se concilian ahí mismo (confirmar, observar o rechazar); en «Confirmados» y en los que esperan pago, la ventana es de
+ * consulta. Los datos y la decisión viven en Postgres; esta pantalla solo los presenta y los envía.
+ * El resultado de una decisión se anuncia fuera de la ventana (que se cierra al guardar), para que no desaparezca con ella.
  */
-export function OrdersWorkspace({ rows, section, firstSelected, filtered = false }: { rows: OrderRow[]; section: Section; firstSelected?: string; filtered?: boolean }) {
+export function OrdersWorkspace({ rows, section, filtered = false }: { rows: OrderRow[]; section: Section; filtered?: boolean }) {
   const router = useRouter();
-  const [selectedId, setSelectedId] = useState<string | null>(firstSelected ?? rows[0]?.order_id ?? null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [result, setResult] = useState<Decision>("confirmar");
-  const [errors, setErrors] = useState<{ movement?: string; reason?: string; form?: string }>({});
+  const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
-  const selected = rows.find((r) => r.order_id === selectedId) ?? rows[0] ?? null;
+  const selected = rows.find((r) => r.order_id === openId) ?? null;
+
+  function open(id: string) { setOpenId(id); setError(null); setMessage(""); setResult("confirmar"); }
+  function close() { if (!pending) setOpenId(null); }
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selected || pending) return;
-    const f = new FormData(e.currentTarget);
-    const movement = String(f.get("movement") ?? "").trim();
-    const amount = String(f.get("amount") ?? "");
-    const settledAt = String(f.get("settledAt") ?? "");
-    const reason = String(f.get("reason") ?? "").trim();
-    const next: typeof errors = {};
-    if (result === "confirmar" && movement.length < 4) next.movement = "Cargá el ID del movimiento de la cuenta para confirmar.";
-    if (result !== "confirmar" && reason.length < 5) next.reason = "Escribí el motivo: queda en la auditoría y lo ve el comprador.";
-    setErrors(next);
-    if (Object.keys(next).length) return;
-
+    setError(null);
     start(async () => {
-      const res = await reconcileAction({ orderId: selected.order_id, decision: result, externalId: movement, amount, settledAt, reason });
-      if (!res.ok) { setErrors({ form: res.error }); return; }
+      const res = await reconcileAction({ orderId: selected.order_id, decision: result });
+      if (!res.ok) { setError(res.error); return; }
       setMessage(
         res.status === "confirmado" ? `Pedido #${selected.code} confirmado.`
-        : res.status === "observado" ? `Pedido #${selected.code} observado: el comprador ve tu motivo y puede corregir.`
-        : `Pedido #${selected.code} rechazado. Queda registrado con tu justificación.`,
+        : res.status === "observado" ? `Pedido #${selected.code} observado: el comprador puede volver a subir el comprobante.`
+        : `Pedido #${selected.code} rechazado.`,
       );
-      setErrors({});
-      setSelectedId(null);
+      setError(null);
+      setOpenId(null);
       router.refresh();
     });
   }
 
+  const decide = selected ? needsDecision(selected) : false;
+
   return (
     <div className="work">
+      {/* El resultado de la última decisión vive afuera de la ventana: la ventana se cierra al guardar. */}
+      <div role="status" className="ord__msg">{message ? <><Icon name="ok" width={22} height={22} /><b>{message}</b></> : null}</div>
+
       <div className="list">
         {rows.length === 0 ? (
           <p className="mute" style={{ padding: "1.5rem" }}>{section === "pendientes" ? (filtered ? "No hay pedidos pendientes con estos filtros." : "No hay pedidos pendientes. Cuando alguien reserve o suba un comprobante, aparece acá.") : (filtered ? "No hay pedidos confirmados con estos filtros." : "Todavía no hay pedidos confirmados.")}</p>
         ) : (
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          <ul className="orows">
             {rows.map((r) => (
               <li key={r.order_id}>
-                <button type="button" className="row" aria-current={r.order_id === selected?.order_id ? "true" : undefined} onClick={() => { setSelectedId(r.order_id); setErrors({}); setMessage(""); setResult("confirmar"); }}>
-                  <span style={{ minWidth: 0 }}><b style={{ overflowWrap: "anywhere" }}>#{r.code} · {r.buyer_name ?? "Sin nombre"}</b><br /><small>{r.quantity} × {r.event_title} · {hora(r.confirmed_at ?? r.created_at)} h</small></span>
-                  <span style={{ textAlign: "right" }}><b className="num">{formatArs(r.total_cents)}</b><br /><StateBadge row={r} /></span>
+                <button type="button" className="row" aria-haspopup="dialog" onClick={() => open(r.order_id)}>
+                  <span className="row__who">
+                    <b>#{r.code} · {r.buyer_name ?? "Sin nombre"}</b>
+                    <small>{r.buyer_email ?? "Sin correo"}</small>
+                  </span>
+                  <span className="row__what">
+                    <span>{r.quantity} × {r.event_title}</span>
+                    <small>{hora(r.confirmed_at ?? r.created_at)} h</small>
+                  </span>
+                  <b className="num row__amt">{formatArs(r.total_cents)}</b>
+                  <span className="row__state"><StateBadge row={r} /></span>
+                  <Icon name="arrow" width={18} height={18} className="row__chev" />
                 </button>
               </li>
             ))}
@@ -89,48 +104,44 @@ export function OrdersWorkspace({ rows, section, firstSelected, filtered = false
         )}
       </div>
 
-      {selected && needsDecision(selected) ? (
-        <form className="pane" onSubmit={onSubmit} noValidate aria-label={`Decisión sobre el pedido ${selected.code}`} key={selected.order_id}>
-          <header><h2 className="h-ui">Pedido #{selected.code}</h2><StateBadge row={selected} /></header>
-          <div className="body">
-            <Facts row={selected} />
-            {selected.last_reason ? <p className="small mute">Última observación: {selected.last_reason}</p> : null}
-            <div className="stack">
-              <b>Cotejo con la cuenta</b>
-              <Field label="ID del movimiento" name="movement" error={errors.movement} hint="Copialo del movimiento real en Mercado Pago. Un movimiento acredita un solo pedido." />
-              <Field label="Monto asentado (ARS)" name="amount" inputMode="decimal" defaultValue={String(selected.total_cents / 100)} />
-              <Field label="Fecha asentada por la cuenta (hora de Córdoba)" name="settledAt" type="datetime-local" />
-            </div>
-            <fieldset className="radio" style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="label" style={{ padding: "0 0 .5rem" }}>Resultado</legend>
-              <label><input type="radio" name="res" checked={result === "confirmar"} onChange={() => setResult("confirmar")} />Confirmar</label>
-              <label><input type="radio" name="res" checked={result === "observar"} onChange={() => setResult("observar")} />Observar · pedir corrección</label>
-              <label><input type="radio" name="res" checked={result === "rechazar"} onChange={() => setResult("rechazar")} />Rechazar</label>
-            </fieldset>
-            <Field label={<>Justificación <span className="mute">(obligatoria si observás o rechazás)</span></>} name="reason" multiline error={errors.reason} />
-            <div className="alert alert--soft"><Icon name="warn" width={26} height={26} /><div className="small">Una coincidencia solo por monto, fecha, imagen o nombre queda en revisión. El importe debe coincidir exacto y el movimiento acredita un solo pedido.</div></div>
-            {errors.form ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{errors.form}</div></div> : null}
-            <div className="tools">
-              <Button type="submit" disabled={pending}>{pending ? "Guardando…" : result === "confirmar" ? "Confirmar" : result === "observar" ? "Observar" : "Rechazar"}</Button>
-            </div>
-          </div>
-        </form>
-      ) : selected ? (
-        <section className="pane" aria-label={`Detalle del pedido ${selected.code}`} key={selected.order_id}>
-          <header><h2 className="h-ui">Pedido #{selected.code}</h2><StateBadge row={selected} /></header>
-          <div className="body">
-            <Facts row={selected} />
-            {selected.status === "reservado" ? <p className="mute">Esperando que la persona suba el comprobante. Si no lo hace antes de {hora(selected.expires_at)} h, la reserva vence y se libera el cupo.</p> : null}
-            {selected.has_proof ? (
-              <p><a className="btn btn--ghost btn--sm" href={`/api/admin/comprobante/${selected.code}`} target="_blank" rel="noopener noreferrer">Ver comprobante (enlace de 60 s)<span className="sr-only"> (se abre en una pestaña nueva)</span></a></p>
-            ) : null}
-            {message ? <div role="status" className="small"><b>{message}</b></div> : null}
-          </div>
-        </section>
-      ) : (
-        <div className="pane"><div className="body"><div role="status" className="small" style={{ minHeight: "1.4em" }}>{message ? <b>{message}</b> : "Elegí un pedido de la lista."}</div></div></div>
-      )}
-      {selected && message && needsDecision(selected) ? <div role="status" className="small" style={{ padding: "0 1.5rem 1rem" }}><b>{message}</b></div> : null}
+      {selected ? (
+        <Modal
+          size="md"
+          dismissOnBackdrop={!decide}
+          title={`Pedido #${selected.code}`}
+          lead={<StateBadge row={selected} />}
+          onClose={close}
+          busy={pending}
+          footer={decide ? (
+            <>
+              <Button type="submit" form="decision-form" disabled={pending}>{pending ? "Guardando…" : SUBMIT_LABEL[result]}</Button>
+              <Button variant="ghost" onClick={close} disabled={pending}>Cancelar</Button>
+            </>
+          ) : (
+            <Button variant="ghost" onClick={close}>Cerrar</Button>
+          )}
+        >
+          {decide ? (
+            <form id="decision-form" className="stack-lg" onSubmit={onSubmit} noValidate aria-label={`Decisión sobre el pedido ${selected.code}`}>
+              <Facts row={selected} />
+              {selected.last_reason ? <p className="small mute">Última observación: {selected.last_reason}</p> : null}
+              <fieldset className="radio" style={{ border: 0, padding: 0, margin: 0 }}>
+                <legend className="label" style={{ padding: "0 0 .5rem" }}>Resultado</legend>
+                {DECISIONS.map((d) => (
+                  <label key={d.value}><input type="radio" name="res" checked={result === d.value} onChange={() => setResult(d.value)} />{d.label}</label>
+                ))}
+              </fieldset>
+              <p className="small mute" aria-live="polite">{DECISIONS.find((d) => d.value === result)!.help}</p>
+              {error ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{error}</div></div> : null}
+            </form>
+          ) : (
+            <section className="stack-lg" aria-label={`Detalle del pedido ${selected.code}`}>
+              <Facts row={selected} />
+              {selected.status === "reservado" ? <p className="mute">Esperando que la persona suba el comprobante. Si no lo hace antes de {hora(selected.expires_at)} h, la reserva vence y se libera el cupo.</p> : null}
+            </section>
+          )}
+        </Modal>
+      ) : null}
     </div>
   );
 }
@@ -147,10 +158,9 @@ function Facts({ row }: { row: OrderRow }) {
         {row.confirmed_at ? <div><dt>Confirmado</dt><dd>{hora(row.confirmed_at)} h</dd></div> : null}
         {row.movement_id ? <div><dt>Movimiento acreditado</dt><dd className="num">{row.movement_id}</dd></div> : null}
         {row.operation_id ? <div><dt>N.º de operación declarado</dt><dd className="num">{row.operation_id}</dd></div> : null}
-        {row.declared_at ? <div><dt>Hora declarada</dt><dd>{hora(row.declared_at)} h (la declara el cliente)</dd></div> : null}
         {row.tickets ? <div><dt>Ingresaron</dt><dd>{row.entered} de {row.tickets}</dd></div> : null}
       </dl>
-      {row.has_proof && needsDecision(row) ? (
+      {row.has_proof ? (
         <p><a className="btn btn--ghost btn--sm" href={`/api/admin/comprobante/${row.code}`} target="_blank" rel="noopener noreferrer">Ver comprobante (enlace de 60 s)<span className="sr-only"> (se abre en una pestaña nueva)</span></a></p>
       ) : null}
     </>

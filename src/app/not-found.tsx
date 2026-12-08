@@ -1,9 +1,11 @@
 import { Brand } from "@/components/brand";
 import { LinkButton } from "@/components/ui";
+import { archivo } from "./fonts";
+import "./(site)/disco.css";
 
 export default function NotFound() {
   return (
-    <div className="shell">
+    <div className={`shell ${archivo.variable}`}>
       <header className="appbar"><Brand /></header>
       <main id="contenido" className="page" style={{ maxWidth: 560 }}>
         <h1 className="display d-l">No encontramos esa página</h1>

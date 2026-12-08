@@ -12,5 +12,7 @@ export async function POST(request: NextRequest) {
   await supabase.auth.signOut({ scope: "local" });
   // Se vuelve por la MISMA dirección con la que se entró (la cookie es por host: 127.0.0.1 y localhost no la comparten).
   const back = requestOrigin(request.headers, request.nextUrl.protocol) ?? process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
-  return NextResponse.redirect(new URL("/admin/ingresar", back), 303);
+  // Solo dos destinos posibles (nada que venga del formulario se usa como dirección): la puerta vuelve a su propio ingreso.
+  const to = (await request.formData().catch(() => null))?.get("next") === "/puerta" ? "/puerta" : "/admin/ingresar";
+  return NextResponse.redirect(new URL(to, back), 303);
 }

@@ -53,7 +53,7 @@ export function render(template: string, to: string, p: Payload): Mail | null {
     comprobante_recibido: { subject: `Recibimos tu comprobante · #${p.code}`, lines: [`Comprobante recibido. Estamos verificando tu transferencia.${total}`, "Te avisamos cuando esté listo. Mientras tanto podés ver el estado de tu pedido."], cta: ["Ver mi pedido", link] },
     pago_confirmado: { subject: `Pago confirmado · #${p.code}`, lines: [`Confirmamos tu pago. Tus ${p.quantity ?? ""} entradas ya están en tu cuenta.`, "Entrá con tu sesión y abrí el QR de cada entrada antes de llegar al salón."], cta: ["Ver mis entradas", tickets] },
     pedido_observado: { subject: `Necesitamos una corrección · #${p.code}`, lines: ["No pudimos confirmar tu pago todavía.", `Motivo: ${p.reason ?? "revisá tu comprobante"}.`, "Subí el comprobante de nuevo desde tu pedido. Tu cupo sigue reservado mientras lo resolvemos."], cta: ["Corregir mi comprobante", link] },
-    pedido_rechazado: { subject: `No pudimos confirmar tu pago · #${p.code}`, lines: ["No pudimos confirmar tu pago y el pedido quedó rechazado.", `Motivo: ${p.reason ?? ""}.`, "Si creés que es un error, respondé desde el botón de arrepentimiento o contactanos por Instagram."], cta: ["Ver mi pedido", link] },
+    pedido_rechazado: { subject: `No pudimos confirmar tu pago · #${p.code}`, lines: ["No pudimos confirmar tu pago y el pedido quedó rechazado.", ...(p.reason ? [`Motivo: ${p.reason}.`] : []), "Si creés que es un error, respondé desde el botón de arrepentimiento o contactanos por Instagram."], cta: ["Ver mi pedido", link] },
   };
   const t = T[template];
   if (!t) return null;

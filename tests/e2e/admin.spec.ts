@@ -9,54 +9,66 @@ test.describe("gestión de eventos (administración)", () => {
   let admin: TestUser;
   let pay: TestUser;
   const created: string[] = [];
+  /** La dirección del editor lleva el código corto (cs0001…); las consultas usan el id interno. */
+  const idFromUrl = async (page: import("@playwright/test").Page) => (await adminClient().from("events").select("id").eq("code", page.url().split("/").pop()!).single()).data!.id;
   test.beforeAll(async () => { [admin, pay] = await Promise.all([createUser({ role: "admin" }), createUser({ role: "payments" })]); });
   test.afterAll(async () => {
     for (const id of created) await dropTestEvent(id);
+    await adminClient().from("venues").delete().or("name.eq.Salón de prueba,name.eq.Club Nuevo,name.eq.Salón Los Aromos"); // salones que crearon las pruebas
     await Promise.all([deleteUser(admin.id), deleteUser(pay.id)]);
   });
 
-  test("crear borrador → invisible → agregar tanda → publicar → visible → pausar venta → cupo protegido", async ({ page, browser }) => {
-    test.setTimeout(120_000); // recorrido largo: alta, tanda, publicación, pausa y cupo
+  test("crear evento en una ventana → visible al instante → agregar tanda → pausar venta → cupo protegido → borrar con confirmación", async ({ page, browser }) => {
+    test.setTimeout(120_000); // recorrido largo: alta, tanda, pausa, cupo y borrado
     const title = `Noche de prueba ${randomUUID().slice(0, 6)}`;
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     await loginStaffUI(page, admin, "/admin/eventos");
     await expect(page.getByRole("heading", { name: "Eventos", level: 1 })).toBeVisible();
-    await page.getByRole("link", { name: "Nuevo evento" }).click();
+    await page.getByRole("button", { name: "Nuevo evento" }).click();
 
-    await page.getByLabel("Título").fill(title);
-    await expect(page.getByLabel("Enlace (slug)")).toHaveValue(slug); // se propone solo
-    await page.getByLabel("Fecha y hora (Córdoba)").fill("2027-03-06T22:00");
-    await page.getByRole("button", { name: "Crear borrador" }).click();
-    await page.waitForURL(/\/admin\/eventos\/[0-9a-f-]{36}$/, { timeout: 15000 });
-    const id = page.url().split("/").pop()!;
+    // La ventana pide lo mínimo: sin enlace, sin estado, sin pausa y sin selector de salón.
+    const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
+    await expect(nuevo.getByLabel("Enlace (slug)")).toHaveCount(0);
+    await expect(nuevo.getByLabel("Estado")).toHaveCount(0);
+    await expect(nuevo.getByLabel(/Pausar la venta/)).toHaveCount(0);
+    await expect(nuevo.getByRole("combobox", { name: "Dirección del salón" })).toBeVisible();
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await expect(nuevo.getByText("Escribí la dirección del salón")).toBeVisible(); // validación junto al campo
+    await nuevo.getByLabel("Nombre del evento").fill(title);
+    await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-03-06T22:00");
+    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de prueba, Alta Gracia");
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
+    const id = await idFromUrl(page);
     created.push(id);
 
-    // El borrador no existe para el público.
+    // No hay borrador: el público lo ve de inmediato, con el salón escrito.
     const anon = await (await browser.newContext()).newPage();
-    expect((await anon.goto(`/eventos/${slug}`))?.status()).toBe(404);
+    expect((await anon.goto(`/eventos/${slug}`))?.status()).toBe(200);
+    await expect(anon.getByText("Salón de prueba, Alta Gracia").first()).toBeVisible();
+    await expect(page.getByLabel("Estado", { exact: true })).toHaveCount(0);
 
-    // Publicar sin tandas: no se permite.
-    await page.getByLabel("Estado").selectOption("published");
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "al menos una tanda" })).toBeVisible();
-
-    // Agregar una tanda y publicar.
-    const nueva = page.getByRole("form", { name: "Nueva tanda" });
+    // Agregar una tanda.
+    await page.getByRole("button", { name: "Agregar tanda" }).click();
+    const nueva = page.getByRole("dialog", { name: "Agregar tanda" });
     await nueva.getByLabel("Nombre").fill("Tanda 1");
     await nueva.getByLabel("Precio (ARS)").fill("15.000");
     await nueva.getByLabel("Cupo").fill("5");
     await nueva.getByRole("button", { name: "Agregar tanda" }).click();
-    await expect(page.getByRole("form", { name: "Tanda Tanda 1" })).toBeVisible({ timeout: 15000 });
-    await page.getByLabel("Estado").selectOption("published");
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Guardado.")).toBeVisible({ timeout: 15000 });
-
-    // Ahora el público lo ve, con precio y estado.
-    expect((await anon.goto(`/eventos/${slug}`))?.status()).toBe(200);
+    await expect(page.getByRole("button", { name: "Editar la tanda Tanda 1" })).toBeVisible({ timeout: 15000 });
+    await expect(nueva).toHaveCount(0);
+    await anon.goto(`/eventos/${slug}`);
     await expect(anon.getByText("$ 15.000").first()).toBeVisible();
     await expect(anon.getByText("Entradas a la venta").first()).toBeVisible();
 
-    // Pausar la venta: se refleja de inmediato y la compra se bloquea.
+    // Cambiar la dirección se refleja en el sitio; el enlace no cambia.
+    await page.getByRole("combobox", { name: "Dirección del salón" }).fill("Club Nuevo, Villa Carlos Paz");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText("Guardado.")).toBeVisible({ timeout: 15000 });
+    await anon.goto(`/eventos/${slug}`);
+    await expect(anon.getByText("Club Nuevo, Villa Carlos Paz").first()).toBeVisible();
+
+    // Pausar la venta (solo existe al editar): se refleja de inmediato y la compra se bloquea.
     await page.getByLabel(/Pausar la venta/).check();
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Guardado.")).toBeVisible({ timeout: 15000 });
@@ -71,30 +83,194 @@ test.describe("gestión de eventos (administración)", () => {
     try {
       await reserveAs(buyer, slug, 3);
       await page.reload();
-      const fila = page.getByRole("form", { name: "Tanda Tanda 1" });
-      await expect(fila.getByText("3 retenidas de 5")).toBeVisible();
+      await expect(page.getByText("3 de 5").first()).toBeVisible();
+      await page.getByRole("button", { name: "Editar la tanda Tanda 1" }).click();
+      const fila = page.getByRole("dialog", { name: /Editar tanda/ });
+      await expect(fila.getByText("3 de 5")).toBeVisible();
       await fila.getByLabel("Cupo").fill("2");
       await fila.getByRole("button", { name: "Guardar tanda" }).click();
       await expect(fila.getByRole("alert").filter({ hasText: "ya están reservadas" })).toBeVisible({ timeout: 15000 });
       await fila.getByLabel("Cupo").fill("10");
       await fila.getByRole("button", { name: "Guardar tanda" }).click();
-      await expect(fila.getByText("Tanda guardada.")).toBeVisible({ timeout: 15000 });
-      // Una tanda con pedidos no se borra.
-      await fila.getByRole("button", { name: "Borrar tanda" }).click();
-      await expect(fila.getByRole("alert").filter({ hasText: "ya tiene pedidos" })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole("status").getByText("Tanda «Tanda 1» guardada.")).toBeVisible({ timeout: 15000 });
+      // Una tanda con pedidos no se borra: se pide confirmación, nombrando la tanda, y el aviso queda en la ventana.
+      await page.getByRole("button", { name: "Borrar la tanda Tanda 1" }).click();
+      const confirmar = page.getByRole("dialog", { name: /¿Borrar la tanda «Tanda 1»\?/ });
+      await expect(confirmar.getByRole("button", { name: "Conservar" })).toBeFocused(); // borrar exige intención: el foco arranca en «Conservar»
+      await confirmar.getByRole("button", { name: "Borrar tanda" }).click();
+      await expect(confirmar.getByRole("alert").filter({ hasText: "ya tiene pedidos" })).toBeVisible({ timeout: 15000 });
+      await confirmar.getByRole("button", { name: "Conservar" }).click();
+      await expect(confirmar).toHaveCount(0);
+
+      // Un evento con pedidos tampoco se borra, y lo explica.
+      await page.getByRole("button", { name: "Borrar evento" }).first().click();
+      const delConVentas = page.getByRole("dialog", { name: new RegExp(`¿Borrar «${title}»\\?`) });
+      await delConVentas.getByRole("button", { name: "Borrar evento" }).click();
+      await expect(delConVentas.getByRole("alert").filter({ hasText: "ya tiene pedidos o entradas" })).toBeVisible({ timeout: 15000 });
+      await delConVentas.getByRole("button", { name: "Conservar" }).click();
     } finally {
       await deleteUser(buyer.id);
     }
     await anon.context().close();
   });
 
-  test("el enlace repetido se rechaza con un mensaje claro", async ({ page }) => {
-    await loginStaffUI(page, admin, "/admin/eventos/nuevo");
-    await page.getByLabel("Título").fill("Otra noche");
-    await page.getByLabel("Enlace (slug)").fill("noche-de-salsa-y-bachata"); // ya existe en la semilla
-    await page.getByLabel("Fecha y hora (Córdoba)").fill("2027-04-10T22:00");
-    await page.getByRole("button", { name: "Crear borrador" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Ya existe un evento con ese enlace" })).toBeVisible({ timeout: 15000 });
+  test("la dirección sugiere lugares (Google simulado), Esc cierra solo la lista y el lugar elegido llega al sitio", async ({ page, browser }, info) => {
+    await page.route("**/api/admin/lugares**", async (route) => {
+      const u = new URL(route.request().url());
+      if (u.searchParams.get("placeId")) return route.fulfill({ json: { name: "Salón Los Aromos", city: "Alta Gracia", address: "Av. Sarmiento 100, Alta Gracia, Córdoba, Argentina" } });
+      return route.fulfill({ json: { configured: true, items: [{ placeId: "ChIJtest000001", main: "Salón Los Aromos", secondary: "Alta Gracia, Córdoba, Argentina" }, { placeId: "ChIJtest000002", main: "Salón Otro", secondary: "Villa Carlos Paz, Córdoba, Argentina" }] } });
+    });
+    await loginStaffUI(page, admin, "/admin/eventos");
+    await page.getByRole("button", { name: "Nuevo evento" }).click();
+    const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
+    const box = nuevo.getByRole("combobox", { name: "Dirección del salón" });
+    await box.fill("Los Aromos");
+    await expect(nuevo.getByRole("option")).toHaveCount(2);
+    await page.screenshot({ path: info.outputPath("modal-direccion.png") });
+    await box.press("Escape");
+    await expect(nuevo.getByRole("option")).toHaveCount(0); // la lista se cierra…
+    await expect(nuevo).toBeVisible(); // …y la ventana sigue abierta
+    await box.fill("Los Aromo");
+    await expect(nuevo.getByRole("option")).toHaveCount(2);
+    await box.press("ArrowDown");
+    await box.press("Enter");
+    await expect(box).toHaveValue("Salón Los Aromos, Alta Gracia, Córdoba, Argentina");
+    await nuevo.getByLabel("Nombre del evento").fill("Evento con lugar de Google");
+    await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-06-05T22:00");
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
+    const id = await idFromUrl(page);
+    created.push(id);
+    const { data } = await adminClient().from("events").select("slug, venues(name, city, address)").eq("id", id).single();
+    const v = Array.isArray(data!.venues) ? data!.venues[0] : data!.venues;
+    expect(v).toMatchObject({ name: "Salón Los Aromos", city: "Alta Gracia", address: "Av. Sarmiento 100, Alta Gracia, Córdoba, Argentina" });
+    const anon = await (await browser.newContext()).newPage();
+    await anon.goto(`/eventos/${data!.slug}`);
+    await expect(anon.getByText("Salón Los Aromos, Alta Gracia").first()).toBeVisible();
+    await anon.context().close();
+  });
+
+  test("al crear un evento se puede subir su imagen (opcional, sin descripción)", async ({ page }) => {
+    const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await loginStaffUI(page, admin, "/admin/eventos");
+    await page.getByRole("button", { name: "Nuevo evento" }).click();
+    const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
+    await expect(nuevo.getByLabel("Imagen del evento (opcional)")).toBeVisible();
+    await expect(nuevo.getByLabel(/Descripción de la imagen/)).toHaveCount(0);
+    await nuevo.getByLabel("Nombre del evento").fill("Evento con foto");
+    await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-07-03T22:00");
+    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de prueba, Alta Gracia");
+    await nuevo.getByLabel("Imagen del evento (opcional)").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
+    await expect(nuevo.getByAltText("Vista previa de la imagen elegida")).toBeVisible();
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 20000 });
+    const id = await idFromUrl(page);
+    created.push(id);
+    const { data } = await adminClient().from("events").select("cover_path, cover_alt").eq("id", id).single();
+    expect(data!.cover_path).toMatch(/^uploads\//);
+    expect(data!.cover_alt).toBe("Evento con foto"); // sin descripción propia: usa el título
+    await expect(page.getByLabel(/Descripción de la imagen/)).toHaveCount(0); // tampoco al editar
+  });
+
+  test("al crear un evento se cargan sus tandas en la misma ventana", async ({ page, browser }) => {
+    await loginStaffUI(page, admin, "/admin/eventos");
+    await page.getByRole("button", { name: "Nuevo evento" }).click();
+    const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
+    await nuevo.getByLabel("Nombre del evento").fill("Evento con tandas");
+    await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-08-07T22:00");
+    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de prueba, Alta Gracia");
+    await nuevo.getByRole("button", { name: "Agregar tanda" }).click();
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await expect(nuevo.getByText("Completá el nombre y el precio de la tanda 1")).toBeVisible(); // validación junto al campo
+    const t1 = nuevo.locator(".newev__batch").first();
+    await t1.getByLabel("Nombre").fill("Anticipada");
+    await t1.getByLabel("Precio (ARS)").fill("12.000");
+    await t1.getByLabel("Cupo").fill("30");
+    await nuevo.getByRole("button", { name: "Agregar tanda" }).click();
+    const t2 = nuevo.locator(".newev__batch").nth(1);
+    await t2.getByLabel("Precio (ARS)").fill("18.000");
+    await t2.getByLabel("Cupo").fill("70");
+    await nuevo.getByRole("button", { name: "Agregar tanda" }).click();
+    const t3 = nuevo.locator(".newev__batch").nth(2);
+    await t3.getByLabel("Nombre").fill("Puerta");
+    await t3.getByLabel("Precio (ARS)").fill("25.000");
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await expect(nuevo.getByText("La tanda 3 necesita un cupo, una fecha de cierre o las dos")).toBeVisible(); // sin cupo ni fecha no cerraría nunca
+    await t3.getByLabel("Vende hasta (opcional)").fill("2027-08-07"); // solo fecha: sin límite de cupo
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 20000 });
+    const id = await idFromUrl(page);
+    created.push(id);
+    await expect(page.getByRole("button", { name: "Editar la tanda Anticipada" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Editar la tanda Tanda 2" })).toBeVisible();
+    await expect(page.getByText("Sin límite de cupo").first()).toBeVisible(); // la tanda solo con fecha de cierre
+    const { data: lotes } = await adminClient().from("ticket_batches").select("name, quota, sales_end, ticket_types!inner(event_id)").eq("ticket_types.event_id", id).order("name");
+    expect(lotes!.find((l) => l.name === "Puerta")).toMatchObject({ quota: 1_000_000 });
+    expect(new Date(lotes!.find((l) => l.name === "Puerta")!.sales_end!).toISOString()).toBe("2027-08-08T03:00:00.000Z"); // vale todo el 7/8 (hora de Córdoba)
+    expect(lotes!.find((l) => l.name === "Anticipada")!.sales_end).toBeNull(); // solo cupo
+    // Editar: se puede quitar el cupo (queda la fecha) pero no dejar la tanda sin cupo ni fecha.
+    await page.getByRole("button", { name: "Editar la tanda Anticipada" }).click();
+    const ed = page.getByRole("dialog", { name: /Editar tanda/ });
+    await ed.getByLabel("Cupo").fill("");
+    await ed.getByRole("button", { name: "Guardar tanda" }).click();
+    await expect(ed.getByText("Cargá un cupo, una fecha de cierre o las dos")).toBeVisible();
+    await ed.getByLabel("Vende hasta (opcional)").fill("2027-08-06");
+    await ed.getByRole("button", { name: "Guardar tanda" }).click();
+    await expect(ed).toHaveCount(0, { timeout: 15000 });
+    const { data } = await adminClient().from("events").select("slug").eq("id", id).single();
+    const anon = await (await browser.newContext()).newPage();
+    await anon.goto("/eventos/" + data!.slug);
+    await expect(anon.getByText("$ 12.000").first()).toBeVisible();
+    await anon.context().close();
+  });
+
+  test("el enlace se genera solo y, si el título se repite, se agrega un número", async ({ page }) => {
+    await loginStaffUI(page, admin, "/admin/eventos");
+    const slugs: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole("button", { name: "Nuevo evento" }).click();
+      const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
+      await nuevo.getByLabel("Nombre del evento").fill("Noche de Salsa y Bachata"); // ya existe en la semilla
+      await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-04-10T22:00");
+      await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de ejemplo, Alta Gracia");
+      await nuevo.getByRole("button", { name: "Crear evento" }).click();
+      await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
+      created.push(await idFromUrl(page));
+      const { data } = await adminClient().from("events").select("slug").eq("id", created.at(-1)!).single();
+      slugs.push(data!.slug);
+      await page.goto("/admin/eventos");
+    }
+    expect(slugs[0]).toMatch(/^noche-de-salsa-y-bachata-\d+$/);
+    expect(slugs[1]).not.toBe(slugs[0]);
+  });
+
+  test("borrar un evento sin ventas pide confirmación y lo quita del sitio", async ({ page, browser }) => {
+    await loginStaffUI(page, admin, "/admin/eventos");
+    await page.getByRole("button", { name: "Nuevo evento" }).click();
+    const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
+    await nuevo.getByLabel("Nombre del evento").fill("Evento para borrar");
+    await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-05-01T22:00");
+    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de ejemplo, Alta Gracia");
+    await nuevo.getByRole("button", { name: "Crear evento" }).click();
+    await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
+    const id = await idFromUrl(page);
+    created.push(id);
+    const { data } = await adminClient().from("events").select("slug").eq("id", id).single();
+
+    await page.getByRole("button", { name: "Borrar evento" }).first().click();
+    const confirmar = page.getByRole("dialog", { name: "¿Borrar «Evento para borrar»?" });
+    await expect(confirmar.getByRole("button", { name: "Conservar" })).toBeFocused();
+    await confirmar.getByRole("button", { name: "Conservar" }).click();
+    await expect(confirmar).toHaveCount(0);
+    expect((await adminClient().from("events").select("id").eq("id", id)).data).toHaveLength(1); // conservar no borra
+
+    await page.getByRole("button", { name: "Borrar evento" }).first().click();
+    await page.getByRole("dialog", { name: "¿Borrar «Evento para borrar»?" }).getByRole("button", { name: "Borrar evento" }).click();
+    await page.waitForURL(/\/admin\/eventos$/, { timeout: 15000 });
+    expect((await adminClient().from("events").select("id").eq("id", id)).data).toHaveLength(0);
+    const anon = await (await browser.newContext()).newPage();
+    expect((await anon.goto(`/eventos/${data!.slug}`))?.status()).toBe(404);
+    await anon.context().close();
   });
 
   test("solo administración gestiona eventos: pagos recibe 404 y la base lo impide aunque se llame a la acción", async ({ page }) => {
@@ -112,9 +288,44 @@ test.describe("gestión de eventos (administración)", () => {
     expect(still!.title).toBe(ev!.title);
   });
 
-  test("el listado de eventos muestra borradores y publicados con su estado", async ({ page }) => {
+  test("el detalle del evento muestra sus cifras (recaudado, entradas, ingresos) y ya no existe el resumen general", async ({ page }) => {
+    await loginStaffUI(page, admin, "/admin/eventos/cs0001");
+    const cifras = page.getByRole("region", { name: "Cifras del evento" });
+    for (const k of ["Recaudado", "Pedidos confirmados", "Entradas activas", "Ya ingresaron", "Entradas tomadas"]) await expect(cifras.getByRole("term").filter({ hasText: k })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Resumen" })).toHaveCount(0);
+    expect((await page.goto("/admin/resumen"))?.status()).toBe(404);
+  });
+
+  test("los eventos se separan en pestañas: Próximos y Anteriores, cada una con su lista", async ({ page }) => {
     await loginStaffUI(page, admin, "/admin/eventos");
-    await expect(page.getByText("Borrador sin publicar")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Noche de Salsa y Bachata/ })).toContainText("Publicado");
+    const tabs = page.getByRole("navigation", { name: "Eventos por fecha" });
+    await expect(tabs.getByRole("link", { name: /^Próximos/ })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('a[href="/admin/eventos/cs0001"]')).toBeVisible(); // la de la semilla, futura
+    await expect(page.locator('a[href="/admin/eventos/cs0004"]')).toHaveCount(0); // la finalizada no está acá
+    await tabs.getByRole("link", { name: /^Anteriores/ }).click();
+    await expect(page).toHaveURL(/vista=anteriores/);
+    await expect(tabs.getByRole("link", { name: /^Anteriores/ })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('a[href="/admin/eventos/cs0004"]')).toBeVisible();
+    await expect(page.locator('a[href="/admin/eventos/cs0001"]')).toHaveCount(0);
+  });
+
+  test("el editor usa el código corto (cs0001) y las direcciones viejas con el id largo redirigen a él", async ({ page }) => {
+    await loginStaffUI(page, admin, "/admin/eventos");
+    await expect(page.locator('a[href="/admin/eventos/cs0001"]')).toContainText("CS0001");
+    await page.goto("/admin/eventos/10000000-0000-4000-8000-000000000001");
+    await expect(page).toHaveURL(/\/admin\/eventos\/cs0001$/);
+    await expect(page.getByRole("heading", { name: "Noche de Salsa y Bachata", level: 1 })).toBeVisible();
+    await page.goto("/admin/eventos/CS0001");
+    await expect(page).toHaveURL(/\/admin\/eventos\/cs0001$/);
+    expect((await page.goto("/admin/eventos/cs9999"))?.status()).toBe(404);
+    expect((await page.goto("/admin/eventos/xx0001"))?.status()).toBe(404);
+  });
+
+  test("el listado no muestra estados comunes: solo lo que se sale de lo normal", async ({ page }) => {
+    await loginStaffUI(page, admin, "/admin/eventos");
+    const fila = page.locator('a[href="/admin/eventos/cs0001"]'); // la de la semilla (otras pruebas crean homónimas)
+    await expect(fila).toBeVisible();
+    await expect(fila).not.toContainText("Publicado");
+    await expect(page.getByRole("button", { name: "Nuevo evento" })).toBeVisible();
   });
 });

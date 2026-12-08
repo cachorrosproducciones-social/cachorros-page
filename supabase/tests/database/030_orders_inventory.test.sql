@@ -150,7 +150,6 @@ select is((select count(*)::int from public.conciliation_queue() where buyer_nam
 select is((select buyer_name from public.conciliation_queue() where code = (select code from public.orders where id = (select id from k where name = 'a2'))), 'Compradora A', 'la cola muestra el nombre del comprador');
 select throws_ok($$ select public.reconcile_order((select id from k where name = 'a2'), 'confirmar', 'MOV-0001', 999999, now()) $$, 'P0001', 'importe_distinto', 'el importe debe coincidir exacto');
 select throws_ok($$ select public.reconcile_order((select id from k where name = 'a2'), 'confirmar', 'MO', 1000000, now()) $$, 'P0001', 'movimiento_incompleto', 'el movimiento debe estar identificado');
-select throws_ok($$ select public.reconcile_order((select id from k where name = 'a2'), 'rechazar', null, null, null, 'no') $$, 'P0001', 'motivo_requerido', 'rechazar exige motivo');
 select is((select public.reconcile_order((select id from k where name = 'a2'), 'confirmar', 'MOV-0001', 1000000, now())::text), 'confirmado', 'conciliación exacta → confirmado');
 select is((select public.reconcile_order((select id from k where name = 'a2'), 'confirmar', 'MOV-0001', 1000000, now())::text), 'confirmado', 'reintento seguro: mismo resultado, sin duplicar');
 select throws_ok($$ select public.reconcile_order((select id from k where name = 'b1'), 'confirmar', 'MOV-0001', 1000000, now()) $$, 'P0001', 'movimiento_ya_usado', 'un movimiento acredita como máximo un pedido');

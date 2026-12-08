@@ -11,7 +11,7 @@ Lo que falta tras aplicar las migraciones:
 | Qué falta | Consecuencia si no se carga | Script |
 |---|---|---|
 | Versiones legales vigentes (`legal_documents`) | El registro de compradores **falla** (`currentLegalVersions()` lanza «No hay versiones legales vigentes publicadas») | `01-referencia.sql` |
-| Al menos un salón (`venues`) | No se pueden crear eventos: el selector de salón queda vacío y **no hay pantalla para crear salones** | `01-referencia.sql` |
+| Al menos un salón (`venues`) | Ya no impide crear eventos (el salón se crea desde la dirección del evento), pero `99-verificar.sql` lo sigue pidiendo | `01-referencia.sql` |
 | La primera cuenta administradora | Nadie puede entrar al panel. `admin_set_staff_role` exige un admin existente: hay que arrancar «desde afuera» | `02-primer-admin.sql` |
 
 ## Cómo se usan
@@ -25,6 +25,7 @@ Se pueden pegar en el editor SQL de Supabase o correr con `psql`. No dependen de
 
 ## Contenido
 
+- `00-aplicar-migraciones-06-a-19.sql` (**temporal, 2026-12-07**): copia literal de las migraciones 6 a 19 más la alineación del historial, para pegar en el SQL Editor del proyecto `wbubduryxqhydzwmynne` porque el MCP no pudo aplicarlas (ver [`docs/PENDIENTES-PRODUCCION.md`](../../docs/PENDIENTES-PRODUCCION.md), punto 1). A diferencia de los demás, **sí toca el esquema y el historial**, y aplica directamente (`commit`). Borrarlo una vez aplicado.
 - `01-referencia.sql`: versiones legales + salón(es). **Los textos legales reales los define Cachorros**; este script solo registra *qué versión rige y desde cuándo* (el texto está en `src/app/(site)/privacidad` y `condiciones`).
 - `02-primer-admin.sql`: da el rol `admin` a una cuenta **ya creada y con correo confirmado** (registrarse primero desde el sitio o crearla en Auth).
 - `99-verificar.sql`: controles de solo lectura. Cada fila dice `OK`, `FALLA` o `INFO`.

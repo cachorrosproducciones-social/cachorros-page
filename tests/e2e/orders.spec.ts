@@ -165,22 +165,14 @@ test.describe("conciliación manual (personal de pagos)", () => {
     return code;
   }
 
-  test("el personal ve la cola, exige importe exacto y confirma; el comprador ve el pago confirmado", async ({ page }) => {
+  test("el personal ve la cola y confirma en un paso (sin cotejo ni justificación); el comprador ve el pago confirmado", async ({ page }) => {
     const code = await buyerSubmitsProof(page);
     await loginStaffUI(page, pay, "/admin");
     await page.getByRole("button", { name: new RegExp(`#${code}`) }).click();
     await expect(page.getByRole("link", { name: /Ver comprobante/ })).toHaveAttribute("href", `/api/admin/comprobante/${code}`);
-
-    // Falta el movimiento, importe distinto y luego correcto.
-    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
-    await expect(page.getByText("Cargá el ID del movimiento")).toBeVisible();
-    await page.getByLabel("ID del movimiento").fill(`MOV-${code}`);
-    await page.getByLabel("Monto asentado (ARS)").fill("23.999");
-    await page.getByLabel(/Fecha asentada/).fill("2026-12-12T21:10");
-    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "no coincide exacto" })).toBeVisible();
-    await page.getByLabel("Monto asentado (ARS)").fill("24.000");
-    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await expect(page.getByLabel("ID del movimiento")).toHaveCount(0);
+    await expect(page.getByLabel(/Justificación/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
     await expect(page.getByText(`Pedido #${code} confirmado.`)).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole("button", { name: new RegExp(`#${code}`) })).toHaveCount(0); // sale de la cola
 
@@ -189,47 +181,17 @@ test.describe("conciliación manual (personal de pagos)", () => {
     await expect(page.getByText("Pago confirmado.")).toBeVisible();
   });
 
-  test("observar exige motivo y el comprador lo ve y puede corregir", async ({ page }) => {
+  test("observar no pide motivo y el comprador puede volver a subir el comprobante", async ({ page }) => {
     const code = await buyerSubmitsProof(page);
     await loginStaffUI(page, pay, "/admin");
     await page.getByRole("button", { name: new RegExp(`#${code}`) }).click();
     await page.getByLabel("Observar · pedir corrección").check();
-    await page.getByRole("button", { name: "Observar", exact: true }).click();
-    await expect(page.getByText("Escribí el motivo")).toBeVisible();
-    await page.getByLabel(/Justificación/).fill("La imagen está cortada, subila completa");
-    await page.getByRole("button", { name: "Observar", exact: true }).click();
+    await page.getByRole("button", { name: "Observar pedido" }).click();
     await expect(page.getByText(`Pedido #${code} observado`)).toBeVisible({ timeout: 15000 });
 
     await page.context().clearCookies();
     await loginUI(page, buyer, `/cuenta/pedidos/${code}`);
-    await expect(page.getByText("La imagen está cortada, subila completa")).toBeVisible();
     await upload(page, { name: "corregido.pdf", mimeType: "application/pdf", buffer: PDF });
     await expect(page.getByText("Comprobante recibido.").first()).toBeVisible({ timeout: 20000 });
-  });
-
-  test("un movimiento no acredita dos pedidos", async ({ page }) => {
-    const code1 = await buyerSubmitsProof(page);
-    const buyer2 = await createUser();
-    try {
-      await loginUI(page, buyer2, "/comprar/noche-de-salsa-y-bachata");
-      const code2 = await reserveViaUI(page);
-      await upload(page, { name: "ok.png", mimeType: "image/png", buffer: PNG });
-      await expect(page.getByText("Comprobante recibido.").first()).toBeVisible({ timeout: 20000 });
-      await page.context().clearCookies();
-
-      const shared = `MOV-COMPARTIDO-${code1}`; // único por corrida: los 4 navegadores corren en paralelo
-      await loginStaffUI(page, pay, "/admin");
-      for (const [code, expectOk] of [[code1, true], [code2, false]] as const) {
-        await page.getByRole("button", { name: new RegExp(`#${code}`) }).click();
-        await page.getByLabel("ID del movimiento").fill(shared);
-        await page.getByLabel("Monto asentado (ARS)").fill("24.000");
-        await page.getByLabel(/Fecha asentada/).fill("2026-12-12T21:10");
-        await page.getByRole("button", { name: "Confirmar", exact: true }).click();
-        if (expectOk) await expect(page.getByText(`Pedido #${code} confirmado.`)).toBeVisible({ timeout: 15000 });
-        else await expect(page.getByRole("alert").filter({ hasText: "ya acreditó otro pedido" })).toBeVisible({ timeout: 15000 });
-      }
-    } finally {
-      await deleteUser(buyer2.id);
-    }
   });
 });

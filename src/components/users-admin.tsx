@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { setRoleAction } from "@/app/(staff)/admin/usuarios/actions";
 import { formatArs } from "@/lib/format";
 import { Icon } from "./icons";
+import { Modal } from "./modal";
 import { Button } from "./ui";
 
 export interface UserRoleRow { id: number; role: "admin" | "payments" | "door"; event_id: string | null; event_title: string | null }
@@ -14,6 +15,11 @@ export interface UserRow {
 }
 export interface EventOption { id: string; title: string }
 
+const ROLE_OPTIONS = [
+  { value: "payments", label: "Pagos", help: "Concilia transferencias y atiende pedidos." },
+  { value: "door", label: "Puerta", help: "Escanea entradas el día del evento." },
+  { value: "admin", label: "Administración", help: "Todo, incluido el sitio y los usuarios." },
+] as const;
 const ROLE_LABEL = { admin: "Administración", payments: "Pagos", door: "Puerta" } as const;
 /** Iniciales para la ficha de cada persona (máximo dos letras). */
 const initials = (s: string) => s.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?";
@@ -25,6 +31,8 @@ export function UsersAdmin({ rows, events, me }: { rows: UserRow[]; events: Even
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const [open, setOpen] = useState<string | null>(null);
+  const target = rows.find((u) => u.user_id === open) ?? null;
+  const [error, setError] = useState<string | null>(null);
   const [role, setRole] = useState<"admin" | "payments" | "door">("payments");
   const [eventId, setEventId] = useState<string>("");
 
@@ -32,8 +40,9 @@ export function UsersAdmin({ rows, events, me }: { rows: UserRow[]; events: Even
     setMsg(null);
     start(async () => {
       const res = await setRoleAction({ userId, role: r, eventId: ev, grant });
-      setMsg(res.ok ? { ok: true, text: grant ? "Rol otorgado." : "Rol quitado." } : { ok: false, text: res.error });
-      if (res.ok) { setOpen(null); router.refresh(); }
+      if (res.ok) { setMsg({ ok: true, text: grant ? "Rol otorgado." : "Rol quitado." }); setOpen(null); router.refresh(); return; }
+      // Dentro de la ventana el error se muestra junto al formulario; en la lista (quitar un rol), arriba de ella.
+      if (grant) setError(res.error); else setMsg({ ok: false, text: res.error });
     });
   }
 
@@ -65,37 +74,51 @@ export function UsersAdmin({ rows, events, me }: { rows: UserRow[]; events: Even
                     ) : null}
                   </span>
                 ))}
-                {u.email_confirmed ? <Button small variant="ghost" onClick={() => { setOpen(open === u.user_id ? null : u.user_id); setMsg(null); }} aria-expanded={open === u.user_id}>Dar un rol</Button> : null}
+                {u.email_confirmed ? <Button small variant="ghost" icon="users" aria-haspopup="dialog" onClick={() => { setOpen(u.user_id); setRole("payments"); setEventId(""); setError(null); setMsg(null); }}>Dar un rol</Button> : null}
               </div>
-              {open === u.user_id ? (
-                <div className="urow__grant card stack" role="group" aria-label={`Dar un rol a ${u.full_name ?? u.email}`}>
-                  <div className="field">
-                    <label htmlFor={`rol-${u.user_id}`}>Rol</label>
-                    <select id={`rol-${u.user_id}`} className="input" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-                      <option value="payments">Pagos: concilia transferencias y atiende pedidos</option>
-                      <option value="door">Puerta: escanea entradas</option>
-                      <option value="admin">Administración: todo, incluido el sitio y los usuarios</option>
-                    </select>
-                  </div>
-                  {role === "door" ? (
-                    <div className="field">
-                      <label htmlFor={`ev-${u.user_id}`}>Evento</label>
-                      <select id={`ev-${u.user_id}`} className="input" value={eventId} onChange={(e) => setEventId(e.target.value)}>
-                        <option value="">Todos los eventos</option>
-                        {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-                      </select>
-                    </div>
-                  ) : null}
-                  <div className="tools">
-                    <Button disabled={pending} onClick={() => change(u.user_id, role, role === "door" && eventId ? eventId : null, true)}>{pending ? "Guardando…" : "Otorgar rol"}</Button>
-                    <Button variant="ghost" onClick={() => setOpen(null)}>Cancelar</Button>
-                  </div>
-                </div>
-              ) : null}
             </li>
           ))}
         </ul>
       )}
+      {target ? (
+        <Modal
+          size="sm"
+          dismissOnBackdrop={false}
+          title="Dar un rol"
+          lead={<>{target.full_name ?? target.email}<br /><small className="mute">{target.email}</small></>}
+          onClose={() => { if (!pending) setOpen(null); }}
+          busy={pending}
+          footer={(
+            <>
+              <Button type="submit" form="grant-form" disabled={pending}>{pending ? "Guardando…" : "Otorgar rol"}</Button>
+              <Button variant="ghost" onClick={() => setOpen(null)} disabled={pending}>Cancelar</Button>
+            </>
+          )}
+        >
+          <form id="grant-form" className="stack" aria-label={`Dar un rol a ${target.full_name ?? target.email}`}
+            onSubmit={(e) => { e.preventDefault(); setError(null); change(target.user_id, role, role === "door" && eventId ? eventId : null, true); }}>
+            <fieldset className="radio" style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="label" style={{ padding: "0 0 .5rem" }}>Rol</legend>
+              {ROLE_OPTIONS.map((o) => (
+                <label key={o.value} className="radio--rich">
+                  <input type="radio" name="grant-rol" checked={role === o.value} onChange={() => setRole(o.value)} />
+                  <span><b>{o.label}</b><small>{o.help}</small></span>
+                </label>
+              ))}
+            </fieldset>
+            {role === "door" ? (
+              <div className="field">
+                <label htmlFor="grant-ev">Evento</label>
+                <select id="grant-ev" className="input" value={eventId} onChange={(e) => setEventId(e.target.value)}>
+                  <option value="">Todos los eventos</option>
+                  {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+                </select>
+              </div>
+            ) : null}
+            {error ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{error}</div></div> : null}
+          </form>
+        </Modal>
+      ) : null}
     </div>
   );
 }

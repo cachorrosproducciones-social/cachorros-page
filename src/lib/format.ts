@@ -54,6 +54,17 @@ export function eventMonthYear(iso: string) {
   return m.charAt(0).toUpperCase() + m.slice(1);
 }
 
+/** "22-10-2026" (día del evento en hora de Córdoba, sin hora). */
+export function eventDateShort(iso: string) {
+  const d = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  const [y, m, day] = d.split("-");
+  return `${day}-${m}-${y}`;
+}
+/** Nombre de un evento en selectores y filtros: "Noche de Salsa y Bachata 22-10-2026" (puede haber eventos con el mismo nombre). */
+export function eventLabel(title: string, iso: string) {
+  return `${title} ${eventDateShort(iso)}`;
+}
+
 /** mm:ss para la cuenta regresiva de la reserva. */
 export function formatCountdown(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));

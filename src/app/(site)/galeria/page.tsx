@@ -1,42 +1,35 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import { Reveal } from "@/components/reveal";
+import { GalleryGrid } from "@/components/gallery-grid";
 import { listGallery } from "@/lib/catalog";
-import { eventLong, eventMonthYear } from "@/lib/format";
+import { eventLong } from "@/lib/format";
+import { coversAsGallery, listGalleryItems } from "@/lib/gallery";
 
 export const metadata: Metadata = { title: "Galería" };
 export const dynamic = "force-dynamic";
 
 export default async function GalleryPage() {
-  const gallery = await listGallery();
+  const [editions, pieces] = await Promise.all([listGallery(), listGalleryItems()]);
+  // Sin fotos ni videos cargados todavía, la galería se arma con la foto de cada edición.
+  const items = pieces.length ? pieces : coversAsGallery(editions);
   return (
     <div className="page">
       <h1 className="display d-l">Galería</h1>
       <p className="lead">Las noches que ya bailamos, siete años de salsa y bachata.</p>
-      {gallery.length === 0 ? (
-        <p className="mute">Todavía no hay ediciones en la galería.</p>
+      {items.length === 0 ? (
+        <p className="mute">Todavía no hay fotos ni videos en la galería.</p>
       ) : (
-        <>
-          <div className="strip" role="list" aria-label="Noches anteriores" tabIndex={0}>
-            {gallery.map((e, i) => (
-              <Reveal key={e.slug} inView delay={i * 0.08} className="strip__item">
-                <div role="listitem" style={{ position: "relative", minHeight: 320, height: "100%" }}>
-                  <Image src={e.photo} alt={e.photoAlt} fill sizes="(min-width:900px) 34vw, 78vw" unoptimized style={{ objectFit: "cover", objectPosition: e.photoPosition }} />
-                  <div className="cap">
-                    <b className="display d-s">{e.title}</b>
-                    <p className="small mute">{eventMonthYear(e.startsAt)} · {e.city}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+        <GalleryGrid items={items} label="Fotos y videos de las noches" className="pin--page" />
+      )}
+      {editions.length ? (
+        <section className="stack" aria-labelledby="t-ediciones">
+          <h2 id="t-ediciones" className="h-ui">Ediciones anteriores</h2>
           <dl className="facts" style={{ margin: 0 }}>
-            {gallery.map((e) => (
+            {editions.map((e) => (
               <div key={e.slug}><dt>{e.title}</dt><dd>{eventLong(e.startsAt)} · {e.venue}, {e.city}</dd></div>
             ))}
           </dl>
-        </>
-      )}
+        </section>
+      ) : null}
     </div>
   );
 }

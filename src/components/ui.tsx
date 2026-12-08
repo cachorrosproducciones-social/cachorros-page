@@ -16,9 +16,9 @@ export function Status({ kind, children, className = "" }: { kind: StatusKind; c
   );
 }
 
-type Variant = "primary" | "ghost" | "hot";
+type Variant = "primary" | "ghost" | "hot" | "danger";
 const cls = (variant: Variant, block?: boolean, small?: boolean, large?: boolean) =>
-  ["btn", variant === "ghost" ? "btn--ghost" : "", variant === "hot" ? "btn--hot" : "", block ? "btn--block" : "", small ? "btn--sm" : "", large ? "btn--lg" : ""].filter(Boolean).join(" ");
+  ["btn", variant === "ghost" ? "btn--ghost" : "", variant === "hot" ? "btn--hot" : "", variant === "danger" ? "btn--danger" : "", block ? "btn--block" : "", small ? "btn--sm" : "", large ? "btn--lg" : ""].filter(Boolean).join(" ");
 
 type Common = { variant?: Variant; block?: boolean; small?: boolean; large?: boolean; icon?: IconName; children: ReactNode };
 

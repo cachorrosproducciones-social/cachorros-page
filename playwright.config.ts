@@ -5,7 +5,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
 // Las pruebas que CAMBIAN los ajustes globales del sitio (contacto, portada, tema) corren aparte y al final, en su propio proyecto:
 // los ajustes son una sola fila compartida y, en paralelo con los otros motores, se pisarían entre sí.
 // Para correrlas solas: npx playwright test --project=site-admin --no-deps
-const MUTATING = /admin-site\.spec\.ts/;
+const MUTATING = /(admin-site|gallery)\.spec\.ts/;
 
 export default defineConfig({
   testDir: "tests/e2e",

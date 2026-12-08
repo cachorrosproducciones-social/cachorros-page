@@ -26,7 +26,8 @@ export function buildCsp(nonce: string, dev: boolean, extraConnect = ""): string
     `img-src 'self' data: blob: ${supabase}`.trim(),
     "font-src 'self'",
     `connect-src 'self' ${supabase}${dev ? " ws: wss:" : ""}${extraConnect ? ` ${extraConnect}` : ""}`.trim(),
-    "media-src 'self' blob:",
+    // Videos de la galería: se reproducen desde el bucket público de Supabase.
+    `media-src 'self' blob: ${supabase}`.trim(),
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

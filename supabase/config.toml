@@ -120,7 +120,8 @@ port = 59324
 [storage]
 enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
-file_size_limit = "5MiB"
+# Tope global de cada archivo: 50 MiB para los videos de la galería (bucket «gallery»). Cada bucket fija además su propio tope.
+file_size_limit = "50MiB"
 
 # Uncomment to configure local storage buckets
 # [storage.buckets.images]

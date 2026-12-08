@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 import { adminClient, confirmedOrder, createUser, deleteUser, type TestUser } from "../helpers/local";
 import { loginUI, loginStaffUI } from "./helpers";
 
-// Panel de administración (F08), parte que NO modifica ajustes globales: control de acceso, entradas vendidas, usuarios y roles.
+// Panel de administración (F08), parte que NO modifica ajustes globales: control de acceso, entradas vendidas (ahora en el detalle del evento), usuarios y roles.
 // Las pruebas que cambian contacto, portada, tema o imágenes están en admin-site.spec.ts (corren aparte y al final).
 
-const ADMIN_ONLY = ["/admin/resumen", "/admin/entradas", "/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia"];
+const ADMIN_ONLY = ["/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia"];
 
 test.describe("control de acceso del panel de administración", () => {
   let admin: TestUser, payer: TestUser, buyer: TestUser;
@@ -47,7 +47,7 @@ test.describe("control de acceso del panel de administración", () => {
     await page.context().clearCookies();
     await loginStaffUI(page, admin);
     await page.goto("/admin");
-    for (const l of ["Resumen", "Entradas vendidas", "Usuarios", "Contacto y redes", "Portada", "Apariencia"]) await expect(side.getByRole("link", { name: l })).toBeVisible();
+    for (const l of ["Usuarios", "Contacto y redes", "Portada", "Apariencia"]) await expect(side.getByRole("link", { name: l })).toBeVisible();
   });
 
   test("subir imágenes y guardar ajustes está protegido en el servidor, no solo en la pantalla", async ({ page, request }) => {
@@ -78,23 +78,61 @@ test.describe("entradas vendidas y usuarios", () => {
   });
   test.afterAll(async () => { await Promise.all([admin, payer, buyer, other].map((u) => deleteUser(u.id))); });
 
-  test("«Entradas vendidas» muestra quién compró, filtra y no expone el código completo del QR", async ({ page }) => {
+  test("el detalle del evento muestra las entradas vendidas, filtra y no expone el código completo del QR", async ({ page }) => {
     await loginStaffUI(page, admin);
-    await page.goto(`/admin/entradas?q=${encodeURIComponent(buyer.email)}`);
-    await expect(page.getByText("Compradora Panel Entradas").first()).toBeVisible();
-    await expect(page.getByText(buyer.email).first()).toBeVisible();
-    await expect(page.locator(".tix-list").getByText(eventTitle).first()).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "2 entradas" })).toBeVisible();
+    expect((await page.goto("/admin/entradas"))?.status()).toBe(404); // la sección separada ya no existe
+    await page.goto("/admin/eventos/cs0001");
+    const panel = page.locator("#entradas");
+    const filtrar = async (q: string, estado = "") => { await panel.getByLabel("Estado de la entrada").selectOption(estado); await panel.getByLabel("Comprador o pedido").fill(q); await panel.getByRole("button", { name: "Filtrar" }).click(); };
+    expect(await panel.locator(".tix-row").count()).toBeLessThanOrEqual(15); // una página, nunca todo
+    await filtrar(buyer.email);
+    await expect(panel.getByRole("status")).toContainText("2 entradas");
+    await expect(panel.getByText("Compradora Panel Entradas").first()).toBeVisible();
+    await expect(panel.getByText(buyer.email).first()).toBeVisible();
+    await expect(panel.getByText("Pedido #").first()).toBeVisible();
+    expect(eventTitle).not.toBe("");
     // el código completo (T + 32 caracteres) no aparece en la página
     const html = await page.content();
     expect(html).not.toMatch(/T[0-9a-f]{32}/);
+    // «Ver QR»: abre la entrada completa (imagen) para reenviarla; el código en texto sigue sin mostrarse
+    await panel.getByRole("button", { name: /Ver QR de la entrada 1/ }).click();
+    const dlg = page.getByRole("dialog", { name: "QR de la entrada" });
+    await expect(dlg.getByRole("img", { name: /QR de la entrada 1 de Compradora Panel Entradas/ })).toBeVisible({ timeout: 15000 });
+    await expect(dlg.getByRole("link", { name: "Descargar" })).toHaveAttribute("href", /^data:image\/png;base64,/);
+    expect(await page.content()).not.toMatch(/T[0-9a-f]{32}/);
+    await page.keyboard.press("Escape");
+    await expect(dlg).toBeHidden();
     // filtros
-    await page.goto(`/admin/entradas?q=${encodeURIComponent(buyer.email)}&estado=anulado`);
-    await expect(page.getByText("No hay entradas con ese filtro.")).toBeVisible();
-    await page.goto(`/admin/entradas?q=${encodeURIComponent(buyer.email)}&estado=ingreso`);
-    await expect(page.getByText("No hay entradas con ese filtro.")).toBeVisible();
-    await page.goto("/admin/entradas?q=zzz-no-existe-zzz");
-    await expect(page.getByText("No hay entradas con ese filtro.")).toBeVisible();
+    await filtrar(buyer.email, "anulado");
+    await expect(panel.getByText("No hay entradas con ese filtro.")).toBeVisible();
+    await filtrar(buyer.email, "ingreso");
+    await expect(panel.getByText("No hay entradas con ese filtro.")).toBeVisible();
+    await filtrar("zzz-no-existe-zzz");
+    await expect(panel.getByText("No hay entradas con ese filtro.")).toBeVisible();
+  });
+
+  test("las entradas vendidas se paginan de a 15 y cada página se pide al servidor", async ({ page }) => {
+    const heavy = await createUser({ name: "Compradora Muchas Entradas" });
+    try {
+      for (let i = 0; i < 3; i++) await confirmedOrder(heavy, payer, { quantity: 6 }); // 18 entradas
+      await loginStaffUI(page, admin, "/admin/eventos/cs0001");
+      const panel = page.locator("#entradas");
+      await panel.getByLabel("Comprador o pedido").fill(heavy.email);
+      await panel.getByRole("button", { name: "Filtrar" }).click();
+      await expect(panel.getByRole("status")).toContainText("18 entradas");
+      await expect(panel.locator(".tix-row")).toHaveCount(15);
+      await expect(panel.getByText("Página 1 de 2")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Anterior" })).toBeDisabled();
+      const pedidas: string[] = [];
+      page.on("request", (r) => { if (r.method() === "POST" && r.headers()["next-action"]) pedidas.push(r.url()); });
+      await panel.getByRole("button", { name: "Siguiente" }).click();
+      await expect(panel.getByText("Página 2 de 2")).toBeVisible();
+      await expect(panel.locator(".tix-row")).toHaveCount(3);
+      await expect(panel.getByRole("button", { name: "Siguiente" })).toBeDisabled();
+      expect(pedidas.length).toBe(1); // cambiar de página = una sola petición al servidor
+      await panel.getByRole("button", { name: "Anterior" }).click();
+      await expect(panel.locator(".tix-row")).toHaveCount(15);
+    } finally { await deleteUser(heavy.id); }
   });
 
   test("«Usuarios» busca por nombre o correo y muestra compras por persona", async ({ page }) => {
@@ -111,7 +149,7 @@ test.describe("entradas vendidas y usuarios", () => {
     await loginStaffUI(page, admin);
     await page.goto(`/admin/usuarios?q=${encodeURIComponent(other.email)}`);
     await page.getByRole("button", { name: "Dar un rol" }).click();
-    await page.getByLabel("Rol", { exact: true }).selectOption("payments");
+    await page.getByRole("dialog", { name: "Dar un rol" }).getByRole("radio", { name: /^Pagos/ }).check();
     await page.getByRole("button", { name: "Otorgar rol" }).click();
     await expect(page.getByText("Rol otorgado.")).toBeVisible();
     await expect(page.locator(".status", { hasText: "Pagos" })).toBeVisible();
@@ -146,7 +184,9 @@ test.describe("navegación lateral del panel: jerarquía y pantalla actual", () 
     await loginStaffUI(page, admin, "/admin/usuarios");
     const side = page.getByRole("navigation", { name: "Panel de administración" });
     if ((page.viewportSize()?.width ?? 0) >= 900) await expect(page.locator(".side__brand")).toContainText("Administración"); // quién está adentro (en el teléfono la barra es solo de secciones)
-    for (const g of ["Operación", "Administración", "Sitio web"]) await expect(side.getByRole("group", { name: g })).toBeAttached(); // grupos con nombre accesible
+    for (const g of ["Administración", "Sitio web"]) await expect(side.getByRole("group", { name: g })).toBeAttached(); // grupos con nombre accesible
+    await expect(side.getByRole("group", { name: "Operación" })).toHaveCount(0); // ya no hay grupo «Operación»
+    await expect(side.getByRole("group", { name: "Administración" }).getByRole("link")).toHaveText(["Eventos", "Pedidos", "Puerta", "Usuarios"]); // Pedidos va después de Eventos; Puerta, después de Pedidos
     const current = side.locator("a[aria-current='page']");
     await expect(current).toHaveCount(1);
     await expect(current).toHaveText(/Usuarios/);

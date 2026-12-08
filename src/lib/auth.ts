@@ -43,6 +43,8 @@ export async function requireStaff(nextPath: string, roles: StaffRole[], eventId
   const { data, error } = await supabase.from("staff_roles").select("role, event_id");
   if (error) throw new Error(`No se pudieron leer los roles: ${error.message}`);
   const allowed = (data ?? []).some((r) => roles.includes(r.role) && (r.event_id === null || eventId === undefined || r.event_id === eventId));
+  // Quien solo tiene la puerta no tiene panel: su lugar de trabajo es /puerta.
+  if (!allowed && nextPath.startsWith("/admin") && data?.length && data.every((r) => r.role === "door")) redirect("/puerta");
   if (!allowed) notFound();
   return { supabase, user, roles: (data ?? []).map((r) => r.role) };
 }
