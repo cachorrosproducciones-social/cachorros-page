@@ -4,7 +4,7 @@ import { expectHealthyPage, loginUI, loginStaffUI } from "./helpers";
 
 const PUBLIC = ["/", "/eventos", "/eventos/noche-de-salsa-y-bachata", "/eventos/bachata-sensual", "/eventos/fusion-de-fin-de-ano", "/galeria", "/registro", "/ingresar", "/recuperar", "/privacidad", "/condiciones"];
 const BUYER = ["/cuenta", "/cuenta/entradas", "/cuenta/pedidos/{code}", "/cuenta/nueva-clave", "/comprar/noche-de-salsa-y-bachata"];
-const STAFF = ["/admin", "/admin/eventos", "/admin/eventos/nuevo", "/admin/eventos/{evento}", "/admin/puerta", "/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/puerta/noche-de-salsa-y-bachata"];
+const STAFF = ["/admin", "/admin/eventos", "/admin/eventos/nuevo", "/admin/eventos/{evento}", "/admin/puerta", "/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/admin/sponsors", "/puerta/noche-de-salsa-y-bachata"];
 
 test.describe("rutas públicas", () => {
   for (const route of PUBLIC) {

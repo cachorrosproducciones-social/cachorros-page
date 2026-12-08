@@ -1,6 +1,6 @@
 # Pendientes de producción · lista de trabajo
 
-> **Última actualización:** 2026-12-07 · Lista viva: marcá cada ítem con `[x]` y la fecha cuando se resuelva. El procedimiento completo y las reglas están en [`PASE-A-PRODUCCION.md`](PASE-A-PRODUCCION.md).
+> **Última actualización:** 2026-12-08 · Lista viva: marcá cada ítem con `[x]` y la fecha cuando se resuelva. Cómo está configurado cada servicio (valores, dónde vive cada secreto, cómo rotarlo): [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). El procedimiento completo y las reglas: [`PASE-A-PRODUCCION.md`](PASE-A-PRODUCCION.md).
 
 ## Dónde está producción hoy
 
@@ -14,18 +14,15 @@
 
 Lo hecho el 2026-12-07: migraciones 1 a 5 aplicadas (base vacía, sin datos de local), protección de acceso de Vercel desactivada (la web es pública) y variables de entorno de Vercel cargadas (ver punto 3).
 
-## 1. Terminar las migraciones (bloquea todo lo demás)
+## 1. Migraciones y asesores
 
-- [ ] Aplicar las migraciones **6 a 19**. El MCP de Supabase pide confirmación para los `drop function` que contienen y este cliente la rechazó sola, así que se preparó un script único:
-  1. Script: [`supabase/prod/00-aplicar-migraciones-06-a-19.sql`](../supabase/prod/00-aplicar-migraciones-06-a-19.sql). Contiene una copia literal de los archivos 6 a 19 de `supabase/migrations/` dentro de `begin; … commit;`, más la alineación del historial con las versiones de los archivos. Si se cambia o agrega una migración antes de correrlo, hay que regenerarlo. **Es de un solo uso: borrarlo después de aplicarlo** (si se corre dos veces, se detiene solo).
-  2. Supabase → proyecto `wbubduryxqhydzwmynne` → **SQL Editor** → pegar el script completo → **Run**. Si algo falla, no queda nada aplicado (es una sola transacción).
-  3. Verificar: **Database → Migrations** debe listar 19, con versiones `20261121191608` … `20261207140000`; **Storage** debe mostrar los buckets `comprobantes` (privado), `site-media` y `gallery` (públicos), vacíos.
-- [ ] Correr los asesores (Advisors → Security y Performance) y anotar lo que aparezca.
+- [x] 2026-12-08 · Aplicadas y verificadas las migraciones 6 a 21. Historial de 21 versiones, hasta `20261208130000`. Buckets `comprobantes` privado, `site-media` y `gallery` públicos. RLS activa en todas las tablas públicas.
+- [x] 2026-12-08 · Asesores consultados. Seguridad muestra 32 advertencias (entre ellas, funciones `SECURITY DEFINER` ejecutables desde la API) y 2 sugerencias. Rendimiento muestra 31 sugerencias (entre ellas, claves foráneas sin índice). Ambos indican cero errores. Revisar los avisos antes de habilitar la venta.
 
 ## 2. Datos mínimos para operar (después del punto 1)
 
-- [ ] **Versiones legales** (`supabase/prod/01-referencia.sql`): sin ellas el registro de compradores falla. Requiere los textos legales definitivos publicados en la web (hoy dicen «Borrador de maqueta»).
-- [ ] **Primera cuenta administradora** (`supabase/prod/02-primer-admin.sql`): la persona se registra en el sitio, confirma el correo y después se corre el script. Requiere el punto 2 anterior y el correo de Auth funcionando (punto 4).
+- [ ] **Versiones legales** (`supabase/prod/01-referencia.sql`): sin ellas `/registro` devuelve un error confirmado en los logs de Vercel. Requiere los textos legales definitivos publicados en la web (hoy dicen «Borrador de maqueta»).
+- [x] 2026-12-08 · Primera cuenta administradora creada por el propietario, confirmada y habilitada en producción. Se verificaron el rol y la auditoría.
 - [ ] Correr `supabase/prod/99-verificar.sql`: cero `FALLA`.
 - Nota: la migración 13 deja 2 filas en el carrusel de portada que apuntan a fotos de ejemplo del propio sitio (`/media/pista-0x.jpg`, CC BY de terceros). Reemplazarlas desde Panel → Portada. La migración 7 crea la fila única de ajustes del sitio. No son datos de local.
 
@@ -33,23 +30,22 @@ Lo hecho el 2026-12-07: migraciones 1 a 5 aplicadas (base vacía, sin datos de l
 
 Cargadas el 2026-12-07: `NEXT_PUBLIC_SITE_URL` (`https://cachorros-page.vercel.app`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL_INTERNAL`, `MAIL_ADAPTER=none`, `GOOGLE_REDIRECT_URI` (`https://cachorros-page.vercel.app/api/admin/drive/callback`), `JOBS_SECRET` y `GOOGLE_TOKEN_KEY` (estas dos, nuevas y distintas de las de local, de tipo *sensitive*: no se pueden volver a leer; si hacen falta para un cron, generar otra y reemplazarla).
 
-Faltan (Vercel → `cachorros-page` → Settings → Environment Variables → Production; marcar *Sensitive*):
+Restantes (Vercel → `cachorros-page` → Settings → Environment Variables → Production; marcar *Sensitive*):
 
-- [ ] `SUPABASE_SECRET_KEY`: Supabase → Project Settings → **API Keys** → clave *secret* (`sb_secret_…`). Ninguna herramienta disponible puede leerla. **Sin ella el panel, las compras y los comprobantes no funcionan.**
-- [ ] `PAYMENT_ALIAS` y `PAYMENT_HOLDER`: los mismos de `.env.local` (decisión del propietario).
-- [ ] `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: los mismos de `.env.local`.
-- [ ] `GOOGLE_MAPS_API_KEY`: **no existe en `.env.local`**. Crearla en Google Cloud (Places API «New»), restringida por API, y cargarla. Sin ella la dirección del evento se escribe a mano.
+- [x] 2026-12-07 (propietario) · `SUPABASE_SECRET_KEY`: Supabase → Project Settings → **API Keys** → clave *secret* (`sb_secret_…`). Ninguna herramienta disponible puede leerla. **Sin ella el panel, las compras y los comprobantes no funcionan.**
+- [x] 2026-12-07 (propietario) · `PAYMENT_ALIAS` y `PAYMENT_HOLDER`: los mismos de `.env.local` (decisión del propietario).
+- [x] 2026-12-07 (propietario) · `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: los mismos de `.env.local`.
 - [ ] `MAIL_FROM` y un `MAIL_ADAPTER` real: cuando se configure el correo (ver punto 6).
 - [ ] Opcional: `PROOF_RETENTION_DAYS` (por defecto 90).
-- [ ] **Volver a desplegar** después de cargarlas (Deployments → … → Redeploy): las `NEXT_PUBLIC_*` se fijan al construir.
+- [x] 2026-12-07 · Desplegado el commit `ca42f36` con esas variables; `/api/health` responde `{"app":"ok","supabase":"ok"}` (2026-12-08). **Volver a desplegar** cada vez que se cargue o cambie una variable (Deployments → … → Redeploy): las `NEXT_PUBLIC_*` se fijan al construir.
 
 ## 4. Auth en el panel de Supabase
 
 Ninguna herramienta disponible permite cambiar esta configuración: se hace a mano en el panel del proyecto `wbubduryxqhydzwmynne`. Valores (los mismos que rigen en local, `supabase/config.toml`):
 
-- [ ] **Authentication → URL Configuration:** Site URL = `https://cachorros-page.vercel.app` · Redirect URLs = `https://cachorros-page.vercel.app/**`. Cambiar ambos cuando haya dominio propio.
-- [ ] **Authentication → Sign In / Providers → Email:** registro habilitado, **Confirm email activado**, largo mínimo de contraseña **8**.
-- [ ] **Sesiones / JWT:** vencimiento del JWT 3600 s, rotación del token de renovación activada.
+- [x] 2026-12-08 · **Authentication → URL Configuration:** Site URL `https://cachorros-page.vercel.app` y callback `https://cachorros-page.vercel.app/auth/callback?next=**`. Ajustar ambos al adoptar dominio propio.
+- [x] 2026-12-08 · **Authentication → Sign In / Providers → Email:** registro y confirmación activos. Longitud mínima elevada de 6 a 8.
+- [x] 2026-12-08 · **Sesiones / JWT:** verificados 3600 s de vigencia y protección de renovación activa con 10 s de tolerancia de reutilización.
 - [ ] **SMTP propio** (Authentication → Emails → SMTP): el SMTP integrado de Supabase manda muy pocos correos por hora; sirve para probar, no para vender. Se configura junto con el punto 6.
 - [ ] Límites de frecuencia de Auth, `timebox` e `inactivity_timeout` de sesión y **MFA (TOTP) para administración** (bloquea publicar; ver `docs/SEGURIDAD-CHECKLIST.md`).
 
@@ -65,10 +61,15 @@ Ninguna herramienta disponible permite cambiar esta configuración: se hace a ma
 
 ## 7. Código desplegado
 
-- [ ] **El despliegue actual de Vercel es del commit inicial del repositorio, no del código que corre hoy en local** (hay muchos cambios sin commitear). Para que la web funcione como en local hay que commitear y subir a GitHub (solo a pedido del propietario) y esperar el despliegue automático, o volver a desplegar.
+- [ ] Aplicar la migración 22 y desplegar el ingreso de Puerta con usuario y clave. Publicar el primer evento y configurar el acceso desde la sección Puerta del panel.
+
+- [x] 2026-12-07 · El propietario subió el código actual (commit `ca42f36` «Configuraciones») y Vercel lo desplegó. Cada push a `main` despliega solo.
+- [ ] Desplegar los cambios locales de Sponsors, favicon y dirección manual con «Cómo llegar» al aprobar su publicación. El despliegue vigente sigue en `ca42f36`.
 - [ ] Programar las tareas `/api/jobs/emails` (cada pocos minutos) y `/api/jobs/cleanup` (diaria). En Vercel Hobby los cron son como máximo diarios y llaman con GET y `CRON_SECRET`, mientras que el código espera POST con `JOBS_SECRET`: decidir un programador externo o adaptar el código.
 
 ## 8. Antes de abrir la venta
+
+- [ ] Definir un hosting habilitado para uso comercial. El equipo de Vercel está en Hobby, reservado a uso personal y no comercial según sus [reglas de uso](https://vercel.com/docs/limits/fair-use-guidelines).
 
 - [ ] Recorrido mínimo del paso 13 de `PASE-A-PRODUCCION.md` (`/api/health` → `{"app":"ok","supabase":"ok"}`, registro con correo, compra de prueba, panel, puerta).
 - [ ] Bloqueos de la sección 8 de `PASE-A-PRODUCCION.md`: `robots` indexable, textos legales, fotos propias, texto de relleno, cuentas del equipo, contenido real, dominio propio.

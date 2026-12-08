@@ -5,7 +5,7 @@ import { SideScroll } from "./side-scroll";
 
 export type StaffSection =
   | "pedidos" | "eventos" | "puerta"
-  | "usuarios" | "contacto" | "portada" | "galeria" | "apariencia" | "drive";
+  | "usuarios" | "contacto" | "portada" | "galeria" | "sponsors" | "apariencia" | "drive";
 
 interface Item { key: StaffSection; href: string; label: string; icon: IconName }
 interface Group { id: string; title: string; items: Item[] }
@@ -28,6 +28,7 @@ const SITE: Group = {
     { key: "contacto", href: "/admin/sitio", label: "Contacto y redes", icon: "chat" },
     { key: "portada", href: "/admin/sitio/portada", label: "Portada", icon: "layout" },
     { key: "galeria", href: "/admin/galeria", label: "Galería", icon: "image" },
+    { key: "sponsors", href: "/admin/sponsors", label: "Sponsors", icon: "badge" },
     { key: "apariencia", href: "/admin/sitio/apariencia", label: "Apariencia", icon: "palette" },
     { key: "drive", href: "/admin/drive", label: "Archivos en Drive", icon: "folder" },
   ],

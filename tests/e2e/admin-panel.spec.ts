@@ -5,7 +5,7 @@ import { loginUI, loginStaffUI } from "./helpers";
 // Panel de administración (F08), parte que NO modifica ajustes globales: control de acceso, entradas vendidas (ahora en el detalle del evento), usuarios y roles.
 // Las pruebas que cambian contacto, portada, tema o imágenes están en admin-site.spec.ts (corren aparte y al final).
 
-const ADMIN_ONLY = ["/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia"];
+const ADMIN_ONLY = ["/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/admin/sponsors"];
 
 test.describe("control de acceso del panel de administración", () => {
   let admin: TestUser, payer: TestUser, buyer: TestUser;

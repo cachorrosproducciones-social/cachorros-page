@@ -321,14 +321,14 @@ isOneToOne: false
                   ]
                 },"scans": {
                   Row: {
-                    "event_id": string,"id": number,"operator_id": string,"result": Database["public"]['Enums']["scan_result"],"scanned_at": string,"ticket_id": string | null
+                    "event_id": string,"id": number,"operator_id": string | null,"result": Database["public"]['Enums']["scan_result"],"scanned_at": string,"station_username": string | null,"ticket_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "event_id": string,"id"?: never,"operator_id": string,"result": Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"ticket_id"?: string | null
+                    "event_id": string,"id"?: never,"operator_id"?: string | null,"result": Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"station_username"?: string | null,"ticket_id"?: string | null
                   }
                   Update: {
-                    "event_id"?: string,"id"?: never,"operator_id"?: string,"result"?: Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"ticket_id"?: string | null
+                    "event_id"?: string,"id"?: never,"operator_id"?: string | null,"result"?: Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"station_username"?: string | null,"ticket_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -375,6 +375,20 @@ isOneToOne: false
                   }
                   Update: {
                     "contact_address"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"facebook_url"?: string | null,"hero_alt"?: string,"hero_image"?: string,"hero_subtitle"?: string,"hero_title"?: string,"id"?: boolean,"instagram_url"?: string | null,"theme"?: string,"tiktok_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_message"?: string,"whatsapp_number"?: string,"youtube_url"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"sponsors": {
+                  Row: {
+                    "created_at": string,"id": string,"image_path": string | null,"name": string | null,"position": number,"show_name": boolean,"updated_at": string,"updated_by": string | null,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string | null,"position": number,"show_name"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"url"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string | null,"position"?: number,"show_name"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"url"?: string | null
                   }
                   Relationships: [
                     
@@ -523,6 +537,9 @@ isOneToOne: false
 "admin_add_gallery_item":
 { Args: { "p_alt": string,"p_event": string,"p_height": number,"p_kind": string,"p_path": string,"p_poster": string,"p_width": number }; Returns: string
                            },
+"admin_add_sponsor":
+{ Args: { "p_name": string,"p_path": string,"p_show_name": boolean,"p_url": string }; Returns: string
+                           },
 "admin_delete_media":
 { Args: { "p_id": string }; Returns: string
                            },
@@ -542,6 +559,9 @@ isOneToOne: false
 "admin_move_hero_slide":
 { Args: { "p_delta": number,"p_position": number }; Returns: undefined
                            },
+"admin_move_sponsor":
+{ Args: { "p_delta": number,"p_id": string }; Returns: undefined
+                           },
 "admin_overview":
 { Args: Record<PropertyKey, never>; Returns: {
               "orders_confirmed": number,"orders_in_review": number,"revenue_cents": number,"staff_count": number,"tickets_active": number,"tickets_entered": number,"users_count": number
@@ -555,6 +575,9 @@ isOneToOne: false
                            },
 "admin_remove_hero_slide":
 { Args: { "p_position": number }; Returns: string
+                           },
+"admin_remove_sponsor":
+{ Args: { "p_id": string }; Returns: string
                            },
 "admin_set_hero_slide":
 { Args: { "p_alt": string,"p_path": string,"p_position": number }; Returns: string
@@ -572,6 +595,9 @@ isOneToOne: false
                            },
 "admin_update_gallery_item":
 { Args: { "p_alt": string,"p_event": string,"p_id": string }; Returns: undefined
+                           },
+"admin_update_sponsor":
+{ Args: { "p_id": string,"p_name": string,"p_path"?: string,"p_remove_image"?: boolean,"p_show_name": boolean,"p_url": string }; Returns: string
                            },
 "attach_payment_proof":
 { Args: { "p_declared_at"?: string,"p_mime_type": string,"p_operation_id"?: string,"p_order_id": string,"p_size_bytes": number,"p_storage_path": string }; Returns: Database["public"]['Enums']["order_status"]
@@ -607,16 +633,28 @@ isOneToOne: false
               "proof_id": string,"storage_path": string
             }[]
                            },
+"close_door_station":
+{ Args: { "p_token_hash": string }; Returns: undefined
+                           },
 "conciliation_queue":
 { Args: Record<PropertyKey, never>; Returns: {
               "buyer_name": string,"code": string,"created_at": string,"declared_at": string,"event_title": string,"has_proof": boolean,"last_reason": string,"late": boolean,"operation_id": string,"order_id": string,"quantity": number,"status": Database["public"]['Enums']["order_status"],"total_cents": number
             }[]
+                           },
+"configure_door_station":
+{ Args: { "p_event_id"?: string,"p_password_hash"?: string }; Returns: undefined
                            },
 "current_legal_version":
 { Args: { "p_kind": Database["public"]['Enums']["legal_kind"] }; Returns: string
                            },
 "delete_stale_proof":
 { Args: { "p_proof_id": string }; Returns: undefined
+                           },
+"door_station_assignment":
+{ Args: Record<PropertyKey, never>; Returns: string | null
+                           },
+"door_station_password":
+{ Args: Record<PropertyKey, never>; Returns: string | null
                            },
 "door_stats":
 { Args: { "p_event_id": string }; Returns: {
@@ -635,11 +673,19 @@ isOneToOne: false
 "has_current_acceptance":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"open_door_station":
+{ Args: { "p_password_hash": string,"p_token_hash": string }; Returns: boolean
+                           },
 "purge_rate_limits":
 { Args: { "p_older_than_seconds"?: number }; Returns: number
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"read_door_station":
+{ Args: { "p_token_hash": string }; Returns: {
+              "code": string,"entered_n": number,"id": string,"starts_at": string,"title": string,"total_n": number
+            }[]
                            },
 "reconcile_order":
 { Args: { "p_amount_cents"?: number,"p_decision": string,"p_external_id"?: string,"p_order_id": string,"p_reason"?: string,"p_settled_at"?: string }; Returns: Database["public"]['Enums']["order_status"]
@@ -649,6 +695,11 @@ isOneToOne: false
                            },
 "reserve_tickets":
 { Args: { "p_event_id": string,"p_idempotency_key": string,"p_items": Json }; Returns: string
+                           },
+"scan_door_station":
+{ Args: { "p_code": string,"p_event_id": string,"p_token_hash": string }; Returns: {
+              "entered_n": number,"first_scanned_at": string | null,"outcome": Database["public"]['Enums']["scan_result"],"ticket_seq": number | null,"ticket_total": number | null,"total_n": number,"type_name": string | null
+            }[]
                            },
 "staff_orders":
 { Args: { "p_event"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_section": string,"p_sort"?: string,"p_status"?: string,"p_to"?: string }; Returns: {

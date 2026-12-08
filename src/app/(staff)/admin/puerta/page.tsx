@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DoorAccessForm } from "@/components/door-access-form";
 import { DoorStation } from "@/components/door-station";
-import { StaffPage } from "@/components/staff-page";
+import { Panel, StaffPage } from "@/components/staff-page";
 import { requireStaff } from "@/lib/auth";
 import { doorEvents, pickDoorEvent } from "@/lib/door";
 
@@ -15,10 +16,18 @@ export default async function AdminDoorPage({ searchParams }: { searchParams: Pr
   const raw = (await searchParams).evento;
   if (raw && !CODE.test(raw)) notFound();
   const { supabase } = await requireStaff("/admin/puerta", ["admin"]);
-  const events = await doorEvents(supabase, [{ role: "admin", event_id: null }]);
+  const [events, assignment] = await Promise.all([
+    doorEvents(supabase, [{ role: "admin", event_id: null }]),
+    supabase.rpc("door_station_assignment"),
+  ]);
   const picked = await pickDoorEvent(supabase, events, raw);
   return (
     <StaffPage current="puerta" title="Puerta" lead="Elegí el evento y escaneá los QR de las entradas vendidas. Solo aparecen los eventos activos por fecha." width="narrow">
+      {assignment.error ? null : (
+        <Panel title="Acceso con usuario puerta" id="acceso-puerta">
+          <div className="pnl__pad"><DoorAccessForm events={events} eventId={assignment.data} /></div>
+        </Panel>
+      )}
       <DoorStation base="/admin/puerta" events={events} picked={picked} embedded />
     </StaffPage>
   );

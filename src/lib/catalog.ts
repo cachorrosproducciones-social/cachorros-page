@@ -76,6 +76,12 @@ async function getEventBySlugUncached(slug: string): Promise<PublicEvent | null>
   return data ? toEvent(data) : null;
 }
 
+export const getEventVenueAddress = cached("catalog:venue-address", async (slug: string): Promise<string | null> => {
+  const { data } = await createPublicClient().from("events").select("venues(address)").eq("slug", slug).maybeSingle();
+  const venue = data?.venues;
+  return (Array.isArray(venue) ? venue[0]?.address : venue?.address)?.trim() || null;
+});
+
 /** Primera fecha con venta abierta (para los llamados a la acción de la portada). */
 export function pickNextOnSale(events: PublicEvent[]): PublicEvent | null {
   return events.find((e) => e.saleStatus === "a_la_venta") ?? events.find((e) => e.saleStatus === "proximamente") ?? events[0] ?? null;

@@ -2,7 +2,7 @@
 
 > **Si llegás acá desde otro chat u otra IA: leé este archivo primero, entero.** Es una *foto* de cómo está el proyecto hoy. El *historial* (qué se hizo y cuándo) está en [`ENTREGA-Y-CONTINUIDAD.md`](ENTREGA-Y-CONTINUIDAD.md).
 >
-> **Última actualización:** 2026-12-07 · **Última verificación contra el código y las pruebas:** 2026-12-06 (sección 6).
+> **Última actualización:** 2026-12-08 · **Última verificación contra el código y las pruebas:** 2026-12-06 (sección 6).
 
 ## ⚠ Esta documentación está VIVA: actualizala a medida que trabajes
 
@@ -72,11 +72,11 @@ docker compose --env-file .env.docker up -d --build web
 | Ruta | Qué hay |
 |---|---|
 | `src/app/(site)/` | Sitio público y cuenta del comprador: `/`, `/eventos`, `/eventos/[slug]`, `/galeria`, `/comprar/[slug]`, `/cuenta`, `/cuenta/entradas`, `/cuenta/pedidos/[code]`, `/cuenta/aceptar`, `/cuenta/nueva-clave`, `/ingresar`, `/registro`, `/recuperar`, `/condiciones`, `/privacidad`. |
-| `src/app/(staff)/` | Panel y puerta: `/admin` (Pedidos), `/admin/{eventos,eventos/[id],puerta,usuarios,galeria,drive,sitio,sitio/portada,sitio/apariencia}`, `/admin/ingresar`, `/admin/salir`, `/puerta` (y `/puerta/[evento]`, que solo redirige). |
-| `src/app/api/` | `health`, `admin/{comprobante/[code],imagen,galeria,galeria/preparar,drive/*}`, `pedidos/[code]/comprobante`, `jobs/{emails,cleanup}`. |
+| `src/app/(staff)/` | Panel y puerta: `/admin` (Pedidos), `/admin/{eventos,eventos/[id],puerta,usuarios,galeria,sponsors,drive,sitio,sitio/portada,sitio/apariencia}`, `/admin/ingresar`, `/admin/salir`, `/puerta` (y `/puerta/[evento]`, que solo redirige). |
+| `src/app/api/` | `health`, `admin/{comprobante/[code],imagen,sponsor,galeria,galeria/preparar,drive/*}`, `pedidos/[code]/comprobante`, `jobs/{emails,cleanup}`. |
 | `src/app/auth/` | `callback` (enlaces de correo) y `logout` (sesión de comprador). |
-| `src/components/` | UI. Landing: `landing.tsx`, `hero-carousel.tsx`, `scroll-motion.tsx`, `marquee.tsx`, `reveal.tsx`. Panel: `staff-page.tsx` (armazón), `staff-ui.tsx`, `staff-side.tsx`, `orders-workspace.tsx`, `event-admin.tsx`, `users-admin.tsx`, `hero-slides.tsx`, `image-replacer.tsx`. |
-| `src/lib/` | `auth.ts` (guardas), `supabase/` (clientes y cookies), `catalog.ts`, `orders.ts`, `tickets.ts`, `site-settings.ts`, `gallery.ts` (+ `gallery-shared.ts`, `gallery-client.ts`), `themes.ts`, `mail.ts`, `drive/`, `rate-limit.ts`, `origin.ts`, `files.ts`, `format.ts`. |
+| `src/components/` | UI. Landing: `landing.tsx`, `hero-carousel.tsx`, `scroll-motion.tsx`, `marquee.tsx`, `reveal.tsx`, `sponsors-band.tsx` + `sponsors-strip.tsx` (tira «Nos acompañan»). Panel: `staff-page.tsx` (armazón), `staff-ui.tsx`, `staff-side.tsx`, `orders-workspace.tsx`, `event-admin.tsx`, `users-admin.tsx`, `hero-slides.tsx`, `sponsors-admin.tsx`, `image-replacer.tsx`. |
+| `src/lib/` | `auth.ts` (guardas), `supabase/` (clientes y cookies), `catalog.ts`, `orders.ts`, `tickets.ts`, `site-settings.ts`, `gallery.ts` (+ `gallery-shared.ts`, `gallery-client.ts`), `sponsors.ts` (+ `sponsors-shared.ts`), `themes.ts`, `mail.ts`, `drive/`, `rate-limit.ts`, `origin.ts`, `files.ts`, `format.ts`. |
 | `supabase/` | `migrations/` (fuente de verdad del esquema), `tests/database/` (pgTAP), `seed.sql` (**solo local**), `prod/` (scripts manuales de producción), `config.toml` (**solo local**). |
 | `tests/` | `unit/`, `integration/`, `e2e/`, `helpers/`. |
 | `docs/`, `design/` | Documentación y propuesta de diseño (ver sección 9). |
@@ -102,6 +102,7 @@ docker compose --env-file .env.docker up -d --build web
 | Área | Estado | Notas |
 |---|---|---|
 | Sitio público (landing, agenda, ficha, galería) | Verificado en local | Landing rediseñada con carrusel y animaciones de scroll. |
+| Sponsors (`/admin/sponsors` y tira «Nos acompañan» de la portada) | Verificado en local (2026-12-08) | Logo y nombre opcionales pero no ambos vacíos (sin logo, el nombre se muestra como marca escrita; con logo, el nombre se puede ocultar), un enlace opcional, orden, hasta 40. Tira oscura siempre en loop (se repite para cubrir el ancho); sin botón de pausa (decisión del propietario): se frena con el puntero y con el teclado y queda quieta con «reducir movimiento». Migraciones 20 y 21 aplicadas en producción. La interfaz de Sponsors está en cambios locales pendientes de despliegue. |
 | Cuenta del comprador, compra por transferencia, comprobantes privados | Verificado en local | Reserva de 30 min, precio congelado, un solo uso de cada QR. |
 | Conciliación manual y «Pedidos» (Pendientes/Confirmados) | Verificado en local | La conciliación es **manual**: cada pedido abre una ventana con la decisión (Confirmar, Observar o Rechazar; desde el 2026-12-07 sin cotejo del movimiento ni justificación, por decisión del propietario). La carga de reportes de Mercado Pago se retiró del panel el 2026-12-06 (ver `docs/DECISION-REQ10.md`). |
 | Entradas con QR y puerta | Verificado en local | Probado con diez escáneres leyendo el mismo QR a la vez (un solo ingreso aceptado); **no** probado con celulares físicos por HTTPS. |
@@ -114,22 +115,22 @@ docker compose --env-file .env.docker up -d --build web
 | Sesiones separadas sitio/panel | Verificado en local | Pruebas e2e dedicadas en `admin-access.spec.ts`. |
 | Google Drive | **Sin probar con cuenta real** | Ver `ENTREGA-Y-CONTINUIDAD.md` (registro 2026-12-03). |
 | Devoluciones / arrepentimiento | **Apagadas** | Decisión del propietario; reversibles por migración nueva. |
-| **Producción** | **No existe** | Ver `docs/PASE-A-PRODUCCION.md`. |
+| **Producción** | **Parcial** (migraciones 1 a 5) | Ver sección 5, `docs/PENDIENTES-PRODUCCION.md` y `docs/PASE-A-PRODUCCION.md`. |
 
 ## 5. Pendientes y decisiones abiertas
 
-**Producción en marcha (2026-12-07):** Supabase `wbubduryxqhydzwmynne` y Vercel `cachorros-page` (`https://cachorros-page.vercel.app`, público), ambos en la cuenta de Cachorros. Migraciones 1 a 5 aplicadas; faltan las 6 a 19, la clave secreta y otras variables, Auth, Drive y Maps. Todo listado en [`docs/PENDIENTES-PRODUCCION.md`](docs/PENDIENTES-PRODUCCION.md). **El CLI de Supabase y el de Vercel de esta computadora están iniciados en otras cuentas:** no usarlos para producción.
+**Producción verificada (2026-12-08):** Vercel sirve `ca42f36` en `https://cachorros-page.vercel.app`. `/api/health` confirma la conexión a Supabase `wbubduryxqhydzwmynne`. Las 21 migraciones están aplicadas y las redirecciones de Auth apuntan al sitio público. `/registro` falla hasta que haya versiones legales vigentes. También faltan la primera cuenta administradora, el correo de producción y las integraciones pendientes. El árbol de trabajo local contiene cambios de Sponsors y favicon posteriores al despliegue. Ver [`docs/PRODUCCION-CONFIGURACION.md`](docs/PRODUCCION-CONFIGURACION.md) y [`docs/PENDIENTES-PRODUCCION.md`](docs/PENDIENTES-PRODUCCION.md). Los CLI locales de Supabase y Vercel están iniciados en otras cuentas.
 
 **Bloquean publicar** (detalle en `docs/PASE-A-PRODUCCION.md`, sección 8): adaptador de correo de producción (hoy no existe); pasar `robots` a indexable; textos legales definitivos (hoy «Borrador de maqueta»); `PAYMENT_ALIAS`/`PAYMENT_HOLDER` reales; fotos propias en lugar de las CC BY de terceros; MFA de administración; valores de sesión y límites de Auth remotos; destino de despliegue (no hay `netlify.toml`; hay `Dockerfile`); cuentas reales del equipo; contenido real.
 
 **Funcionalidad que falta aunque no bloquee:**
-- **Salones:** ya no hay selector. Cada evento lleva una **dirección** (campo con sugerencias de Google Maps vía `/api/admin/lugares`, `GOOGLE_MAPS_API_KEY`); el servidor busca o crea la fila de `venues` con ese nombre y ciudad. **Sin la clave la dirección se escribe a mano como «Nombre, Ciudad»; la integración con Google no se probó contra la API real (no hay clave), solo con respuestas simuladas.** Los salones que quedan sin eventos no se limpian solos. No se guarda `place_id` ni coordenadas (no hay mapa ni enlace a Maps todavía).
+- **Salones:** el panel pide nombre, localidad y dirección manual. La ficha pública muestra la dirección guardada con «Cómo llegar», un enlace a Google Maps sin configuración de API ni facturación. Si falta calle y número, usa el nombre del salón y la localidad. El servidor reutiliza el salón por nombre y localidad.
+- **Acceso Puerta sin correo:** cuenta `puerta` con una clave y un evento asignado desde `/admin/puerta`. Acceso separado del panel. Requiere aplicar la migración 22 y desplegar el código.
 - **No hay pantalla para publicar versiones legales** (`legal_documents`): hoy solo por SQL (`supabase/prod/01-referencia.sql`).
-- Favicon: `/favicon.ico` responde 404 (error de consola inofensivo en todas las páginas).
 - Historia («Siete años bailando»): los datos que muestra (7 años desde agosto de 2019, salsa y bachata, salones de Paravachasca) salen de PRODUCT.md; si el propietario quiere sumar hitos (primer evento, salones, colaboraciones) hay que pedírselos, no inventarlos.
 - Prueba de carga y consumo contra los planes (`docs/PRESUPUESTO-Y-LIMITES.md`).
 
-**Riesgo de continuidad:** el repositorio Git existe (remoto `cachorrosproducciones-social/cachorros-page`) pero tiene un solo commit inicial y casi todo el trabajo está **sin commitear**: Vercel despliega esa versión vieja. Commits y subidas **solo a pedido del propietario**; es muy recomendable pedirlo.
+**Repositorio:** Git en `cachorrosproducciones-social/cachorros-page`, rama `main`. **Cada push a `main` se despliega solo en producción (Vercel).** Commits y subidas **solo a pedido del propietario**.
 
 ## 6. Verificación (2026-12-06)
 
@@ -180,6 +181,8 @@ docker compose --env-file .env.docker up -d --build web
 | **`ESTADO-ACTUAL.md`** (este) | Foto actual y reglas de mantenimiento. **Empezar acá.** |
 | [`ENTREGA-Y-CONTINUIDAD.md`](ENTREGA-Y-CONTINUIDAD.md) | Historial: un registro por avance, con cambios, decisiones, comandos y resultados. |
 | [`docs/PASE-A-PRODUCCION.md`](docs/PASE-A-PRODUCCION.md) | Runbook de migraciones, datos de referencia, configuración y bloqueos de salida. |
+| [`docs/PRODUCCION-CONFIGURACION.md`](docs/PRODUCCION-CONFIGURACION.md) | Foto de producción: cuentas, Supabase (migraciones, Storage, Auth), Vercel (proyecto, variables, cron), Google Drive y Maps, correo, dónde vive cada secreto y cómo rotarlo. |
+| [`docs/PENDIENTES-PRODUCCION.md`](docs/PENDIENTES-PRODUCCION.md) | Lista de tareas para terminar el pase a producción. |
 | [`supabase/prod/README.md`](supabase/prod/README.md) | Scripts SQL manuales de producción y su verificación. |
 | [`PRODUCT.md`](PRODUCT.md) · [`SDD.md`](SDD.md) | Producto, requisitos numerados, arquitectura y criterios de aceptación. |
 | [`DESIGN.md`](DESIGN.md) | Sistema visual **implementado** (manda el código si hay diferencias). |

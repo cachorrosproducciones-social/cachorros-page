@@ -1,6 +1,6 @@
 # Pase a producción · migraciones, datos y configuración
 
-> **Última actualización:** 2026-12-07 · **Estado de producción:** proyecto de Supabase `wbubduryxqhydzwmynne` (cuenta de Cachorros), con las migraciones **1 a 5** aplicadas el 2026-12-07 vía MCP. Las 6 a 19 se aplican con `supabase/prod/00-aplicar-migraciones-06-a-19.sql`. Hosting: Vercel, proyecto `cachorros-page`. Lista de trabajo: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md). No hay proyecto vinculado al CLI (`supabase/.temp/project-ref` no existe; el CLI local está iniciado en otra cuenta).
+> **Última actualización:** 2026-12-08 · **Estado de producción:** proyecto de Supabase `wbubduryxqhydzwmynne` (cuenta de Cachorros), con las migraciones **1 a 5** aplicadas el 2026-12-07 vía MCP. Las 6 a 21 se aplican con `supabase/prod/00-aplicar-migraciones-06-a-21.sql`. Hosting: Vercel, proyecto `cachorros-page`. Configuración de cada servicio: [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). Lista de trabajo: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md). No hay proyecto vinculado al CLI (`supabase/.temp/project-ref` no existe; el CLI local está iniciado en otra cuenta).
 > **DOCUMENTO VIVO.** Actualizalo en el mismo cambio en que ocurra algo de esta lista:
 > - agregás una **migración** → sumá una fila a la tabla de la sección 3;
 > - el código lee una **variable de entorno** nueva → sumala a la sección 7 y a [`.env.example`](../.env.example);
@@ -19,7 +19,7 @@
 
 ## 1. Dónde estamos hoy
 
-- 18 migraciones en `supabase/migrations/`, **todas aplicadas en la base local** y **ninguna en remoto** (no hay remoto).
+- 21 migraciones en `supabase/migrations/`, todas registradas con sus versiones de archivo en Supabase de producción al 2026-12-08.
 - Verificado el 2026-12-06: `npx supabase db diff --schema public,storage` → *«No schema changes found»*. Es decir, **las migraciones reproducen exactamente el esquema local**: no hay cambios hechos a mano que falten en un archivo. Volvé a correrlo antes de cada pase.
 - Una base remota recién creada **no queda lista para operar** solo con las migraciones (sección 4).
 
@@ -44,20 +44,23 @@
 | 3 | `20261121221113_orders_inventory_proofs_reconciliation` | Pedidos, inventario sin sobreventa, comprobantes, conciliación manual, auditoría. **Crea el bucket privado `comprobantes`.** | Bucket | Aplicada 2026-12-07 |
 | 4 | `20261121225744_batch_quota_guard` | El cupo de una tanda no puede bajar de lo ya retenido. | No | Aplicada 2026-12-07 |
 | 5 | `20261121235224_tickets_door_refunds_outbox` | Tickets con QR de ingreso único, puerta, bandeja de correo (`email_outbox`). | No | Aplicada 2026-12-07 |
-| 6 | `20261122184405_rate_limits_retention_operation` | Límite de frecuencia compartido, retención de comprobantes abandonados. | No | Pendiente |
-| 7 | `20261125010335_site_admin_panel` | Ajustes del sitio, biblioteca de medios, funciones `admin_*`. **Crea el bucket público `site-media` y la fila única de `site_settings`.** | Fila + bucket | Pendiente |
-| 8 | `20261125231453_disable_regret_requests` | Apaga las solicitudes de arrepentimiento (decisión del propietario). No borra datos; reversible. | No | Pendiente |
-| 9 | `20261125232013_disable_refunds` | Apaga las devoluciones. No borra datos; reversible. | No | Pendiente |
-| 10 | `20261126002321_staff_orders` | Pantalla unificada «Pedidos»: consultas de solo lectura. | No | Pendiente |
-| 11 | `20261126140000_hero_sin_fusiones` | Corrige el texto por defecto de la portada (solo si sigue siendo el original). | Actualiza 1 fila | Pendiente |
-| 12 | `20261203130000_drive_connection` | Conexión a Google Drive (token cifrado; solo `service_role`). | No | Pendiente |
-| 13 | `20261205120000_hero_slides` | Carrusel de portada: tabla `hero_slides` (1 a 3 imágenes) y funciones de administración. | **Inserta 2 filas** (ver nota) | Pendiente |
-| 14 | `20261206120000_admin_event_capacity` | `admin_event_capacity()`: cupo y retenidas por evento en una consulta. | No | Pendiente |
-| 15 | `20261206130000_batch_sin_limite` | `admin_event_capacity()` ignora las tandas «sin límite de cupo» (cupo = 1.000.000, ver `src/lib/batches.ts`). | No | Pendiente |
-| 16 | `20261206140000_event_capacity_por_pagina` | `admin_event_capacity(p_events uuid[] default null)`: calcula el cupo solo de los eventos de la página que se muestra (la lista de Eventos pagina de a 15). | No | Pendiente |
-| 17 | `20261207120000_event_code` | Columna `events.code` (código corto e incremental `cs0001`, `cs0002`…, con secuencia propia, única e inmutable) para las direcciones del panel. Los eventos existentes se numeran por fecha de creación. | No | Pendiente |
-| 18 | `20261207130000_conciliacion_sin_cotejo` | Conciliación sin cotejo ni justificación obligatorios (decisión del propietario): quita `reconciliations_check` y reemplaza `reconcile_order` (misma firma) con movimiento y motivo opcionales; si llega un movimiento se siguen validando monto exacto y unicidad. | No | Pendiente |
-| 19 | `20261207140000_gallery_items` | Galería estilo Pinterest: bucket público `gallery` (tope 50 MB por archivo; JPG, PNG, WebP, MP4, WebM), tabla `gallery_items` (foto o video con medidas, cuadro fijo del video, descripción y edición opcionales, orden) y funciones de administración auditadas. **En el proyecto remoto, revisar que el tope de subida del plan permita 50 MB** (Storage › Settings). | No | Pendiente |
+| 6 | `20261122184405_rate_limits_retention_operation` | Límite de frecuencia compartido, retención de comprobantes abandonados. | No | Aplicada 2026-12-08 |
+| 7 | `20261125010335_site_admin_panel` | Ajustes del sitio, biblioteca de medios, funciones `admin_*`. **Crea el bucket público `site-media` y la fila única de `site_settings`.** | Fila + bucket | Aplicada 2026-12-08 |
+| 8 | `20261125231453_disable_regret_requests` | Apaga las solicitudes de arrepentimiento (decisión del propietario). No borra datos; reversible. | No | Aplicada 2026-12-08 |
+| 9 | `20261125232013_disable_refunds` | Apaga las devoluciones. No borra datos; reversible. | No | Aplicada 2026-12-08 |
+| 10 | `20261126002321_staff_orders` | Pantalla unificada «Pedidos»: consultas de solo lectura. | No | Aplicada 2026-12-08 |
+| 11 | `20261126140000_hero_sin_fusiones` | Corrige el texto por defecto de la portada (solo si sigue siendo el original). | Actualiza 1 fila | Aplicada 2026-12-08 |
+| 12 | `20261203130000_drive_connection` | Conexión a Google Drive (token cifrado; solo `service_role`). | No | Aplicada 2026-12-08 |
+| 13 | `20261205120000_hero_slides` | Carrusel de portada: tabla `hero_slides` (1 a 3 imágenes) y funciones de administración. | **Inserta 2 filas** (ver nota) | Aplicada 2026-12-08 |
+| 14 | `20261206120000_admin_event_capacity` | `admin_event_capacity()`: cupo y retenidas por evento en una consulta. | No | Aplicada 2026-12-08 |
+| 15 | `20261206130000_batch_sin_limite` | `admin_event_capacity()` ignora las tandas «sin límite de cupo» (cupo = 1.000.000, ver `src/lib/batches.ts`). | No | Aplicada 2026-12-08 |
+| 16 | `20261206140000_event_capacity_por_pagina` | `admin_event_capacity(p_events uuid[] default null)`: calcula el cupo solo de los eventos de la página que se muestra (la lista de Eventos pagina de a 15). | No | Aplicada 2026-12-08 |
+| 17 | `20261207120000_event_code` | Columna `events.code` (código corto e incremental `cs0001`, `cs0002`…, con secuencia propia, única e inmutable) para las direcciones del panel. Los eventos existentes se numeran por fecha de creación. | No | Aplicada 2026-12-08 |
+| 18 | `20261207130000_conciliacion_sin_cotejo` | Conciliación sin cotejo ni justificación obligatorios (decisión del propietario): quita `reconciliations_check` y reemplaza `reconcile_order` (misma firma) con movimiento y motivo opcionales; si llega un movimiento se siguen validando monto exacto y unicidad. | No | Aplicada 2026-12-08 |
+| 19 | `20261207140000_gallery_items` | Galería estilo Pinterest: bucket público `gallery` (tope 50 MB por archivo; JPG, PNG, WebP, MP4, WebM), tabla `gallery_items` (foto o video con medidas, cuadro fijo del video, descripción y edición opcionales, orden) y funciones de administración auditadas. **En el proyecto remoto, revisar que el tope de subida del plan permita 50 MB** (Storage › Settings). | No | Aplicada 2026-12-08 |
+| 20 | `20261208120000_sponsors` | Sponsors de la portada: tabla `sponsors` (logo obligatorio en el bucket `site-media`, nombre opcional con opción de ocultarlo, un enlace http/https opcional, orden, tope de 40), lectura pública sin `updated_by`, funciones de administración auditadas (`admin_add_sponsor`, `admin_update_sponsor`, `admin_move_sponsor`, `admin_remove_sponsor`) y reemplaza `admin_delete_media` (misma firma) para no borrar un logo en uso. | No | Aplicada 2026-12-08 |
+| 21 | `20261208130000_sponsors_logo_o_nombre` | El logo deja de ser obligatorio: `image_path` admite null con la restricción `sponsors_logo_o_nombre` (logo o nombre, nunca ambos vacíos; error `sponsor_vacio`). `admin_add_sponsor` y `admin_remove_sponsor` reemplazadas (misma firma); `admin_update_sponsor` cambia de firma (suma `p_remove_image` para quitar el logo): se borra y se vuelve a crear. | No | Aplicada 2026-12-08 |
+| 22 | `20261208164714_door_station_accounts` | Acceso Puerta con el usuario `puerta`, clave local de la aplicación y sesión limitada a un evento. Registra las lecturas de QR por estación. | No | Pendiente |
 
 **Nota sobre la #13 (importante).** Siembra el carrusel con la imagen de portada actual de `site_settings` (en una base nueva es `/media/pista-02.jpg`) y, si no está, agrega `/media/pista-01.jpg`. Las dos son **fotos de ejemplo de terceros (CC BY)**. No se edita la migración; **después del pase hay que reemplazarlas desde Panel → Portada** (el script `99-verificar.sql` lo marca como `INFO` en el control 13).
 
@@ -137,7 +140,6 @@ Definidas en [`.env.example`](../.env.example) (verificado contra el código el 
 | `MAIL_ADAPTER`, `MAIL_FROM` | **Sí** (ver bloqueo) | Hoy el adaptador solo admite `mailpit` (local) o `none`. **No existe adaptador de producción.** |
 | `JOBS_SECRET` | **Sí** | Habilita `/api/jobs/emails` y `/api/jobs/cleanup`. Largo y aleatorio. |
 | `PROOF_RETENTION_DAYS` | No | Por defecto 90. El plazo legal lo confirma el propietario. |
-| `GOOGLE_MAPS_API_KEY` | Opcional (recomendado) | Sugerencias de dirección al crear/editar eventos (Places API «New», solo servidor). Restringila por API; sin ella la dirección se escribe a mano. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TOKEN_KEY` | Solo si se usa Drive | `GOOGLE_TOKEN_KEY` se genera **una vez** y se conserva: si se pierde, hay que volver a conectar Drive. |
 
 Sin uso en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL` (solo local) y `MERCADOPAGO_ACCESS_TOKEN` (reservada; el código no la lee: la carga de reportes de Mercado Pago se retiró).
@@ -160,4 +162,4 @@ Marcá cada uno con fecha cuando se resuelva. **Ninguno está resuelto.**
 | ~~Destino de despliegue sin decidir~~ | **Resuelto 2026-12-07:** Vercel (plan Hobby), proyecto `cachorros-page`, conectado al repositorio de GitHub. Variables cargadas en parte: ver `docs/PENDIENTES-PRODUCCION.md`. Falta medir el consumo contra los planes (`docs/PRESUPUESTO-Y-LIMITES.md`). | — |
 | **Cuentas del equipo** | Crear las cuentas reales (admin, pagos, puerta por evento). El personal que hoy usa `/admin` **tiene que volver a ingresar una vez** porque la sesión del panel pasó a una cookie propia (`sb-cachorros-staff-token`). | `/admin/usuarios` |
 | **Contenido real** | Primer evento, precios, salón y fechas reales; contactos y redes en Panel → Contacto y redes. | Panel |
-| **Repositorio Git** | Hay repositorio (`cachorrosproducciones-social/cachorros-page`) con un solo commit inicial; el trabajo actual está **sin commitear**, así que Vercel despliega una versión vieja. Commit y subida solo a pedido del propietario. | — |
+| ~~Repositorio Git~~ | **Resuelto 2026-12-07:** repositorio `cachorrosproducciones-social/cachorros-page`; el código actual se subió (commit `ca42f36`) y está desplegado. Cada push a `main` despliega solo. | — |

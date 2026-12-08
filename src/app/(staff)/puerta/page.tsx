@@ -4,6 +4,7 @@ import { DoorStation } from "@/components/door-station";
 import { StaffLoginScreen } from "@/components/staff-login-screen";
 import { StaffTopbar } from "@/components/staff-topbar";
 import { doorEvents, pickDoorEvent } from "@/lib/door";
+import { readDoorStation } from "@/lib/door-station-auth";
 import { getStaffUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Puerta" };
@@ -23,7 +24,17 @@ export default async function DoorHome({ searchParams }: { searchParams: Promise
   if (raw && !code) notFound();
   const { supabase, user } = await getStaffUser();
   if (!user) {
-    return <StaffLoginScreen next={code ? `/puerta?evento=${code}` : "/puerta"} tag="Puerta" claim="Que empiece la noche" detail="Elegí el evento y escaneá los QR de las entradas. Solo para el equipo de Cachorros." cta="Ingresar a la puerta" />;
+    const station = await readDoorStation();
+    if (station) {
+      if (code && code !== station.event.code) notFound();
+      return (
+        <>
+          <StaffTopbar station />
+          <DoorStation base="/puerta" events={[station.event]} picked={station} />
+        </>
+      );
+    }
+    return <StaffLoginScreen door next={code ? `/puerta?evento=${code}` : "/puerta"} tag="Puerta" claim="Que empiece la noche" detail="Elegí el evento y escaneá los QR de las entradas. Solo para el equipo de Cachorros." cta="Ingresar a la puerta" />;
   }
   const { data: roles, error } = await supabase.from("staff_roles").select("role, event_id");
   if (error) throw new Error(`No se pudieron leer los roles: ${error.message}`);

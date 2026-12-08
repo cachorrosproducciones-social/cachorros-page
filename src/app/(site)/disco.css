@@ -195,3 +195,6 @@
   .shell .foot__base{grid-template-columns:auto 1fr auto;align-items:center;gap:2rem;padding-right:calc(64px + 1.5rem)}
 }
 .shell .foot__rows .social a{display:grid;place-items:center;min-height:48px}
+
+/* ---------- Nos acompañan (sponsors): rótulos en la voz condensada de los créditos ---------- */
+.shell :is(.lp-sponsors__kicker,.spn__name){font-stretch:var(--wd-label)}

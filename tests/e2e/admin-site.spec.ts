@@ -264,7 +264,7 @@ test("portada en carrusel: hasta 3 imágenes que se reemplazan, agregan, ordenan
   // sitio público: dos fotos en loop continuo, sin pausa; indicador chico abajo que también lleva a cada foto; contenido centrado
   const live = await publicPage(page);
   await expect(live.p.getByRole("list", { name: "Fotos de la portada" }).getByRole("button")).toHaveCount(2);
-  await expect(live.p.getByRole("button", { name: /Pausar|Reproducir/ })).toHaveCount(0);
+  await expect(live.p.locator("section.lp-hero").getByRole("button", { name: /Pausar|Reproducir/ })).toHaveCount(0); // el héroe no tiene pausa (la tira de sponsors sí)
   await live.p.getByRole("button", { name: "Ver la foto 2 de 2" }).click();
   await expect(live.p.locator(".lp-hero__slide").nth(1)).toHaveAttribute("data-active", "true");
   await live.p.mouse.click(5, 5); // el clic con el mouse no frena el loop; después de la última vuelve a la primera

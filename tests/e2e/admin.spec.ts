@@ -9,12 +9,15 @@ test.describe("gestión de eventos (administración)", () => {
   let admin: TestUser;
   let pay: TestUser;
   const created: string[] = [];
+  const venueName = `Salón de prueba ${randomUUID().slice(0, 6)}`;
+  const editedVenue = `Club Nuevo ${randomUUID().slice(0, 6)}`;
+  const testVenue = `Salón Los Aromos ${randomUUID().slice(0, 6)}`;
   /** La dirección del editor lleva el código corto (cs0001…); las consultas usan el id interno. */
   const idFromUrl = async (page: import("@playwright/test").Page) => (await adminClient().from("events").select("id").eq("code", page.url().split("/").pop()!).single()).data!.id;
   test.beforeAll(async () => { [admin, pay] = await Promise.all([createUser({ role: "admin" }), createUser({ role: "payments" })]); });
   test.afterAll(async () => {
     for (const id of created) await dropTestEvent(id);
-    await adminClient().from("venues").delete().or("name.eq.Salón de prueba,name.eq.Club Nuevo,name.eq.Salón Los Aromos"); // salones que crearon las pruebas
+    await adminClient().from("venues").delete().in("name", [venueName, editedVenue, testVenue]); // salones que crearon las pruebas
     await Promise.all([deleteUser(admin.id), deleteUser(pay.id)]);
   });
 
@@ -31,12 +34,13 @@ test.describe("gestión de eventos (administración)", () => {
     await expect(nuevo.getByLabel("Enlace (slug)")).toHaveCount(0);
     await expect(nuevo.getByLabel("Estado")).toHaveCount(0);
     await expect(nuevo.getByLabel(/Pausar la venta/)).toHaveCount(0);
-    await expect(nuevo.getByRole("combobox", { name: "Dirección del salón" })).toBeVisible();
+    await expect(nuevo.getByRole("textbox", { name: "Dirección del salón" })).toBeVisible();
     await nuevo.getByRole("button", { name: "Crear evento" }).click();
-    await expect(nuevo.getByText("Escribí la dirección del salón")).toBeVisible(); // validación junto al campo
+    await expect(nuevo.getByText("Completá el nombre del salón y la localidad.")).toBeVisible(); // validación junto al campo
     await nuevo.getByLabel("Nombre del evento").fill(title);
     await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-03-06T22:00");
-    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de prueba, Alta Gracia");
+    await nuevo.getByLabel("Nombre del salón").fill(venueName);
+    await nuevo.getByLabel("Localidad").fill("Alta Gracia");
     await nuevo.getByRole("button", { name: "Crear evento" }).click();
     await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
     const id = await idFromUrl(page);
@@ -45,7 +49,9 @@ test.describe("gestión de eventos (administración)", () => {
     // No hay borrador: el público lo ve de inmediato, con el salón escrito.
     const anon = await (await browser.newContext()).newPage();
     expect((await anon.goto(`/eventos/${slug}`))?.status()).toBe(200);
-    await expect(anon.getByText("Salón de prueba, Alta Gracia").first()).toBeVisible();
+    await expect(anon.getByText(`${venueName}, Alta Gracia`).first()).toBeVisible();
+    const fallback = new URL((await anon.getByRole("link", { name: /Cómo llegar/ }).getAttribute("href"))!);
+    expect(fallback.searchParams.get("destination")).toBe(`${venueName}, Alta Gracia, Argentina`);
     await expect(page.getByLabel("Estado", { exact: true })).toHaveCount(0);
 
     // Agregar una tanda.
@@ -62,11 +68,15 @@ test.describe("gestión de eventos (administración)", () => {
     await expect(anon.getByText("Entradas a la venta").first()).toBeVisible();
 
     // Cambiar la dirección se refleja en el sitio; el enlace no cambia.
-    await page.getByRole("combobox", { name: "Dirección del salón" }).fill("Club Nuevo, Villa Carlos Paz");
+    await page.getByLabel("Nombre del salón").fill(editedVenue);
+    await page.getByLabel("Localidad").fill("Villa Carlos Paz");
+    await page.getByLabel("Dirección del salón").fill("Av. San Martín 123");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Guardado.")).toBeVisible({ timeout: 15000 });
     await anon.goto(`/eventos/${slug}`);
-    await expect(anon.getByText("Club Nuevo, Villa Carlos Paz").first()).toBeVisible();
+    await expect(anon.getByText(`${editedVenue}, Villa Carlos Paz`).first()).toBeVisible();
+    const updated = new URL((await anon.getByRole("link", { name: /Cómo llegar/ }).getAttribute("href"))!);
+    expect(updated.searchParams.get("destination")).toBe("Av. San Martín 123, Villa Carlos Paz, Argentina");
 
     // Pausar la venta (solo existe al editar): se refleja de inmediato y la compra se bloquea.
     await page.getByLabel(/Pausar la venta/).check();
@@ -114,40 +124,49 @@ test.describe("gestión de eventos (administración)", () => {
     await anon.context().close();
   });
 
-  test("la dirección sugiere lugares (Google simulado), Esc cierra solo la lista y el lugar elegido llega al sitio", async ({ page, browser }, info) => {
-    await page.route("**/api/admin/lugares**", async (route) => {
-      const u = new URL(route.request().url());
-      if (u.searchParams.get("placeId")) return route.fulfill({ json: { name: "Salón Los Aromos", city: "Alta Gracia", address: "Av. Sarmiento 100, Alta Gracia, Córdoba, Argentina" } });
-      return route.fulfill({ json: { configured: true, items: [{ placeId: "ChIJtest000001", main: "Salón Los Aromos", secondary: "Alta Gracia, Córdoba, Argentina" }, { placeId: "ChIJtest000002", main: "Salón Otro", secondary: "Villa Carlos Paz, Córdoba, Argentina" }] } });
+  test("la dirección manual llega a la ficha con un enlace de indicaciones sin consultar Places", async ({ page, browser }) => {
+    const placesRequests: string[] = [];
+    page.on("request", (request) => {
+      if (/\/api\/admin\/lugares|places\.googleapis\.com/.test(request.url())) placesRequests.push(request.url());
     });
     await loginStaffUI(page, admin, "/admin/eventos");
     await page.getByRole("button", { name: "Nuevo evento" }).click();
     const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
-    const box = nuevo.getByRole("combobox", { name: "Dirección del salón" });
-    await box.fill("Los Aromos");
-    await expect(nuevo.getByRole("option")).toHaveCount(2);
-    await page.screenshot({ path: info.outputPath("modal-direccion.png") });
-    await box.press("Escape");
-    await expect(nuevo.getByRole("option")).toHaveCount(0); // la lista se cierra…
-    await expect(nuevo).toBeVisible(); // …y la ventana sigue abierta
-    await box.fill("Los Aromo");
-    await expect(nuevo.getByRole("option")).toHaveCount(2);
-    await box.press("ArrowDown");
-    await box.press("Enter");
-    await expect(box).toHaveValue("Salón Los Aromos, Alta Gracia, Córdoba, Argentina");
-    await nuevo.getByLabel("Nombre del evento").fill("Evento con lugar de Google");
+    const address = "Av. Sarmiento 100, Alta Gracia, Córdoba, Argentina";
+    await nuevo.getByLabel("Nombre del salón").fill(testVenue);
+    await nuevo.getByLabel("Localidad").fill("Alta Gracia");
+    await nuevo.getByLabel("Dirección del salón").fill(address);
+    await nuevo.getByLabel("Nombre del evento").fill(`Evento con dirección ${randomUUID().slice(0, 6)}`);
     await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-06-05T22:00");
     await nuevo.getByRole("button", { name: "Crear evento" }).click();
     await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
     const id = await idFromUrl(page);
     created.push(id);
-    const { data } = await adminClient().from("events").select("slug, venues(name, city, address)").eq("id", id).single();
-    const v = Array.isArray(data!.venues) ? data!.venues[0] : data!.venues;
-    expect(v).toMatchObject({ name: "Salón Los Aromos", city: "Alta Gracia", address: "Av. Sarmiento 100, Alta Gracia, Córdoba, Argentina" });
-    const anon = await (await browser.newContext()).newPage();
-    await anon.goto(`/eventos/${data!.slug}`);
-    await expect(anon.getByText("Salón Los Aromos, Alta Gracia").first()).toBeVisible();
-    await anon.context().close();
+    await expect(page.getByLabel("Dirección del salón")).toHaveValue(address);
+    expect(placesRequests).toEqual([]);
+
+    const { data } = await adminClient().from("events").select("slug").eq("id", id).single();
+    const context = await browser.newContext();
+    try {
+      const anon = await context.newPage();
+      const pageErrors: string[] = [];
+      anon.on("pageerror", (error) => pageErrors.push(error.message));
+      expect((await anon.goto(`/eventos/${data!.slug}`))?.status()).toBe(200);
+      const link = anon.getByRole("link", { name: /Cómo llegar/ });
+      await expect(link).toContainText(address);
+      const directions = new URL((await link.getAttribute("href"))!);
+      expect(directions.origin + directions.pathname).toBe("https://www.google.com/maps/dir/");
+      expect(directions.searchParams.get("destination")).toBe(address);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await context.route("https://www.google.com/maps/dir/**", (route) => route.fulfill({ body: "Destino de prueba" }));
+      const popupReady = anon.waitForEvent("popup");
+      await link.click();
+      const popup = await popupReady;
+      expect(new URL(popup.url()).searchParams.get("destination")).toBe(address);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await context.close();
+    }
   });
 
   test("al crear un evento se puede subir su imagen (opcional, sin descripción)", async ({ page }) => {
@@ -159,7 +178,8 @@ test.describe("gestión de eventos (administración)", () => {
     await expect(nuevo.getByLabel(/Descripción de la imagen/)).toHaveCount(0);
     await nuevo.getByLabel("Nombre del evento").fill("Evento con foto");
     await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-07-03T22:00");
-    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de prueba, Alta Gracia");
+    await nuevo.getByLabel("Nombre del salón").fill(venueName);
+    await nuevo.getByLabel("Localidad").fill("Alta Gracia");
     await nuevo.getByLabel("Imagen del evento (opcional)").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
     await expect(nuevo.getByAltText("Vista previa de la imagen elegida")).toBeVisible();
     await nuevo.getByRole("button", { name: "Crear evento" }).click();
@@ -178,7 +198,8 @@ test.describe("gestión de eventos (administración)", () => {
     const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
     await nuevo.getByLabel("Nombre del evento").fill("Evento con tandas");
     await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-08-07T22:00");
-    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de prueba, Alta Gracia");
+    await nuevo.getByLabel("Nombre del salón").fill(venueName);
+    await nuevo.getByLabel("Localidad").fill("Alta Gracia");
     await nuevo.getByRole("button", { name: "Agregar tanda" }).click();
     await nuevo.getByRole("button", { name: "Crear evento" }).click();
     await expect(nuevo.getByText("Completá el nombre y el precio de la tanda 1")).toBeVisible(); // validación junto al campo
@@ -232,7 +253,8 @@ test.describe("gestión de eventos (administración)", () => {
       const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
       await nuevo.getByLabel("Nombre del evento").fill("Noche de Salsa y Bachata"); // ya existe en la semilla
       await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-04-10T22:00");
-      await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de ejemplo, Alta Gracia");
+      await nuevo.getByLabel("Nombre del salón").fill("Salón de ejemplo");
+      await nuevo.getByLabel("Localidad").fill("Alta Gracia");
       await nuevo.getByRole("button", { name: "Crear evento" }).click();
       await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
       created.push(await idFromUrl(page));
@@ -250,7 +272,8 @@ test.describe("gestión de eventos (administración)", () => {
     const nuevo = page.getByRole("dialog", { name: "Nuevo evento" });
     await nuevo.getByLabel("Nombre del evento").fill("Evento para borrar");
     await nuevo.getByLabel("Fecha y hora (Córdoba)").fill("2027-05-01T22:00");
-    await nuevo.getByRole("combobox", { name: "Dirección del salón" }).fill("Salón de ejemplo, Alta Gracia");
+    await nuevo.getByLabel("Nombre del salón").fill("Salón de ejemplo");
+    await nuevo.getByLabel("Localidad").fill("Alta Gracia");
     await nuevo.getByRole("button", { name: "Crear evento" }).click();
     await page.waitForURL(/\/admin\/eventos\/cs[0-9]{4,}$/, { timeout: 15000 });
     const id = await idFromUrl(page);

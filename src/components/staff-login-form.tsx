@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { loginDoorAction } from "@/app/(staff)/puerta/actions";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Field } from "./field";
@@ -13,7 +14,7 @@ import { Button } from "./ui";
  * cierra la sesión que acaba de abrir y responde igual que con una clave incorrecta, sin decir qué falló.
  * La autorización real la hace el servidor en cada pantalla del panel (requireStaff) y la base en cada función.
  */
-export function StaffLoginForm({ next, cta = "Ingresar al panel" }: { next: string; cta?: string }) {
+export function StaffLoginForm({ next, cta = "Ingresar al panel", door = false }: { next: string; cta?: string; door?: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,26 @@ export function StaffLoginForm({ next, cta = "Ingresar al panel" }: { next: stri
     const email = String(f.get("email") ?? "").trim();
     const password = String(f.get("password") ?? "");
     setError(undefined);
-    if (!/^\S+@\S+\.\S+$/.test(email) || !password) { setError("Revisá el correo y la contraseña."); return; }
+    if (door && email.toLowerCase() === "puerta" && password) {
+      setBusy(true);
+      try {
+        const result = await loginDoorAction(password);
+        if (result.ok) {
+          router.replace(next);
+          router.refresh();
+          return;
+        }
+        setError(result.error);
+      } catch {
+        setError("No se pudo iniciar sesión. Probá de nuevo.");
+      }
+      setBusy(false);
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email) || !password) {
+      setError(door ? "Ingresá el usuario puerta o el correo del personal y tu contraseña." : "Revisá el correo y la contraseña.");
+      return;
+    }
 
     setBusy(true);
     const supabase = createClient("staff"); // la sesión del panel, aparte de la del sitio
@@ -50,7 +70,7 @@ export function StaffLoginForm({ next, cta = "Ingresar al panel" }: { next: stri
   return (
     <form className="stack-lg" onSubmit={onSubmit} noValidate>
       {error ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{error}</div></div> : null}
-      <Field label="Correo electrónico" name="email" type="email" autoComplete="username" />
+      <Field label={door ? "Usuario o correo electrónico" : "Correo electrónico"} name="email" type={door ? "text" : "email"} autoComplete="username" autoCapitalize="none" />
       <div className="field pw">
         <label htmlFor="staff-pw">Contraseña</label>
         <input id="staff-pw" name="password" type={show ? "text" : "password"} className="input" autoComplete="current-password" />

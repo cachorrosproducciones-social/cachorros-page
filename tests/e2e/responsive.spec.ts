@@ -18,7 +18,7 @@ for (let w = 320; w <= 1400; w += 20) SWEEP.push([w, 800]);
 
 const PUBLIC = ["/", "/eventos", "/eventos/noche-de-salsa-y-bachata", "/eventos/bachata-sensual", "/eventos/fusion-de-fin-de-ano", "/galeria", "/registro", "/ingresar", "/recuperar", "/privacidad", "/condiciones", "/eventos/no-existe"];
 const BUYER = ["/cuenta", "/cuenta/entradas", "/cuenta/pedidos/{paid}", "/cuenta/pedidos/{open}", "/comprar/noche-de-salsa-y-bachata"];
-const STAFF = ["/admin", "/admin/eventos", "/admin/eventos/nuevo", "/admin/eventos/{evento}", "/admin/puerta", "/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/admin/drive", "/puerta/noche-de-salsa-y-bachata"];
+const STAFF = ["/admin", "/admin/eventos", "/admin/eventos/nuevo", "/admin/eventos/{evento}", "/admin/puerta", "/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/admin/sponsors", "/admin/drive", "/puerta/noche-de-salsa-y-bachata"];
 
 /** Corre dentro de la página. Devuelve una lista de hallazgos legibles. */
 async function measure(page: Page): Promise<string[]> {

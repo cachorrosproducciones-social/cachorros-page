@@ -9,7 +9,6 @@ import { formatArs, isoToCordobaLocal } from "@/lib/format";
 import { Field } from "./field";
 import { Icon } from "./icons";
 import { ConfirmDialog, Modal } from "./modal";
-import { EMPTY_PLACE, PlaceInput, resolvePlace, type PlaceValue } from "./place-input";
 import { Meter } from "./staff-ui";
 import { Button } from "./ui";
 
@@ -22,8 +21,25 @@ function Alert({ kind, children }: { kind: "ok" | "err"; children: React.ReactNo
   return <div role={kind === "err" ? "alert" : "status"} className="alert"><Icon name={kind === "err" ? "warn" : "ok"} width={26} height={26} /><div>{children}</div></div>;
 }
 
-/** Texto inicial del campo de dirección al editar: la dirección completa si se guardó, si no «Nombre, Ciudad». */
-const placeOf = (v: AdminEvent["venue"]): PlaceValue => (v ? { text: v.address || `${v.name}, ${v.city}`, name: v.name, city: v.city, address: v.address ?? "", picked: true } : EMPTY_PLACE);
+function VenueFields({ venue, error }: { venue?: AdminEvent["venue"]; error?: string }) {
+  return (
+    <>
+      <div className="fgrid">
+        <Field label="Nombre del salón" name="venueName" defaultValue={venue?.name} maxLength={120} required error={error} />
+        <Field label="Localidad" name="venueCity" defaultValue={venue?.city} maxLength={80} required />
+      </div>
+      <Field label="Dirección del salón" name="venueAddress" defaultValue={venue?.address ?? ""} maxLength={300}
+        placeholder="Ej.: Av. San Martín 123" hint="Calle y número para Cómo llegar. Si lo dejás vacío, se conserva la dirección que ya tenga ese salón." />
+    </>
+  );
+}
+
+function readVenue(form: FormData) {
+  const name = String(form.get("venueName") ?? "").trim();
+  const city = String(form.get("venueCity") ?? "").trim();
+  const address = String(form.get("venueAddress") ?? "").trim();
+  return name.length >= 2 && city.length >= 2 ? { name, city, address } : null;
+}
 
 /**
  * «Nuevo evento»: una ventana con lo mínimo (nombre, fecha, dirección, descripción). El enlace público se genera solo y el evento
@@ -45,8 +61,7 @@ let batchKey = 0;
 
 function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const [pending, start] = useTransition();
-  const [place, setPlace] = useState<PlaceValue>(EMPTY_PLACE);
-  const [placeError, setPlaceError] = useState<string | undefined>();
+  const [venueError, setVenueError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null); // el evento ya existe pero la foto falló: se ofrece seguir igual
   const [file, setFile] = useState<File | null>(null);
@@ -63,15 +78,15 @@ function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated:
     if (created) { onCreated(created); return; }
     const f = new FormData(e.currentTarget);
     setError(null);
-    const venue = resolvePlace(place);
-    if (venue.name.length < 2) { setPlaceError("Escribí la dirección del salón y elegí una opción de la lista."); return; }
+    const venue = readVenue(f);
+    if (!venue) { setVenueError("Completá el nombre del salón y la localidad."); return; }
     if (file && file.size > 5 * 1024 * 1024) { setError("La imagen pesa más de 5 MB. Comprimila o achicala antes de subirla."); return; }
     const bad = rows.findIndex((r) => !r.name.trim() || !r.price.trim() || (r.quota.trim() !== "" && !/^[0-9]+$/.test(r.quota.trim())));
     if (bad >= 0) { setBatchError(`Completá el nombre y el precio de la tanda ${bad + 1} (y un cupo con números), o quitala.`); return; }
     const open = rows.findIndex((r) => r.quota.trim() === "" && !r.to);
     if (open >= 0) { setBatchError(`La tanda ${open + 1} necesita un cupo, una fecha de cierre o las dos.`); return; }
     setBatchError(null);
-    setPlaceError(undefined);
+    setVenueError(undefined);
     const batches = rows.map((r) => ({ name: r.name.trim(), price: r.price.trim(), quota: r.quota.trim() === "" ? null : Number(r.quota), salesStart: r.from, salesEnd: r.to }));
     start(async () => {
       const res = await saveEventAction({ title: String(f.get("title") ?? ""), summary: String(f.get("summary") ?? ""), startsAt: String(f.get("startsAt") ?? ""), venue, batches });
@@ -113,7 +128,7 @@ function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated:
       <form id={formId} className="stack-lg" onSubmit={submit} noValidate aria-label="Nuevo evento">
         <Field label="Nombre del evento" name="title" data-autofocus autoComplete="off" />
         <Field label="Fecha y hora (Córdoba)" name="startsAt" type="datetime-local" />
-        <PlaceInput value={place} onChange={setPlace} error={placeError} />
+        <VenueFields error={venueError} />
         <Field label="Descripción (opcional)" name="summary" multiline />
         <div className="field">
           <label htmlFor="new-event-img">Imagen del evento (opcional)</label>
@@ -167,17 +182,16 @@ function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated:
 export function EventForm({ event, batches }: { event: AdminEvent; batches: AdminBatch[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [place, setPlace] = useState<PlaceValue>(() => placeOf(event.venue));
-  const [placeError, setPlaceError] = useState<string | undefined>();
+  const [venueError, setVenueError] = useState<string | undefined>();
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setMsg(null);
-    const venue = resolvePlace(place);
-    if (venue.name.length < 2) { setPlaceError("Escribí la dirección del salón y elegí una opción de la lista."); return; }
-    setPlaceError(undefined);
+    const venue = readVenue(f);
+    if (!venue) { setVenueError("Completá el nombre del salón y la localidad."); return; }
+    setVenueError(undefined);
     start(async () => {
       const res = await saveEventAction({
         id: event.id,
@@ -201,7 +215,7 @@ export function EventForm({ event, batches }: { event: AdminEvent; batches: Admi
         <Field label="Nombre del evento" name="title" defaultValue={event.title} />
         <Field label="Descripción" name="summary" multiline defaultValue={event.summary} />
         <Field label="Fecha y hora (Córdoba)" name="startsAt" type="datetime-local" defaultValue={isoToCordobaLocal(event.starts_at)} />
-        <PlaceInput value={place} onChange={setPlace} error={placeError} />
+        <VenueFields venue={event.venue} error={venueError} />
         <label className="check"><input type="checkbox" name="salesPaused" defaultChecked={event.sales_paused} /><span>Pausar la venta. Las entradas ya emitidas siguen funcionando.</span></label>
         {msg ? <Alert kind={msg.kind}>{msg.text}</Alert> : null}
         <div className="tools">

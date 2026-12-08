@@ -25,7 +25,7 @@ Se pueden pegar en el editor SQL de Supabase o correr con `psql`. No dependen de
 
 ## Contenido
 
-- `00-aplicar-migraciones-06-a-19.sql` (**temporal, 2026-12-07**): copia literal de las migraciones 6 a 19 más la alineación del historial, para pegar en el SQL Editor del proyecto `wbubduryxqhydzwmynne` porque el MCP no pudo aplicarlas (ver [`docs/PENDIENTES-PRODUCCION.md`](../../docs/PENDIENTES-PRODUCCION.md), punto 1). A diferencia de los demás, **sí toca el esquema y el historial**, y aplica directamente (`commit`). Borrarlo una vez aplicado.
+- `00-aplicar-migraciones-06-a-21.sql` conserva el lote preparado originalmente. **Producción ya tiene las 21 migraciones desde el 2026-12-08.** Para esa aplicación se usó el mismo cuerpo de migraciones con una revisión que alineó las cinco versiones existentes y preservó su SQL. El lote de arranque queda como referencia histórica.
 - `01-referencia.sql`: versiones legales + salón(es). **Los textos legales reales los define Cachorros**; este script solo registra *qué versión rige y desde cuándo* (el texto está en `src/app/(site)/privacidad` y `condiciones`).
 - `02-primer-admin.sql`: da el rol `admin` a una cuenta **ya creada y con correo confirmado** (registrarse primero desde el sitio o crearla en Auth).
 - `99-verificar.sql`: controles de solo lectura. Cada fila dice `OK`, `FALLA` o `INFO`.
@@ -36,7 +36,7 @@ El 2026-12-06 se ejecutaron contra la **base local** con `psql` (contenedor de P
 
 **No se probaron** pegados en el editor SQL de Supabase (la web): ese editor puede tratar distinto un `begin`/`rollback` explícito y mostrar solo el último resultado de varios `select`. **La primera vez, ensayá en un proyecto de prueba** y, si el editor no muestra todos los resultados, corré los `select` finales de a uno o usá `psql`.
 
-## Qué NO hace nada de esto
+## Alcance de los scripts de referencia 01, 02 y 99
 
 - No toca el esquema ni el historial de migraciones.
 - No crea usuarios, no define contraseñas, no guarda secretos.
