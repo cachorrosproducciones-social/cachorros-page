@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, deleteUser, type TestUser } from "../helpers/local";
-import { expectHealthyPage } from "./helpers";
+import { expectHealthyPage, openPanelMenu } from "./helpers";
 
 // Puerta: /puerta tiene su propio ingreso. El rol «Puerta» solo elige un evento activo y escanea; administración usa el
 // panel completo, con la sección «Puerta» (/admin/puerta). El botón «Puerta» ya no está en el detalle del evento.
@@ -52,7 +52,8 @@ test("una puerta con todos los eventos elige entre los activos por fecha y el es
 test("administración: /puerta lleva al panel, que tiene la sección Puerta con el mismo escáner", async ({ page }) => {
   await loginAtDoor(page, admin);
   await expect(page).toHaveURL(/\/admin\/puerta$/, { timeout: 15000 });
-  await expect(page.locator(".side").getByRole("link", { name: "Puerta" })).toHaveAttribute("aria-current", "page");
+  await openPanelMenu(page);
+  await expect(page.getByRole("navigation", { name: "Panel de administración" }).getByRole("link", { name: "Puerta" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 1, name: "Puerta" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: /^Puerta · / })).toBeVisible();
   await expect(page.getByLabel("Evento")).toBeVisible();

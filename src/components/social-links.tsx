@@ -1,7 +1,8 @@
 import type { SiteSettings } from "@/lib/site-settings";
 import { ExternalLink } from "./external-link";
 
-type Net = "instagram" | "facebook" | "tiktok" | "youtube";
+export type SocialNet = "instagram" | "facebook" | "tiktok" | "youtube";
+type Net = SocialNet;
 const NETS: { key: Net; field: keyof SiteSettings; label: string }[] = [
   { key: "instagram", field: "instagramUrl", label: "Instagram" },
   { key: "facebook", field: "facebookUrl", label: "Facebook" },
@@ -17,6 +18,10 @@ const ICON: Record<Net, React.ReactNode> = {
   youtube: <><rect x="3" y="5.5" width="18" height="13" rx="4" /><path d="m10.5 9.5 4 2.5-4 2.5z" /></>,
 };
 
+export function SocialIcon({ net }: { net: SocialNet }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[net]}</svg>;
+}
+
 /** Redes que el administrador cargó en el panel; las que están vacías no se muestran. Todas abren en pestaña nueva. */
 export function SocialLinks({ settings }: { settings: SiteSettings }) {
   const links = NETS.filter((n) => settings[n.field]);
@@ -24,8 +29,11 @@ export function SocialLinks({ settings }: { settings: SiteSettings }) {
   return (
     <div className="social">
       {links.map((n) => (
-        <ExternalLink key={n.key} href={settings[n.field] as string} hint={false} aria-label={`${n.label} de Cachorros Producciones (se abre en una pestaña nueva)`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[n.key]}</svg>
+        <ExternalLink key={n.key} href={settings[n.field] as string} hint={false}
+          className={n.key === "instagram" ? "social__follow" : undefined}
+          aria-label={n.key === "instagram" ? "Seguinos en Instagram (se abre en una pestaña nueva)" : n.label + " de Cachorros Producciones (se abre en una pestaña nueva)"}>
+          <SocialIcon net={n.key} />
+          {n.key === "instagram" ? <span>Seguinos</span> : null}
         </ExternalLink>
       ))}
     </div>

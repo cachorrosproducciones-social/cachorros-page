@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { adminClient, confirmedOrder, createUser, deleteUser, waitForMailBySubject, type TestUser } from "../helpers/local";
+import { adminClient, confirmedOrder, createTestEvent, createUser, deleteUser, dropTestEvent, waitForMailBySubject, type TestUser } from "../helpers/local";
 import { loginUI, loginStaffUI } from "./helpers";
+import { ticketVisibilityCutoff } from "@/lib/format";
 
 // T05/T06/T09 (interfaz): emisión de entradas, «Mis entradas» con QR, puerta, entrada anulada, cancelación y avisos.
 
@@ -53,6 +54,57 @@ test.describe("de la compra a la entrada con QR", () => {
     expect(confirmed.text).toContain("/cuenta/entradas");
     const { data: tickets } = await adminClient().from("tickets").select("code").eq("holder_id", buyer.id);
     for (const t of tickets ?? []) { expect(confirmed.text).not.toContain(t.code); expect(confirmed.html).not.toContain(t.code); }
+  });
+
+  test("Mi cuenta muestra entradas propias hasta el segundo día posterior y permite cambiar la contraseña", async ({ page, isMobile }) => {
+    const events: Awaited<ReturnType<typeof createTestEvent>>[] = [];
+    const otherBuyer = await createUser();
+    try {
+      events.push(await createTestEvent({ quota: 2 }));
+      events.push(await createTestEvent({ quota: 2 }));
+      const [lastDay, expired] = events;
+      await confirmedOrder(buyer, pay, { slug: lastDay!.slug, quantity: 1 });
+      await confirmedOrder(buyer, pay, { slug: expired!.slug, quantity: 1 });
+      await confirmedOrder(otherBuyer, pay, { slug: lastDay!.slug, quantity: 1 });
+
+      const cutoff = ticketVisibilityCutoff();
+      const before = new Date(Date.parse(cutoff) - 1000).toISOString();
+      const db = adminClient();
+      expect((await db.from("events").update({ starts_at: cutoff }).eq("id", lastDay!.eventId)).error).toBeNull();
+      expect((await db.from("events").update({ starts_at: before }).eq("id", expired!.eventId)).error).toBeNull();
+
+      await page.goto("/");
+      await expect(page.locator(".site-mobile-actions").getByRole("link", { name: "Mi cuenta" })).toHaveCount(0);
+      if (isMobile) {
+        await page.evaluate(() => window.scrollTo({ top: 80, behavior: "instant" }));
+        await page.getByRole("button", { name: "Abrir menú" }).click();
+      }
+      const nav = isMobile ? page.getByRole("dialog", { name: "Menú" }) : page.getByRole("navigation", { name: "Principal" });
+      await nav.getByRole("link", { name: "Mi cuenta", exact: true }).click();
+      await expect(page).toHaveURL(/\/ingresar\?next=%2Fcuenta/);
+
+      await loginUI(page, buyer, "/cuenta/entradas");
+      await expect(page).toHaveURL(/\/cuenta(?:#entradas)?$/);
+      await expect(page.getByRole("heading", { name: "Mi cuenta", level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Mis pedidos" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Evento de prueba " + lastDay!.slug })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Evento de prueba " + expired!.slug })).toHaveCount(0);
+      await expect(page.getByRole("img", { name: /Código QR/ })).toHaveCount(1);
+
+      expect((await db.from("events").update({ starts_at: before }).eq("id", lastDay!.eventId)).error).toBeNull();
+      await page.reload();
+      await expect(page.getByText(/No tenés entradas para próximas fechas/)).toBeVisible();
+      await expect(page.getByRole("img", { name: /Código QR/ })).toHaveCount(0);
+      await page.getByRole("link", { name: "Cambiar mi contraseña" }).click();
+      await expect(page.getByLabel("Contraseña nueva")).toBeVisible();
+      await page.getByLabel("Contraseña nueva").fill(buyer.password + "-actualizada");
+      await page.getByLabel("Repetí la contraseña").fill(buyer.password + "-actualizada");
+      await page.getByRole("button", { name: "Guardar contraseña" }).click();
+      await expect(page.getByRole("status")).toContainText("Cambiaste tu contraseña.");
+    } finally {
+      for (const event of events) await dropTestEvent(event.eventId);
+      await deleteUser(otherBuyer.id);
+    }
   });
 
   test("cancelar la propia reserva la libera; un pedido ya enviado no se cancela", async ({ page }) => {

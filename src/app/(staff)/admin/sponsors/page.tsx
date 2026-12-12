@@ -15,7 +15,7 @@ export default async function SponsorsAdminPage() {
   const sponsors = (data ?? []).map((r) => ({ id: r.id, position: r.position, src: r.image_path ? mediaUrl(r.image_path) : null, name: r.name, showName: r.show_name, url: r.url }));
 
   return (
-    <StaffPage current="sponsors" isAdmin title="Sponsors" width="wide"
+    <StaffPage current="sponsors" isAdmin title="Sponsors"
       lead={<>Las marcas que acompañan a Cachorros. Se muestran en una tira que pasa sola en la página de inicio, en este orden; cada logo lleva a su enlace.
         Si no cargás ninguno, la tira no aparece.</>}>
       <SponsorsAdmin sponsors={sponsors} max={MAX_SPONSORS} />

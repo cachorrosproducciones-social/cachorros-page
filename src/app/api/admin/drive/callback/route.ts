@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { seal } from "@/lib/drive/crypto";
-import { accountEmail, DRIVE_SCOPE, ensureRootFolder, exchangeCode } from "@/lib/drive/google";
+import { accountEmail, DRIVE_SCOPE, ensureRootFolder, exchangeCode, getItem } from "@/lib/drive/google";
 import { adminOnly, originOf } from "@/lib/drive/guard";
-import { driveConfig, driveLog } from "@/lib/drive/server";
+import { FOLDER_MIME } from "@/lib/drive/rules";
+import { configuredRootId, driveConfig, driveLog } from "@/lib/drive/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -30,7 +31,10 @@ export async function GET(request: NextRequest) {
   try {
     const token = await exchangeCode(cfg.config, code);
     if (!token.refresh_token) return done("error=sin_token");
-    const rootId = await ensureRootFolder(token.access_token);
+    // Carpeta fijada por el propietario: debe existir, ser una carpeta y ser accesible con esta cuenta.
+    const fixed = configuredRootId();
+    if (fixed && (await getItem(token.access_token, fixed).catch(() => null))?.mimeType !== FOLDER_MIME) return done("error=carpeta");
+    const rootId = fixed ?? (await ensureRootFolder(token.access_token));
     const email = await accountEmail(token.access_token).catch(() => null);
     const { error } = await createAdminClient().from("drive_connection").upsert({
       id: true,

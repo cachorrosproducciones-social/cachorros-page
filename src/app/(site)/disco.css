@@ -27,7 +27,7 @@
 .shell .d-l{font-size:clamp(1.9rem,8.4vw,3.6rem)}
 .shell .num{font-stretch:100%}
 /* Rótulos: la voz condensada de los créditos */
-.shell :is(.facts dt,.buy__note,.feature__mon,.nextbar__date span,.event__date span,.lp-stub__t,.pin__n){font-family:var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+.shell :is(.facts dt,.buy__note,.feature__mon,.nextbar__date span,.event__date span,.pin__n){font-family:var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.12em;font-weight:700}
 .shell .facts dt{font-size:.8125rem;color:var(--mute);padding-top:.15rem}
 
 /* ---------- Esquinas: cartulina cortada, no píldoras ---------- */
@@ -71,11 +71,9 @@
   .shell .lp-hero__title{font-size:clamp(3rem,4.5vw,4.4rem)}
   .shell .lp-hero__lead{font-size:1.2rem}
 }
-/* Botón principal: rectángulo de tinta directa; la flecha va en su propio campo, separada por un filete */
+/* Entrada troquelada de la portada. Los cortes y el perforado vienen del botón base. */
 .shell .ticketbtn{min-height:60px;font:800 1.02rem/1 var(--f-display);font-stretch:112%;letter-spacing:.04em}
-.shell .ticketbtn::before{-webkit-mask:none;mask:none;border-radius:var(--r-box)}
-.shell .ticketbtn__stub{border-left:1px solid color-mix(in srgb,var(--ink) 40%,transparent);margin-block:0}
-.shell .ticketbtn:focus-visible{border-radius:var(--r-box)}
+.shell .ticketbtn::before{border-radius:var(--r-box)}
 
 /* El disco: surcos alrededor de la etiqueta, anillo con el conteo girando y un brillo que no gira */
 .shell .lp-seal{width:clamp(132px,36vw,196px);border:0;background:
@@ -128,20 +126,13 @@
   .shell .lp-ticket__stub:last-child{border-radius:0;border-left-color:var(--ink);padding-inline:1.5rem}
 }
 
-/* ---------- Siete años: las notas interiores ---------- */
+/* ---------- Quiénes somos ---------- */
 .shell .lp-story::before{content:none}
 .shell .lp-story__title{font-size:clamp(2.3rem,10vw,5rem);max-width:10ch}
-.shell .lp-about__seven{font-stretch:125%;-webkit-text-stroke:1.5px color-mix(in srgb,var(--hot) 50%,transparent)}
 .shell .lp-story__photo{box-shadow:0 0 0 1px var(--line),0 32px 60px -24px rgba(0,0,0,.8)}
-.shell .lp-stubs{border-top:var(--sleeve-rule);margin-top:.25rem}
-.shell .lp-stub,.shell .lp-stub:is(:first-child,:last-child){border:0;border-radius:0;padding:1rem .75rem 0 0}
-.shell .lp-stub + .lp-stub{border-left:1px solid var(--line);padding-left:.9rem}
-.shell .lp-stub + .lp-stub::before,.shell .lp-stub + .lp-stub::after{content:none}
-.shell .lp-stub__n{font-stretch:125%;letter-spacing:-.03em}
-.shell .lp-stub__t{font-size:.8125rem}
 @media (min-width:900px){.shell .lp-story__photo{rotate:0deg}}
 
-/* ---------- Así se baila: la hoja de contactos ---------- */
+/* ---------- Ustedes! ---------- */
 .shell .pin__more{background:var(--s1);border:1px solid var(--line-strong)}
 .shell .pin__more .display{font-stretch:100%}
 .shell .pin__play{backdrop-filter:none;background:rgba(10,10,10,.78)}
@@ -198,3 +189,74 @@
 
 /* ---------- Nos acompañan (sponsors): rótulos en la voz condensada de los créditos ---------- */
 .shell :is(.lp-sponsors__kicker,.spn__name){font-stretch:var(--wd-label)}
+
+/* Navegación pública: la misma estructura en la cabecera y la hoja móvil. */
+.shell .appbar .nav-desk { display: none; gap: clamp(.7rem, 1.55vw, 1.75rem); white-space: nowrap; }
+.site-mobile-actions { display: flex; align-items: center; gap: .35rem; }
+.site-menu-trigger.iconbtn {
+  display: inline-flex; justify-content: center; align-items: center; gap: .35rem;
+  width: auto; min-width: 44px; min-height: 44px; padding-inline: .55rem;
+  border: 1px solid var(--line-strong); border-radius: var(--r-box);
+}
+.site-menu-trigger span { font: 800 .78rem/1 var(--f-display); text-transform: uppercase; }
+.site-menu-close { justify-self: end; }
+.sheet a.sheet-ticket { display: flex; align-items: center; justify-content: space-between; color: var(--hot); }
+.shell :is(#quienes-somos, #contacto, #entradas) { scroll-margin-block-start: 6rem; }
+@media (min-width: 1050px) {
+  .shell .appbar .nav-desk { display: flex; }
+  .site-mobile-actions { display: none; }
+}
+@media (max-width: 767px), (max-width: 1279px) and (orientation: portrait) {
+  /* Permite revelar el menú incluso si el contenido de la página es corto. */
+  .shell { min-height: calc(100dvh + 24px); }
+  .shell .lp-video { min-height: 100svh; }
+  .shell .appbar {
+    position: fixed;
+    inset: 0 0 auto;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .shell .appbar:is([data-scrolled], [data-menu-open]) {
+    visibility: visible;
+    opacity: 1;
+  }
+  .shell .appbar .nav-desk { display: none; }
+  .shell .site-mobile-actions { display: flex; }
+  @media (prefers-reduced-motion: no-preference) {
+    .shell .appbar { transition: opacity 180ms var(--ease); }
+  }
+}
+.audience-header { margin-block-end: clamp(1.25rem, 4vw, 2.5rem); }
+.shell .foot__rows .social a.social__follow { display: inline-flex; width: auto; gap: .5rem; padding-inline: .75rem; }
+.shell .foot__rows .social__follow span { color: var(--text); font-weight: 700; }
+
+/* ---------- Textos legales: índice fijo al costado en escritorio, arriba en el teléfono ---------- */
+.shell .legal{display:grid;gap:1.5rem 3rem;align-items:start}
+.shell .legal__head{display:grid;gap:.5rem}
+.shell .legal__head > *{margin:0}
+.shell .legal__toc{border:1px solid var(--line);border-radius:18px;background:var(--s1);padding:1rem 1.25rem}
+.shell .legal__toc h2{margin:0 0 .25rem;font:800 .75rem/1 var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.shell .legal__toc ol{list-style:none;margin:0;padding:0}
+.shell .legal__toc a{display:flex;align-items:center;min-height:44px;color:var(--text);text-decoration:none}
+.shell .legal__toc a:hover{text-decoration:underline;text-decoration-color:var(--hot)}
+.shell .legal__toc p{margin:.5rem 0 0;border-top:1px solid var(--line);padding-top:.5rem;font-weight:800}
+.shell .legal__body{display:grid;gap:2.25rem;max-width:70ch;line-height:1.65;overflow-wrap:anywhere}
+.shell .legal__body section{display:grid;gap:.75rem;scroll-margin-top:6rem}
+.shell .legal__body h2{margin:0;font:900 1.5rem/1.1 var(--f-display);text-transform:uppercase}
+.shell .legal__body p,.shell .legal__body ul{margin:0}
+.shell .legal__body ul{padding-left:1.2rem;display:grid;gap:.5rem}
+.shell .legal__body a{color:var(--text);text-decoration:underline;text-decoration-color:var(--hot);text-underline-offset:3px}
+@media (min-width:900px){
+  .shell .legal{grid-template-columns:17rem minmax(0,1fr)}
+  .shell .legal__head{grid-column:1 / -1}
+  .shell .legal__toc{position:sticky;top:6rem}
+}
+
+/* Galería: esquinas apenas redondeadas (la hoja de contactos de /galeria y de la portada) */
+.shell .pin .pin__item{border-radius:12px}
+.shell .pin .pin__item .pin__more{border-radius:12px}
+.shell .pin__full{border-radius:999px}
+.shell .pin__play{border-radius:50%}
+
+/* /galeria: el título y, al otro extremo, el acceso a la carpeta de Drive con todo para ver y descargar */
+.audience-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem}

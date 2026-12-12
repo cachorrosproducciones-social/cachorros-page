@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { PageLoader } from "@/components/page-loader";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-header";
+import { SiteHeader } from "@/components/site-nav";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { archivo } from "../fonts";
 import "./disco.css";
 
-// La cabecera lee la próxima fecha del catálogo: nada de esto debe quedar congelado en el build.
+// El pie refleja los ajustes públicos del sitio.
 export const dynamic = "force-dynamic";
 
 export default function SiteLayout({ children }: { children: ReactNode }) {

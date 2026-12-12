@@ -1,7 +1,9 @@
 import { FOLDER_MIME, ROOT_FOLDER_NAME } from "./rules";
 
 /** Llamadas a Google (OAuth y Drive v3) con fetch. Solo servidor: reciben las credenciales por parámetro y nunca las registran. */
-export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"; // solo ve y toca lo que crea esta aplicación
+// Permiso completo: con `drive.file` Google oculta las carpetas que el panel no creó, y la carpeta de trabajo
+// (GOOGLE_DRIVE_ROOT_FOLDER_ID) ya existía. El alcance real se limita en el servidor: solo se opera DENTRO de esa carpeta (ver `folderInside`).
+export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN = "https://oauth2.googleapis.com/token";
 const REVOKE = "https://oauth2.googleapis.com/revoke";
@@ -21,7 +23,7 @@ export function authUrl(c: OAuthClient, state: string): string {
   return `${AUTH}?${q}`;
 }
 
-type Token = { access_token: string; refresh_token?: string; expires_in?: number };
+type Token = { access_token: string; refresh_token?: string; expires_in?: number; scope?: string };
 
 async function tokenCall(params: Record<string, string>): Promise<Token> {
   const r = await fetch(TOKEN, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params), signal: AbortSignal.timeout(15_000), cache: "no-store" });
@@ -53,6 +55,26 @@ export const accountEmail = async (access: string) =>
   (await api<{ user?: { emailAddress?: string } }>(access, `${API}/about?fields=user(emailAddress)`)).user?.emailAddress ?? null;
 
 export const getItem = (access: string, id: string) => api<DriveItem>(access, `${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`);
+
+/**
+ * Devuelve la carpeta `id` solo si es una carpeta y está dentro de `rootId` (o es la propia raíz); si no, null.
+ * Es la barrera que impide crear, subir o listar fuera de la carpeta de trabajo: sube por los padres hasta encontrarla.
+ */
+export async function folderInside(access: string, rootId: string, id: string): Promise<DriveItem | null> {
+  const start = await getItem(access, id).catch(() => null);
+  if (!start || start.mimeType !== FOLDER_MIME) return null;
+  let cur: DriveItem = start;
+  for (let i = 0; i < 16; i++) {
+    if (cur.id === rootId) return start;
+    const parent = cur.parents?.[0];
+    if (!parent) return null;
+    if (parent === rootId) return start;
+    const next: DriveItem | null = await getItem(access, parent).catch(() => null);
+    if (!next) return null;
+    cur = next;
+  }
+  return null;
+}
 
 export function listFolder(access: string, folderId: string, pageToken?: string) {
   const q = new URLSearchParams({ q: `'${folderId}' in parents and trashed = false`, fields: `nextPageToken,files(${FIELDS})`, orderBy: "folder,name_natural", pageSize: "100" });

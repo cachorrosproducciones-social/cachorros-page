@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import QRCode from "qrcode";
 import type { Database } from "./database.types";
+import { ticketVisibilityCutoff } from "./format";
 
 type Db = SupabaseClient<Database>;
 
@@ -22,11 +23,13 @@ export async function qrDataUrl(code: string): Promise<string> {
   return QRCode.toDataURL(code, { errorCorrectionLevel: "M", margin: 2, width: 480, color: { dark: "#000000", light: "#ffffff" } });
 }
 
-/** Tickets del titular (RLS: solo los suyos), con su QR generado en el servidor. */
-export async function listMyTickets(db: Db): Promise<MyTicket[]> {
+/** Entradas del comprador que siguen visibles. El filtro se aplica antes de generar los QR. */
+export async function listMyTickets(db: Db, holderId: string): Promise<MyTicket[]> {
   const { data, error } = await db
     .from("tickets")
-    .select("id, code, seq, status, void_reason, order_id, events(title, starts_at, venues(name, city))")
+    .select("id, code, seq, status, void_reason, order_id, events!inner(title, starts_at, venues(name, city))")
+    .eq("holder_id", holderId)
+    .gte("events.starts_at", ticketVisibilityCutoff())
     .order("issued_at", { ascending: false })
     .order("seq", { ascending: true });
   if (error) throw new Error(`No se pudieron leer las entradas: ${error.message}`);

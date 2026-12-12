@@ -96,3 +96,11 @@ export function cordobaLocalToIso(local: string): string | null {
 export function isoToCordobaLocal(iso: string): string {
   return new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 16);
 }
+
+/** Inicio, en Córdoba, del día más antiguo que todavía se muestra en Mi cuenta. */
+export function ticketVisibilityCutoff(now = new Date()): string {
+  const today = isoToCordobaLocal(now.toISOString()).slice(0, 10);
+  const cutoff = new Date(today + "T00:00:00Z");
+  cutoff.setUTCDate(cutoff.getUTCDate() - 2);
+  return cordobaLocalToIso(cutoff.toISOString().slice(0, 16))!;
+}

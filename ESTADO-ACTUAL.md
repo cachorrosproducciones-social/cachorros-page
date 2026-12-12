@@ -2,7 +2,7 @@
 
 > **Si llegás acá desde otro chat u otra IA: leé este archivo primero, entero.** Es una *foto* de cómo está el proyecto hoy. El *historial* (qué se hizo y cuándo) está en [`ENTREGA-Y-CONTINUIDAD.md`](ENTREGA-Y-CONTINUIDAD.md).
 >
-> **Última actualización:** 2026-12-08 · **Última verificación contra el código y las pruebas:** 2026-12-06 (sección 6).
+> **Última actualización:** 2026-12-12 · **Última verificación contra el código y las pruebas:** 2026-12-12 (sección 6).
 
 ## ⚠ Esta documentación está VIVA: actualizala a medida que trabajes
 
@@ -27,7 +27,7 @@ Al terminar: cambiá la fecha de «Última actualización» de los archivos que 
 
 **Cachorros Producciones** organiza noches y encuentros de salsa y bachata en Córdoba (Valle de Paravachasca). Esta aplicación es su sitio y su sistema de venta: **landing** con la próxima fecha, **agenda y galería**, **compra de entradas por transferencia** con comprobante, **conciliación manual** en un panel, **entradas con QR de ingreso único** y **control de puerta**. Español de Argentina (voseo), zona horaria `America/Argentina/Cordoba`, importes en ARS.
 
-Tres públicos: **compradores** (sitio y «Mis entradas»), **producción** (panel `/admin`) y **puerta** (`/puerta`: ingreso propio, selector de eventos activos y escáner; administración la tiene también en `/admin/puerta`). Detalle y alcance: [`PRODUCT.md`](PRODUCT.md), requisitos numerados y criterios de aceptación: [`SDD.md`](SDD.md).
+Tres públicos: **compradores** (sitio y «Mi cuenta», con entradas visibles hasta el final del segundo día posterior al evento en Córdoba), **producción** (panel `/admin`) y **puerta** (`/puerta`: ingreso propio, selector de eventos activos y escáner; administración la tiene también en `/admin/puerta`). La cabecera pública comienza oculta en celulares y tablets en vertical y aparece fija al desplazar la página. Detalle y alcance: [`PRODUCT.md`](PRODUCT.md), requisitos numerados y criterios de aceptación: [`SDD.md`](SDD.md).
 
 ## 2. Cómo arrancar y trabajar
 
@@ -56,7 +56,7 @@ docker compose --env-file .env.docker up -d --build web
 ### Trampas conocidas del entorno (ahorran horas)
 
 - **Puertos y servidores:** si ya hay un `next dev` de este proyecto corriendo, otro falla con *«Another next dev server is already running»*. Para probar contra lo que ya corre: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 PLAYWRIGHT_NO_SERVER=1 npx playwright test …`. Los servidores temporales de prueba se levantaron en 3005/3006: matalos al terminar. Tras `next build`, **reiniciá** `next start`: un servidor viejo sirve archivos CSS que ya no existen.
-- **El proyecto `site-admin` de Playwright muta los ajustes globales del sitio** (contacto, portada, tema) y, al terminar, **devuelve todo como estaba** (ajustes, carrusel y fotos de los eventos, guardados al empezar; desde el 2026-12-07). Salvedad: si la foto de «Fusión de fin de año» era una subida propia, la prueba la reemplaza y el archivo anterior se borra.
+- **El proyecto `site-admin` de Playwright muta los ajustes globales del sitio** (contacto, portada, color de acento) y, al terminar, **devuelve todo como estaba** (ajustes, carrusel y fotos de los eventos, guardados al empezar; desde el 2026-12-07). Salvedad: si la foto de «Fusión de fin de año» era una subida propia, la prueba la reemplaza y el archivo anterior se borra.
 - **Las pruebas crean y borran usuarios** en la base local (`tests/helpers/local.ts`), pero **se acumulan cuentas de prueba** (cuando una corrida se interrumpe o una suite no limpia): al 2026-12-06 había 417 usuarios, 385 de ellos con rol de personal, casi todos de pruebas (`Persona de Prueba`, `Registro …`, `*@example.test`). No afectan al sitio, pero ensucian `/admin/usuarios`. Limpieza pendiente (no se borró nada sin pedirlo).
 - **`.next` y `test-results`:** no descomprimir trazas de Playwright dentro de `test-results/`: `tsc` las toma como código del proyecto y falla.
 - **Edición con scripts de shell:** en Bash las barras invertidas de una expresión regular pueden perderse al pasar por un *heredoc* (`/\/admin\//` queda `//admin//`). Para código con regex, editá con el editor de archivos.
@@ -72,11 +72,11 @@ docker compose --env-file .env.docker up -d --build web
 | Ruta | Qué hay |
 |---|---|
 | `src/app/(site)/` | Sitio público y cuenta del comprador: `/`, `/eventos`, `/eventos/[slug]`, `/galeria`, `/comprar/[slug]`, `/cuenta`, `/cuenta/entradas`, `/cuenta/pedidos/[code]`, `/cuenta/aceptar`, `/cuenta/nueva-clave`, `/ingresar`, `/registro`, `/recuperar`, `/condiciones`, `/privacidad`. |
-| `src/app/(staff)/` | Panel y puerta: `/admin` (Pedidos), `/admin/{eventos,eventos/[id],puerta,usuarios,galeria,sponsors,drive,sitio,sitio/portada,sitio/apariencia}`, `/admin/ingresar`, `/admin/salir`, `/puerta` (y `/puerta/[evento]`, que solo redirige). |
-| `src/app/api/` | `health`, `admin/{comprobante/[code],imagen,sponsor,galeria,galeria/preparar,drive/*}`, `pedidos/[code]/comprobante`, `jobs/{emails,cleanup}`. |
+| `src/app/(staff)/` | Panel y puerta: `/admin` (Pedidos), `/admin/{eventos,eventos/[id],puerta,usuarios,sponsors,drive,sitio,sitio/portada}`, `/admin/ingresar`, `/admin/salir`, `/puerta` (y `/puerta/[evento]`, que solo redirige). |
+| `src/app/api/` | `health`, `admin/{comprobante/[code],imagen,sponsor,drive/*}`, `galeria/media/[id]`, `pedidos/[code]/comprobante`, `jobs/{emails,cleanup}`. |
 | `src/app/auth/` | `callback` (enlaces de correo) y `logout` (sesión de comprador). |
-| `src/components/` | UI. Landing: `landing.tsx`, `hero-carousel.tsx`, `scroll-motion.tsx`, `marquee.tsx`, `reveal.tsx`, `sponsors-band.tsx` + `sponsors-strip.tsx` (tira «Nos acompañan»). Panel: `staff-page.tsx` (armazón), `staff-ui.tsx`, `staff-side.tsx`, `orders-workspace.tsx`, `event-admin.tsx`, `users-admin.tsx`, `hero-slides.tsx`, `sponsors-admin.tsx`, `image-replacer.tsx`. |
-| `src/lib/` | `auth.ts` (guardas), `supabase/` (clientes y cookies), `catalog.ts`, `orders.ts`, `tickets.ts`, `site-settings.ts`, `gallery.ts` (+ `gallery-shared.ts`, `gallery-client.ts`), `sponsors.ts` (+ `sponsors-shared.ts`), `themes.ts`, `mail.ts`, `drive/`, `rate-limit.ts`, `origin.ts`, `files.ts`, `format.ts`. |
+| `src/components/` | UI. Landing: `landing.tsx`, `hero-carousel.tsx`, `scroll-motion.tsx`, `marquee.tsx`, `reveal.tsx`, `sponsors-band.tsx` + `sponsors-strip.tsx` (tira «Nos acompañan»). Panel: `staff-page.tsx` (armazón), `staff-ui.tsx`, `staff-side.tsx`, `orders-workspace.tsx`, `event-admin.tsx`, `users-list.tsx`, `HeroSlides` (retirado), `sponsors-admin.tsx`, `image-replacer.tsx`. |
+| `src/lib/` | `auth.ts` (guardas), `supabase/` (clientes y cookies), `catalog.ts`, `orders.ts`, `tickets.ts`, `site-settings.ts`, `gallery.ts` (+ `gallery-drive.ts`, `gallery-drive-rules.ts`, `gallery-shared.ts`, `gallery-client.ts`), `sponsors.ts` (+ `sponsors-shared.ts`), `themes.ts`, `mail.ts`, `drive/`, `rate-limit.ts`, `origin.ts`, `files.ts`, `format.ts`. |
 | `supabase/` | `migrations/` (fuente de verdad del esquema), `tests/database/` (pgTAP), `seed.sql` (**solo local**), `prod/` (scripts manuales de producción), `config.toml` (**solo local**). |
 | `tests/` | `unit/`, `integration/`, `e2e/`, `helpers/`. |
 | `docs/`, `design/` | Documentación y propuesta de diseño (ver sección 9). |
@@ -85,7 +85,7 @@ docker compose --env-file .env.docker up -d --build web
 
 **Autorización:** la RLS y las funciones `SECURITY DEFINER` de la base son la autoridad; la capa de Next valida el formato para dar mensajes claros. Los roles (`admin`, `payments`, `door`, este último por evento) viven en `staff_roles` y se leen en cada pedido (no del JWT): quitar un rol corta el acceso de la misma sesión. Cada cambio sensible queda en `audit_log`.
 
-**Datos** (esquema `public`): `profiles`, `legal_documents`, `acceptances`, `staff_roles`, `venues`, `events`, `ticket_types`, `ticket_batches`, vista `agenda`, `orders`, `order_items`, `payment_proofs`, `payment_movements`, `reconciliations`, `tickets`, `scans`, `email_outbox`, `rate_limits`, `audit_log`, `site_settings` (una sola fila), `site_media`, `hero_slides`, `gallery_items`, `drive_connection`, `regret_requests` (apagada). Buckets: `comprobantes` (privado), `site-media` (público) y `gallery` (público, fotos y videos de la galería, hasta 50 MB).
+**Datos** (esquema `public`): `profiles`, `legal_documents`, `acceptances`, `staff_roles`, `venues`, `events`, `ticket_types`, `ticket_batches`, vista `agenda`, `orders`, `order_items`, `payment_proofs`, `payment_movements`, `reconciliations`, `tickets`, `scans`, `email_outbox`, `rate_limits`, `audit_log`, `site_settings` (una sola fila), `site_media`, `hero_slides`, `gallery_items`, `drive_connection`, `regret_requests` (apagada). Buckets: `comprobantes` (privado), `site-media` (público) y `gallery` (público; sin uso desde que la galería se lee de Drive).
 
 **Caché:** el sitio lee ajustes y catálogo con `unstable_cache` (etiquetas `site-settings` y `catalog`, vencen a los 30 s y 15 s) y el panel las invalida al guardar. La portada (`/`) es dinámica.
 
@@ -93,7 +93,7 @@ docker compose --env-file .env.docker up -d --build web
 
 **Sitio público, dirección visual «Funda de disco»** (2026-12-07): Archivo variable (`src/app/fonts.ts`) y `src/app/(site)/disco.css`, todo bajo `.shell`; el panel no cambia. Ver `DESIGN.md`.
 
-**Portada (landing):** héroe en **carrusel de hasta 3 imágenes** cargadas desde Panel → Portada (`hero_slides`, orden y descripción editables; `getHeroSlides()` con caché y respaldo a `site_settings.hero_image`). Cinta del conteo del baile, «La próxima noche» como cartel, «Cómo sacar tu entrada» como créditos de contratapa en cuatro pasos, «Siete años» (historia), «Así se baila» (adelanto de la galería: las primeras 7 piezas en grilla estilo Pinterest), preguntas frecuentes y cierre; historia, galería y preguntas son bandas separadas. **Animaciones con Motion** (`src/components/scroll-motion.tsx`, un `MotionScope` por página): entradas al aparecer, *parallax* y cinta ligada al scroll; con «reducir movimiento» no hay transformaciones. El rendimiento del héroe se mide con `node scripts/hero-perf.mjs` (reglas en `DESIGN.md`).
+**Portada (landing):** video MP4 de hasta 4 MB y fotograma público en `hero-media`, editables desde Panel → Portada. Huella grande y fija, frase editable y botón «Tickets» troquelado con impulso breve, flecha animada y destello sutil con Motion para React, y enlace a la agenda. La primera foto histórica queda como respaldo y se usa también en el cierre. Se conserva el contenido de las bandas inferiores.
 
 **Panel:** un solo armazón (`StaffPage` + `Panel` + `Meter` + `DateTile`), un ancho por tarea, bloques con encabezado propio y filas de lista; ingreso del personal en una pantalla propia. Sin rótulos de «demostración». Detalle y razones: `DESIGN.md`.
 
@@ -101,38 +101,41 @@ docker compose --env-file .env.docker up -d --build web
 
 | Área | Estado | Notas |
 |---|---|---|
-| Sitio público (landing, agenda, ficha, galería) | Verificado en local | Landing rediseñada con carrusel y animaciones de scroll. |
+| Sitio público (landing, agenda, ficha, galería) | Verificado en local | Landing rediseñada con carrusel y animaciones de scroll. La galería se lee de Google Drive (ver abajo). |
+| Galería desde Drive (`/galeria`, «Ustedes!»; botón «Actualizar galería» en `/admin/drive`) | Código y pruebas unitarias listas; **falta probar con fotos reales** (la carpeta estaba vacía) | Carpeta pública con enlace + `GOOGLE_DRIVE_API_KEY` y `GOOGLE_DRIVE_GALLERY_FOLDER_ID`. Ya no hay sección Galería en el panel: «Actualizar galería» está en «Archivos en Drive». `gallery_items` y el bucket `gallery` quedaron sin uso. |
 | Sponsors (`/admin/sponsors` y tira «Nos acompañan» de la portada) | Verificado en local (2026-12-08) | Logo y nombre opcionales pero no ambos vacíos (sin logo, el nombre se muestra como marca escrita; con logo, el nombre se puede ocultar), un enlace opcional, orden, hasta 40. Tira oscura siempre en loop (se repite para cubrir el ancho); sin botón de pausa (decisión del propietario): se frena con el puntero y con el teclado y queda quieta con «reducir movimiento». Migraciones 20 y 21 aplicadas en producción. La interfaz de Sponsors está en cambios locales pendientes de despliegue. |
 | Cuenta del comprador, compra por transferencia, comprobantes privados | Verificado en local | Reserva de 30 min, precio congelado, un solo uso de cada QR. |
 | Conciliación manual y «Pedidos» (Pendientes/Confirmados) | Verificado en local | La conciliación es **manual**: cada pedido abre una ventana con la decisión (Confirmar, Observar o Rechazar; desde el 2026-12-07 sin cotejo del movimiento ni justificación, por decisión del propietario). La carga de reportes de Mercado Pago se retiró del panel el 2026-12-06 (ver `docs/DECISION-REQ10.md`). |
 | Entradas con QR y puerta | Verificado en local | Probado con diez escáneres leyendo el mismo QR a la vez (un solo ingreso aceptado); **no** probado con celulares físicos por HTTPS. |
 | Eventos del panel | Verificado en local (2026-12-06) | «Nuevo evento» es una ventana (nombre, fecha, dirección, descripción): el enlace público se genera solo, **no hay estados** (se publica al crear) y se puede **borrar con confirmación** (si tiene pedidos o entradas la base lo impide). «Pausar la venta» solo existe al editar. `/admin/eventos/nuevo` redirige a la lista. |
-| Panel `/admin` (eventos con sus cifras, entradas, usuarios, portada, contacto, apariencia, Drive) | Verificado en local | Rediseñado el 2026-12-06; ese mismo día los detalles y formularios cortos pasaron a **ventanas emergentes** (`src/components/modal.tsx`: pedido, rol, tanda, confirmaciones de borrado). |
+| Panel `/admin` (eventos con sus cifras, entradas, usuarios, portada y apariencia, contacto, Drive) | Verificado en local | Rediseñado el 2026-12-06; ese mismo día los detalles y formularios cortos pasaron a **ventanas emergentes** (`src/components/modal.tsx`: pedido, rol, tanda, confirmaciones de borrado). |
 | Puerta (`/puerta` y `/admin/puerta`) | Verificado en local (2026-12-07) | Ingreso propio; rol Puerta: selector de eventos activos + escáner; admin: sección «Puerta» en el panel. Sin botón «Puerta» en el evento. |
 | Código corto de evento | Verificado en local (2026-12-07) | El panel usa `/admin/eventos/cs0001` (`events.code`, incremental e inmutable); el id largo redirige. |
 | QR de cada entrada vendida | Verificado en local (2026-12-07) | «Ver QR» en el detalle del evento: imagen descargable/compartible, solo admin y solo entradas activas. |
 | Listas del panel paginadas | Verificado en local (2026-12-07) | Pedidos, Usuarios, Eventos (pestañas Próximos y Anteriores) y Entradas vendidas: 15 por página, pedidas al servidor (`src/lib/paging.ts`, `Pager`). |
 | Sesiones separadas sitio/panel | Verificado en local | Pruebas e2e dedicadas en `admin-access.spec.ts`. |
-| Google Drive | **Sin probar con cuenta real** | Ver `ENTREGA-Y-CONTINUIDAD.md` (registro 2026-12-03). |
+| Google Drive | **Sin probar con cuenta real**; desde 2026-12-11 trabaja solo dentro de `GOOGLE_DRIVE_ROOT_FOLDER_ID` con permiso `drive` (hay que reconectar) y la subida (ventana, con Guardar) exige carpeta de evento: existente o nueva | Ver `ENTREGA-Y-CONTINUIDAD.md` (registro 2026-12-03). |
 | Devoluciones / arrepentimiento | **Apagadas** | Decisión del propietario; reversibles por migración nueva. |
-| **Producción** | **Parcial** (migraciones 1 a 5) | Ver sección 5, `docs/PENDIENTES-PRODUCCION.md` y `docs/PASE-A-PRODUCCION.md`. |
+| **Producción** | 26 de 26 migraciones; código nuevo pendiente de despliegue | Ver sección 5, `docs/PENDIENTES-PRODUCCION.md` y `docs/PASE-A-PRODUCCION.md`. |
 
 ## 5. Pendientes y decisiones abiertas
 
-**Producción verificada (2026-12-08):** Vercel sirve `ca42f36` en `https://cachorros-page.vercel.app`. `/api/health` confirma la conexión a Supabase `wbubduryxqhydzwmynne`. Las 21 migraciones están aplicadas y las redirecciones de Auth apuntan al sitio público. `/registro` falla hasta que haya versiones legales vigentes. La primera cuenta administradora ya está habilitada. Faltan el correo de producción y las integraciones pendientes. El árbol de trabajo local contiene cambios de Sponsors y favicon posteriores al despliegue. Ver [`docs/PRODUCCION-CONFIGURACION.md`](docs/PRODUCCION-CONFIGURACION.md) y [`docs/PENDIENTES-PRODUCCION.md`](docs/PENDIENTES-PRODUCCION.md). Los CLI locales de Supabase y Vercel están iniciados en otras cuentas.
+**Producción verificada (2026-12-12):** Vercel sirve el commit 87b9b05 y /api/health confirma la conexión a Supabase. Auth redirige al sitio público. Supabase registra las 26 migraciones, conserva el rol de administración y los cuatro objetos de Storage, y sigue sin documentos legales, eventos ni pedidos. Se verificaron las tres variables de Drive en Vercel para el próximo despliegue. Faltan publicar el código nuevo, probar Drive con la cuenta real y completar las tareas de salida. Ver [Configuración](docs/PRODUCCION-CONFIGURACION.md) y [Pendientes](docs/PENDIENTES-PRODUCCION.md).
 
-**Bloquean publicar** (detalle en `docs/PASE-A-PRODUCCION.md`, sección 8): adaptador de correo de producción (hoy no existe); pasar `robots` a indexable; textos legales definitivos (hoy «Borrador de maqueta»); `PAYMENT_ALIAS`/`PAYMENT_HOLDER` reales; fotos propias en lugar de las CC BY de terceros; MFA de administración; valores de sesión y límites de Auth remotos; destino de despliegue (no hay `netlify.toml`; hay `Dockerfile`); cuentas reales del equipo; contenido real.
+**Bloquean publicar** (detalle en `docs/PASE-A-PRODUCCION.md`, sección 8): adaptador de correo de producción (hoy no existe); pasar `robots` a indexable; revisión profesional de los textos legales, identificación del vendedor y decisión sobre el botón de arrepentimiento; `PAYMENT_ALIAS`/`PAYMENT_HOLDER` reales; fotos propias en lugar de las CC BY de terceros; MFA de administración; valores de sesión y límites de Auth remotos; destino de despliegue (no hay `netlify.toml`; hay `Dockerfile`); cuentas reales del equipo; contenido real.
 
 **Funcionalidad que falta aunque no bloquee:**
 - **Salones:** el panel pide nombre, localidad y dirección manual. La ficha pública muestra la dirección guardada con «Cómo llegar», un enlace a Google Maps sin configuración de API ni facturación. Si falta calle y número, usa el nombre del salón y la localidad. El servidor reutiliza el salón por nombre y localidad.
-- **Acceso Puerta sin correo:** cuenta `puerta` con una clave y un evento asignado desde `/admin/puerta`. Acceso separado del panel. Requiere aplicar la migración 22 y desplegar el código.
+- **Acceso Puerta sin correo:** cuenta `puerta` con una clave y un evento asignado desde `/admin/puerta`. Acceso separado del panel. La migración 22 ya está en producción. Falta desplegar el código y configurar la estación.
 - **No hay pantalla para publicar versiones legales** (`legal_documents`): hoy solo por SQL (`supabase/prod/01-referencia.sql`).
-- Historia («Siete años bailando»): los datos que muestra (7 años desde agosto de 2019, salsa y bachata, salones de Paravachasca) salen de PRODUCT.md; si el propietario quiere sumar hitos (primer evento, salones, colaboraciones) hay que pedírselos, no inventarlos.
+- «Quiénes somos» cuenta los siete años de actividad en el texto y enlaza desde el menú. «Ustedes!» usa la galería de fotos y videos en inicio y en /galeria. El pie incorpora «Seguinos» en Instagram y su frase se edita en Panel → Contacto y redes.
 - Prueba de carga y consumo contra los planes (`docs/PRESUPUESTO-Y-LIMITES.md`).
 
 **Repositorio:** Git en `cachorrosproducciones-social/cachorros-page`, rama `main`. **Cada push a `main` se despliega solo en producción (Vercel).** Commits y subidas **solo a pedido del propietario**.
 
 ## 6. Verificación (2026-12-06)
+
+**Actualización del 2026-12-12:** `npm run check` pasó completo (70 unitarias). La base local tiene las 26 migraciones. Las pruebas pgTAP de video y frase del pie pasaron. La prueba `070_site_admin` falló en los casos que usan el evento y la tanda de ejemplo retirados de la base local.
 
 | Qué | Resultado |
 |---|---|
@@ -159,6 +162,11 @@ docker compose --env-file .env.docker up -d --build web
 **Lo que NO se volvió a correr después del último cambio de código:** `responsive` completo (solo se corrió la parte del panel; el barrido del sitio público no se repitió desde antes de quitar los rótulos), `drive`, `catalog`, `auth`, el panel en el contenedor Docker de :3000 (sigue con la imagen anterior, sin las ventanas emergentes), `whatsapp`, `external-links`, `loader`, y los tests de integración de Vitest (`npm run test:integration`). **Antes de publicar, correr la suite completa de una vez** (`npm run test:e2e`, que incluye los cuatro motores) y registrar el resultado acá.
 
 **Pruebas que fallan hoy, y por qué:** `supabase/tests/database/010_catalog_rls.test.sql` (test 7) y `tests/e2e/catalog.spec.ts` («la agenda muestra estados…») esperan que «Fusión de fin de año» esté en *próximamente*, pero `seed.sql` fija el inicio de venta de esa tanda en `now() + 10 días` **al momento de sembrar**; pasados esos 10 días ya está a la venta. No es un defecto del producto. Arreglo: re-sembrar con `npm run stack:reset-db -- --yes` (**borra la base local**: usuarios de prueba, imágenes subidas, ajustes) o volver las pruebas independientes de la fecha. Decisión pendiente.
+
+**Además, vistas el 2026-12-10** (contra `next dev` en :3001):
+- `responsive.spec.ts`, inicio `/` (anchos chicos y zoom al 200 %): marca como recortada la tira de sponsors cuando hay sponsors cargados. Es sitio público.
+- `orders-admin.spec.ts:235` (alcance del rol Pagos en Pedidos): ve 1 fila donde espera 0. **Revisar: es un control de permisos.**
+- Intermitentes, pasan solas y fallaron al correr varias juntas: `admin-site.spec.ts` (fotos de respaldo; no carga la foto del cierre) y `door-station.spec.ts`.
 
 ## 7. Cuentas y datos locales
 

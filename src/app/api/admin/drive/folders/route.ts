@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { createFolder } from "@/lib/drive/google";
+import { createFolder, folderInside } from "@/lib/drive/google";
 import { adminOnly, json } from "@/lib/drive/guard";
 import { cleanName, isDriveId } from "@/lib/drive/rules";
 import { driveLog, driveSession } from "@/lib/drive/server";
@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await driveSession();
     if (!session.ok) return json({ error: "Drive no está conectado." }, 409);
+    if (!(await folderInside(session.access, session.rootId, parentId))) return json({ error: "Esa carpeta no está dentro de la carpeta de trabajo." }, 403);
     const folder = await createFolder(session.access, name, parentId);
     await driveLog(who.userId, "drive_carpeta_creada", { nombre: name });
     return json({ ok: true, id: folder.id }, 201);

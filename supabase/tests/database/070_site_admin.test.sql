@@ -52,6 +52,13 @@ select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-0000000
 set local role authenticated;
 select is((select count(*)::int from public.audit_log where action = 'ajustes_sitio_actualizados' and actor = 'aaaaaaaa-0000-4000-8000-0000000000a1'), 1, 'el cambio queda auditado');
 select throws_ok($$ select public.update_site_settings('{"theme":"rosa-furioso"}'::jsonb) $$, '23514', null, 'un tema inexistente se rechaza');
+select lives_ok($$ select public.update_site_settings('{"accent_color":"#00bcd4","accent_opacity":"80"}'::jsonb) $$, 'el admin elige un color de acento con transparencia');
+select is((select accent_color || '/' || accent_opacity from public.site_settings), '#00bcd4/80', 'el color y la transparencia quedaron guardados');
+select throws_ok($$ select public.update_site_settings('{"accent_color":"rojo"}'::jsonb) $$, '23514', null, 'un color que no es #rrggbb se rechaza');
+select throws_ok($$ select public.update_site_settings('{"accent_color":"url(x);}"}'::jsonb) $$, '23514', null, 'un color con código CSS se rechaza');
+select throws_ok($$ select public.update_site_settings('{"accent_opacity":"10"}'::jsonb) $$, '23514', null, 'una transparencia fuera de 40–100 se rechaza');
+select lives_ok($$ select public.update_site_settings('{"accent_color":"","accent_opacity":"100"}'::jsonb) $$, 'color vacío = vuelve al acento base');
+select is((select accent_color from public.site_settings), null, 'el acento base se guarda como sin color');
 select throws_ok($$ select public.update_site_settings('{"instagram_url":"javascript:alert(1)"}'::jsonb) $$, '23514', null, 'una red social con javascript: se rechaza');
 select throws_ok($$ select public.update_site_settings('{"instagram_url":"https://evil.example/instagram.com/x"}'::jsonb) $$, '23514', null, 'una red social con otro dominio se rechaza');
 select throws_ok($$ select public.update_site_settings('{"instagram_url":"http://instagram.com/x"}'::jsonb) $$, '23514', null, 'solo https');
@@ -77,14 +84,14 @@ select is((select public.admin_delete_media((select id from public.site_media wh
 select is((select count(*)::int from public.audit_log where action in ('medio_subido', 'medio_eliminado') and actor = 'aaaaaaaa-0000-4000-8000-0000000000a1'), 2, 'subir y borrar quedan auditados');
 
 -- ===== usuarios y roles =====
-select is((select count(*)::int from public.admin_list_users('@f08.test')), 5, 'el admin lista a los usuarios (búsqueda por correo)');
+select is((select count(*)::int from public.admin_list_users('@f08.test')), 2, 'el admin lista solo las cuentas sin rol (búsqueda por correo)');
 select is((select count(*)::int from public.admin_list_users('compradora f08')), 1, 'búsqueda por nombre');
 select is((select count(*)::int from public.admin_list_users('%')), 0, 'el comodín % se trata como texto, no como patrón');
-select is((select jsonb_array_length(roles) from public.admin_list_users('pay@')), 1, 'se ve el rol de pagos');
+select is((select count(*)::int from public.admin_list_users('pay@')), 0, 'las cuentas del equipo no aparecen en la lista');
 select lives_ok($$ select public.admin_set_staff_role('cccccccc-0000-4000-8000-0000000000c1', 'payments', null, true) $$, 'el admin otorga un rol');
-select is((select jsonb_array_length(roles) from public.admin_list_users('buyer@f08')), 1, 'el rol quedó asignado');
+select is((select count(*)::int from public.admin_list_users('buyer@f08')), 0, 'al recibir un rol deja de listarse como compradora');
 select lives_ok($$ select public.admin_set_staff_role('cccccccc-0000-4000-8000-0000000000c1', 'payments', null, true) $$, 'otorgar dos veces no duplica ni falla');
-select is((select jsonb_array_length(roles) from public.admin_list_users('buyer@f08')), 1, 'sigue habiendo un solo rol');
+select is((select count(*)::int from public.admin_list_users('buyer@f08')), 0, 'sigue fuera de la lista');
 select lives_ok($$ select public.admin_set_staff_role('cccccccc-0000-4000-8000-0000000000c1', 'payments', null, false) $$, 'el admin quita un rol');
 select throws_ok($$ select public.admin_set_staff_role('dddddddd-0000-4000-8000-0000000000d1', 'door', null, true) $$, 'P0001', 'usuario_inexistente', 'no se da rol a una cuenta sin correo confirmado');
 select throws_ok($$ select public.admin_set_staff_role('cccccccc-0000-4000-8000-0000000000c1', 'admin', '10000000-0000-4000-8000-000000000001', true) $$, 'P0001', 'datos_invalidos', 'admin no puede ser de un solo evento');

@@ -179,7 +179,7 @@ function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated:
 }
 
 /** Edición de un evento. El enlace público no se toca; el estado no existe: un evento está publicado hasta que se borra. */
-export function EventForm({ event, batches }: { event: AdminEvent; batches: AdminBatch[] }) {
+export function EventForm({ event }: { event: AdminEvent }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [venueError, setVenueError] = useState<string | undefined>();
@@ -208,13 +208,14 @@ export function EventForm({ event, batches }: { event: AdminEvent; batches: Admi
   }
 
   return (
-    <div className="stack-lg">
       <section className="pnl" aria-labelledby="t-datos">
       <div className="pnl__head"><h2 className="pnl__title" id="t-datos">Datos del evento</h2></div>
       <form className="pnl__pad stack-lg" onSubmit={onSubmit} noValidate>
-        <Field label="Nombre del evento" name="title" defaultValue={event.title} />
+        <div className="fgrid">
+          <Field label="Nombre del evento" name="title" defaultValue={event.title} />
+          <Field label="Fecha y hora (Córdoba)" name="startsAt" type="datetime-local" defaultValue={isoToCordobaLocal(event.starts_at)} />
+        </div>
         <Field label="Descripción" name="summary" multiline defaultValue={event.summary} />
-        <Field label="Fecha y hora (Córdoba)" name="startsAt" type="datetime-local" defaultValue={isoToCordobaLocal(event.starts_at)} />
         <VenueFields venue={event.venue} error={venueError} />
         <label className="check"><input type="checkbox" name="salesPaused" defaultChecked={event.sales_paused} /><span>Pausar la venta. Las entradas ya emitidas siguen funcionando.</span></label>
         {msg ? <Alert kind={msg.kind}>{msg.text}</Alert> : null}
@@ -224,8 +225,6 @@ export function EventForm({ event, batches }: { event: AdminEvent; batches: Admi
         </div>
       </form>
       </section>
-      <Batches eventId={event.id} batches={batches} />
-    </div>
   );
 }
 
@@ -285,7 +284,7 @@ const salesWindow = (b: AdminBatch) => {
  * Tandas del evento: una fila por tanda (precio, cupo tomado, ventana de venta) y el formulario en una ventana emergente, para que
  * la página no se llene de formularios abiertos. Borrar pide confirmación y nombra la tanda.
  */
-function Batches({ eventId, batches }: { eventId: string; batches: AdminBatch[] }) {
+export function Batches({ eventId, batches }: { eventId: string; batches: AdminBatch[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState<AdminBatch | "new" | null>(null);
   const [removing, setRemoving] = useState<AdminBatch | null>(null);

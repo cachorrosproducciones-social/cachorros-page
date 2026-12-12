@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { DeleteEvent, EventForm, type AdminBatch } from "@/components/event-admin";
+import { Batches, DeleteEvent, EventForm, type AdminBatch } from "@/components/event-admin";
 import { EventTickets, type SoldTicket } from "@/components/event-tickets";
 import { OrderStatusBadgeForEvent } from "@/components/event-admin-status";
 import { ImageReplacer } from "@/components/image-replacer";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Editor de un evento: a la izquierda los datos y las tandas; a la derecha la foto.
+ * Editor de un evento: a la izquierda los datos; a la derecha las tandas y la foto.
  * La dirección usa el código corto del evento (`/admin/eventos/cs0001`); una dirección vieja con el id largo redirige a la del código.
  */
 export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
@@ -70,7 +70,6 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   return (
     <StaffPage
       current="eventos"
-      width="wide"
       back={{ href: "/admin/eventos", label: "Eventos" }}
       title={event.title}
       lead={`${code.toUpperCase()} · ${eventLong(event.starts_at)}${left ? ` · ${left}` : ""}`}
@@ -86,8 +85,9 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
       </Panel>
 
       <div className="cols-main">
-        <EventForm event={{ ...event, venue: Array.isArray(event.venues) ? event.venues[0] ?? null : event.venues }} batches={batches} />
+        <EventForm event={{ ...event, venue: Array.isArray(event.venues) ? event.venues[0] ?? null : event.venues }} />
         <div className="cols-main__aside stack-lg">
+          <Batches eventId={event.id} batches={batches} />
           <ImageReplacer
             title="Foto del evento"
             noAlt

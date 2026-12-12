@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as m from "motion/react-m";
 import { MotionScope } from "./motion-provider";
 import { useRef, useState, useTransition } from "react";
@@ -54,7 +55,7 @@ export function CheckoutFlow({ eventTitle, eventId, batchId, batchLabel, unitCen
       <p className="small mute">Al reservar, te guardamos las entradas <b>30 minutos</b> para que hagas la transferencia y subas el comprobante. El precio queda congelado.</p>
       {error ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{error}</div></div> : null}
       <Button block disabled={pending} onClick={reserve}>{pending ? "Reservando…" : "Reservar y pagar por transferencia"}</Button>
-      <p className="small mute center">Todavía no se cobra nada.</p>
+      <p className="small mute center">Todavía no se cobra nada. Antes de transferir, revisá las <Link className="link" href="/condiciones">Condiciones de compra</Link>: no hay cambios ni devoluciones.</p>
     </m.div>
     </MotionScope>
   );

@@ -1,6 +1,6 @@
 # Pase a producción · migraciones, datos y configuración
 
-> **Última actualización:** 2026-12-08 · **Estado de producción:** proyecto de Supabase `wbubduryxqhydzwmynne` (cuenta de Cachorros), con las migraciones **1 a 5** aplicadas el 2026-12-07 vía MCP. Las 6 a 21 se aplican con `supabase/prod/00-aplicar-migraciones-06-a-21.sql`. Hosting: Vercel, proyecto `cachorros-page`. Configuración de cada servicio: [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). Lista de trabajo: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md). No hay proyecto vinculado al CLI (`supabase/.temp/project-ref` no existe; el CLI local está iniciado en otra cuenta).
+> **Última actualización:** 2026-12-12 · **Estado de producción:** proyecto de Supabase `wbubduryxqhydzwmynne` (cuenta de Cachorros), con **26 de 26 migraciones** verificadas en el historial remoto. Hosting: Vercel, proyecto `cachorros-page`, despliegue vigente `87b9b05`. Configuración de cada servicio: [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). Lista de trabajo: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md). La sesión del CLI local no tiene acceso al proyecto de Cachorros.
 > **DOCUMENTO VIVO.** Actualizalo en el mismo cambio en que ocurra algo de esta lista:
 > - agregás una **migración** → sumá una fila a la tabla de la sección 3;
 > - el código lee una **variable de entorno** nueva → sumala a la sección 7 y a [`.env.example`](../.env.example);
@@ -19,7 +19,7 @@
 
 ## 1. Dónde estamos hoy
 
-- 22 migraciones en `supabase/migrations/`. En Supabase de producción ya están registradas las primeras 21. La 22 agrega la estación de Puerta sin correo.
+- 26 migraciones en `supabase/migrations/`, todas aplicadas en local y producción. Las 22 a 26 se aplicaron en una transacción en el editor SQL y se registraron las cinco versiones en el historial. El propietario autorizó ese pase sin respaldo por tratarse de una base aún sin ventas. Para un respaldo lógico desde esta red, usar el Session pooler IPv4 del diálogo Connect.
 - Verificado el 2026-12-06: `npx supabase db diff --schema public,storage` → *«No schema changes found»*. Es decir, **las migraciones reproducen exactamente el esquema local**: no hay cambios hechos a mano que falten en un archivo. Volvé a correrlo antes de cada pase.
 - Una base remota recién creada **no queda lista para operar** solo con las migraciones (sección 4).
 
@@ -44,7 +44,7 @@
 | 3 | `20261121221113_orders_inventory_proofs_reconciliation` | Pedidos, inventario sin sobreventa, comprobantes, conciliación manual, auditoría. **Crea el bucket privado `comprobantes`.** | Bucket | Aplicada 2026-12-07 |
 | 4 | `20261121225744_batch_quota_guard` | El cupo de una tanda no puede bajar de lo ya retenido. | No | Aplicada 2026-12-07 |
 | 5 | `20261121235224_tickets_door_refunds_outbox` | Tickets con QR de ingreso único, puerta, bandeja de correo (`email_outbox`). | No | Aplicada 2026-12-07 |
-| 6 | `20261122184405_rate_limits_retention_operation` | Límite de frecuencia compartido, retención de comprobantes abandonados. | No | Aplicada 2026-12-08 |
+| 6 | `20261122184405_rate_limits_retention_operation` | Límite de frecuencia compartido, retención de comprobantes abandonados. | No | Aplicada 2026-12-08. **Desde 2026-12-11 la galería ya no la usa** (se lee de Drive); en producción conviene no depender del tope de 50 MB. |
 | 7 | `20261125010335_site_admin_panel` | Ajustes del sitio, biblioteca de medios, funciones `admin_*`. **Crea el bucket público `site-media` y la fila única de `site_settings`.** | Fila + bucket | Aplicada 2026-12-08 |
 | 8 | `20261125231453_disable_regret_requests` | Apaga las solicitudes de arrepentimiento (decisión del propietario). No borra datos; reversible. | No | Aplicada 2026-12-08 |
 | 9 | `20261125232013_disable_refunds` | Apaga las devoluciones. No borra datos; reversible. | No | Aplicada 2026-12-08 |
@@ -60,7 +60,11 @@
 | 19 | `20261207140000_gallery_items` | Galería estilo Pinterest: bucket público `gallery` (tope 50 MB por archivo; JPG, PNG, WebP, MP4, WebM), tabla `gallery_items` (foto o video con medidas, cuadro fijo del video, descripción y edición opcionales, orden) y funciones de administración auditadas. **En el proyecto remoto, revisar que el tope de subida del plan permita 50 MB** (Storage › Settings). | No | Aplicada 2026-12-08 |
 | 20 | `20261208120000_sponsors` | Sponsors de la portada: tabla `sponsors` (logo obligatorio en el bucket `site-media`, nombre opcional con opción de ocultarlo, un enlace http/https opcional, orden, tope de 40), lectura pública sin `updated_by`, funciones de administración auditadas (`admin_add_sponsor`, `admin_update_sponsor`, `admin_move_sponsor`, `admin_remove_sponsor`) y reemplaza `admin_delete_media` (misma firma) para no borrar un logo en uso. | No | Aplicada 2026-12-08 |
 | 21 | `20261208130000_sponsors_logo_o_nombre` | El logo deja de ser obligatorio: `image_path` admite null con la restricción `sponsors_logo_o_nombre` (logo o nombre, nunca ambos vacíos; error `sponsor_vacio`). `admin_add_sponsor` y `admin_remove_sponsor` reemplazadas (misma firma); `admin_update_sponsor` cambia de firma (suma `p_remove_image` para quitar el logo): se borra y se vuelve a crear. | No | Aplicada 2026-12-08 |
-| 22 | `20261208164714_door_station_accounts` | Acceso Puerta con el usuario `puerta`, clave local de la aplicación y sesión limitada a un evento. Registra las lecturas de QR por estación. | No | Pendiente |
+| 22 | `20261208164714_door_station_accounts` | Acceso Puerta con el usuario `puerta`, clave local de la aplicación y sesión limitada a un evento. Registra las lecturas de QR por estación. | No | Aplicada 2026-12-12 |
+| 23 | `20261210012253_hero_video` | Columna `hero_video_id`, bucket público `hero-media` y reemplazo auditado de video y fotograma. Después del pase, publicar el MP4 optimizado desde Panel → Portada. | Bucket y frase inicial | Aplicada 2026-12-12 |
+| 24 | `20261210020134_footer_tagline` | Frase pública editable en el pie desde Contacto y redes, con validación y auditoría en la función de ajustes. | Frase inicial | Aplicada 2026-12-12 |
+| 25 | `20261211120000_accent_color` | Color de acento libre: columnas `accent_color` (`#rrggbb` o vacío = base) y `accent_opacity` (40–100) con restricciones; conserva el color de quien ya tenía un tema; la función de ajustes acepta las dos claves. `theme` queda como valor heredado sin uso. | Ninguno | Aplicada 2026-12-12 |
+| 26 | `20261212120000_users_list_buyers_only` | La lista de Usuarios del panel (`admin_list_users`) devuelve solo cuentas sin rol del equipo. | Ninguno | Aplicada 2026-12-12 |
 
 **Nota sobre la #13 (importante).** Siembra el carrusel con la imagen de portada actual de `site_settings` (en una base nueva es `/media/pista-02.jpg`) y, si no está, agrega `/media/pista-01.jpg`. Las dos son **fotos de ejemplo de terceros (CC BY)**. No se edita la migración; **después del pase hay que reemplazarlas desde Panel → Portada** (el script `99-verificar.sql` lo marca como `INFO` en el control 13).
 
@@ -95,7 +99,7 @@ Todos los comandos desde la raíz del proyecto, con el CLI del proyecto (`npx su
 
 1. **Preparar.** Confirmar con el propietario: proyecto de ensayo primero, luego producción; quién es dueño de las cuentas; región; que se acepta el costo/plan. Crear el proyecto y guardar la contraseña de la base en un gestor de contraseñas (no en un archivo del proyecto).
 2. **Vincular.** `npx supabase link --project-ref <ref>`. Revisar que el ref sea el del ambiente correcto.
-3. **Ver el estado remoto.** `npx supabase migration list --remote` → debe mostrar las 18 locales **sin** par remoto (base vacía). Si muestra otras, **detenerse** y entender por qué.
+3. **Ver el estado remoto.** `npx supabase migration list --remote` → comprobar que las versiones locales y remotas coincidan hasta la última aplicada. Al 2026-12-12 coinciden las 26 versiones del repositorio.
 4. **Respaldo.** `npx supabase db dump --remote -f respaldo-AAAAMMDD.sql` (y `--data-only` en otro archivo). El volcado **no incluye el contenido de Storage**: fotos y comprobantes se respaldan aparte. Guardar fuera del repositorio.
 5. **Ensayo.** `npx supabase db push --remote --dry-run` → debe listar exactamente las migraciones pendientes, en orden. Comparar con la tabla de la sección 3.
 6. **Aplicar.** `npx supabase db push --remote`. **Sin** `--include-seed`. **Sin** `--include-roles` salvo que se necesite y se entienda. El CLI actualiza además los *secretos de vault* que declare `supabase/config.toml` (salvo `--skip-vault`): hoy ese archivo **no define ninguno** (solo un bloque `[db.vault]` comentado), así que no se empuja nada. Si algún día se agregan secretos de vault locales, usar `--skip-vault` para que no viajen a producción.
@@ -140,7 +144,8 @@ Definidas en [`.env.example`](../.env.example) (verificado contra el código el 
 | `MAIL_ADAPTER`, `MAIL_FROM` | **Sí** (ver bloqueo) | Hoy el adaptador solo admite `mailpit` (local) o `none`. **No existe adaptador de producción.** |
 | `JOBS_SECRET` | **Sí** | Habilita `/api/jobs/emails` y `/api/jobs/cleanup`. Largo y aleatorio. |
 | `PROOF_RETENTION_DAYS` | No | Por defecto 90. El plazo legal lo confirma el propietario. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TOKEN_KEY` | Solo si se usa Drive | `GOOGLE_TOKEN_KEY` se genera **una vez** y se conserva: si se pierde, hay que volver a conectar Drive. |
+| `GOOGLE_DRIVE_API_KEY`, `GOOGLE_DRIVE_GALLERY_FOLDER_ID` | Sí, para la galería | Clave de API de Google Cloud (solo Drive API, secreta) e ID de la carpeta «Galeria», compartida como «Cualquier persona con el enlace · Lector». Sin ellas la galería muestra las portadas de las ediciones. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TOKEN_KEY`, `GOOGLE_DRIVE_ROOT_FOLDER_ID` | Solo si se usa Drive (la última es el ID de la carpeta de trabajo; sin ella usa «Cachorros Producciones» en Mi unidad) | `GOOGLE_TOKEN_KEY` se genera **una vez** y se conserva: si se pierde, hay que volver a conectar Drive. |
 
 Sin uso en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL` (solo local) y `MERCADOPAGO_ACCESS_TOKEN` (reservada; el código no la lee: la carga de reportes de Mercado Pago se retiró).
 
@@ -152,7 +157,7 @@ Marcá cada uno con fecha cuando se resuelva. **Ninguno está resuelto.**
 |---|---|---|
 | **No hay adaptador de correo de producción** | `MAIL_ADAPTER` solo acepta `mailpit` y `none`. En producción cada aviso (pedido recibido, confirmado, observado) **falla y se reintenta 5 veces** y queda como fallido. Hay que implementar un adaptador (SMTP o API del proveedor elegido) en `src/lib/mail.ts`. Aparte, los correos de Auth (confirmación, recuperación) salen por el SMTP configurado en Supabase. | `src/lib/mail.ts` |
 | **El sitio está marcado como no indexable** | `robots: { index: false, follow: false }` en `src/app/layout.tsx` (comentario: «hasta publicar»). Hay que cambiarlo al lanzar. El panel debe seguir sin indexarse (ya lo fija su propio layout). | `src/app/layout.tsx` |
-| **Textos legales en borrador** | `/condiciones` y `/privacidad` dicen «Borrador de maqueta». Los define Cachorros. Mientras tanto la versión vigente es `2026-11-borrador` (solo seed local) y el control 07 de `99-verificar.sql` la rechaza. | `src/app/(site)/{condiciones,privacidad}` |
+| **Textos legales sin revisión profesional** (reemplaza lo de «borrador») | `/condiciones` y `/privacidad` ya están redactadas según la plataforma; faltan revisión profesional, razón social, CUIT, domicilio y la decisión sobre el botón de arrepentimiento (Disp. 954/2025). Mientras tanto la versión vigente es `2026-11-borrador` (solo seed local) y el control 07 de `99-verificar.sql` la rechaza. | `src/app/(site)/{condiciones,privacidad}` |
 | **Datos de cobro** | `PAYMENT_ALIAS` y `PAYMENT_HOLDER` reales. | Variables de entorno |
 | **Fotos de terceros** | Las fotos de `public/media/*` y las de los eventos de ejemplo son CC BY 2.0 de terceros (crédito en el pie del sitio). Reemplazar por las propias desde el panel; con las propias se puede quitar el crédito. | Panel → Portada y fotos de evento |
 | **Texto de relleno** | «Descripciones de formatos: texto de ejemplo, a validar con Cachorros.» en la sección «Siete años bailando». | `src/components/landing.tsx` |

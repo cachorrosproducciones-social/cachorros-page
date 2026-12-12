@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, clientAs, confirmedOrder, createTestEvent, createUser, deleteUser, dropTestEvent, reserveAs, type TestUser } from "../helpers/local";
-import { loginStaffUI } from "./helpers";
+import { loginStaffUI, openPanelMenu } from "./helpers";
 
 // «Pedidos»: una sola pantalla (antes Conciliación + Pedidos) con dos secciones, Pendientes y Confirmados, y búsqueda y filtros.
 const tag = Math.random().toString(36).slice(2, 7);
@@ -32,6 +32,7 @@ const mine = `q=${tag}`; // todas las pruebas acotan a los pedidos de esta corri
 test.describe("Pedidos: una sola pantalla con dos secciones", () => {
   test("no hay «Conciliación» aparte: el menú tiene «Pedidos» y /admin/pedidos lleva a la misma pantalla", async ({ page }) => {
     await loginStaffUI(page, pay, "/admin");
+    await openPanelMenu(page);
     const side = page.getByRole("navigation", { name: "Panel de administración" });
     await expect(side.getByRole("link", { name: "Pedidos" })).toBeVisible();
     await expect(side.getByRole("link", { name: "Conciliación" })).toHaveCount(0);

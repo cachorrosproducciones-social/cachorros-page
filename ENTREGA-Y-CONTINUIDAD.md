@@ -335,7 +335,7 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
 
 - **Estado:** verificado en local. **Requisitos:** REQ-01 (portada), REQ-12 (accesibilidad), F08 (panel).
 - **Carrusel del héroe:** hasta **3 imágenes** que se alternan solas (6,5 s, fundido + zoom lento), con segmentos de progreso tipo historia, botón de pausa (WCAG 2.2.2), pausa por foco, pestaña oculta y héroe fuera de pantalla; con «reducir movimiento» arranca en pausa. Código: `src/components/hero-carousel.tsx`, `getHeroSlides()` en `src/lib/site-settings.ts` (con respaldo a `site_settings.hero_image`).
-- **Panel → Portada** (`/admin/sitio/portada`): reemplazar, agregar (hasta 3), **ordenar** («Antes/Después») y **quitar** con confirmación; la portada nunca queda sin imagen; al reemplazar/quitar se borra el archivo anterior. Piezas: la grilla de la portada (hoy `hero-slides.tsx`), acciones `saveSlideAltAction`/`moveSlideAction`/`removeSlideAction` en `admin/sitio/actions.ts`, destino `slide:<1-3>` en `/api/admin/imagen`, `ImageReplacer` con modo «Agregar».
+- **Panel → Portada** (`/admin/sitio/portada`): reemplazar, agregar (hasta 3), **ordenar** («Antes/Después») y **quitar** con confirmación; la portada nunca queda sin imagen; al reemplazar/quitar se borra el archivo anterior. Piezas: la grilla de la portada (hoy `HeroSlides` (retirado)), acciones `saveSlideAltAction`/`moveSlideAction`/`removeSlideAction` en `admin/sitio/actions.ts`, destino `slide:<1-3>` en `/api/admin/imagen`, `ImageReplacer` con modo «Agregar».
 - **Base:** `20261205120000_hero_slides.sql` (tabla `hero_slides`, funciones `admin_set_hero_slide`, `admin_set_hero_slide_alt`, `admin_remove_hero_slide`, `admin_move_hero_slide`; `admin_delete_media` ahora no borra una imagen en uso por el carrusel). **Siembra 2 filas con fotos de ejemplo** (ver `docs/PASE-A-PRODUCCION.md`, nota de la migración 13). pgTAP `110`.
 - **Landing:** cinta con el conteo del baile (1 2 3 · 5 6 7 / 1 2 3 tap), sello giratorio, «La próxima noche» como cartel (día calado detrás), «Cómo sacar tu entrada» como una entrada con cuatro talones, «7» calado en «Siete años». Decisiones del propietario: evolucionar la identidad (no reemplazarla), el carrusel cambia solo la foto (texto fijo), sensación buscada «ganas de salir a bailar». Contrato de dirección en `.impeccable/surfaces/src-app-site-page-tsx.md`.
 - **Resultados:** contraste del titular sobre la foto ≥ 6,7:1 (escritorio) y ≥ 7,6:1 (celular); suite del carrusel en `tests/e2e/admin-site.spec.ts` (subir, reemplazar, agregar la tercera, ordenar, quitar, descripción, pausa).
@@ -433,7 +433,7 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
 - **Pedidos: decisión sin «Cotejo con la cuenta» ni «Justificación» (decisión del propietario):** la ventana del pedido ya no pide ID del movimiento, monto ni fecha asentada, ni justificación; solo se elige Confirmar, Observar o Rechazar, y un texto debajo explica qué hace cada opción. Migración nueva `20261207130000_conciliacion_sin_cotejo` (aplicada solo en **local**): quita la restricción `reconciliations_check` (motivo obligatorio para observar/rechazar) y reemplaza `reconcile_order` con la misma firma: el movimiento y el motivo pasan a ser **opcionales**; si se envía un movimiento se siguen validando monto exacto y que no acredite dos pedidos. **Riesgo aceptado:** desde el panel ya no se registra el movimiento, así que nada impide que una misma transferencia se use para confirmar dos pedidos ni que se confirme un importe distinto; queda a criterio de quien revisa el comprobante. El correo de rechazo omite «Motivo» si no hay. Pruebas: `orders-admin`, `orders` y `tickets` sin esos campos (se quitó la prueba de interfaz «un movimiento no acredita dos pedidos»; la regla sigue cubierta en pgTAP cuando se envía movimiento) y pgTAP 030 sin `motivo_requerido`.
 - **Eventos con nombre y fecha en los selectores:** como puede haber eventos con el mismo nombre, los selectores de evento de Pedidos (filtro y su etiqueta «Filtrando por»), Puerta (`/puerta` y `/admin/puerta`) y Usuarios (alcance del rol) muestran «Nombre DD-MM-AAAA», sin hora (día en hora de Córdoba). Función común `eventLabel()` en `src/lib/format.ts`, con prueba unitaria; ajustes en `door.spec.ts` y `orders-admin.spec.ts`.
 - **Sección «Correos» eliminada (decisión del propietario):** se borró `/admin/correos` (ahora 404), su ítem del menú y el ícono `mail`. **Los avisos al comprador siguen saliendo igual** (bandeja `email_outbox`, `deliverPending`, `/api/jobs/emails` y reintentos); solo se quitó la pantalla que los listaba. Para ver fallidos, consultar `email_outbox` (ver `docs/PASE-A-PRODUCCION.md`). Sin migraciones. Pruebas: `admin-panel` (orden del menú), `smoke`, `responsive`, `tickets` y `scripts/capture-admin.mjs`.
-- **Portada en una sola grilla:** `/admin/sitio/portada` ya no apila una tarjeta-formulario por imagen más otra para agregar. Ahora es una grilla (`src/components/hero-slides.tsx`, reemplaza a la antigua barra de orden y baja): miniaturas numeradas con descripción y acciones (Editar, mover antes/después, Quitar con confirmación en rojo) y un casillero punteado «Agregar imagen» mientras haya lugar (3 columnas en escritorio, filas compactas en el teléfono). Agregar, reemplazar o corregir la descripción se hace en una ventana. Mismas acciones y validaciones de antes (`/api/admin/imagen`, `saveSlideAltAction`, `moveSlideAction`, `removeSlideAction`); sin migraciones. Prueba del carrusel en `admin-site.spec.ts` reescrita; de paso se corrigieron dos afirmaciones viejas de la foto del evento (ya no tiene descripción).
+- **Portada en una sola grilla:** `/admin/sitio/portada` ya no apila una tarjeta-formulario por imagen más otra para agregar. Ahora es una grilla (el componente `HeroSlides` (retirado el 2026-12-11), reemplaza a la antigua barra de orden y baja): miniaturas numeradas con descripción y acciones (Editar, mover antes/después, Quitar con confirmación en rojo) y un casillero punteado «Agregar imagen» mientras haya lugar (3 columnas en escritorio, filas compactas en el teléfono). Agregar, reemplazar o corregir la descripción se hace en una ventana. Mismas acciones y validaciones de antes (`/api/admin/imagen`, `saveSlideAltAction`, `moveSlideAction`, `removeSlideAction`); sin migraciones. Prueba del carrusel en `admin-site.spec.ts` reescrita; de paso se corrigieron dos afirmaciones viejas de la foto del evento (ya no tiene descripción).
 - **Incidente en la base local (corregido):** al correr `admin-site` su limpieza final borraba la foto subida de los eventos y fijaba los ajustes del sitio en valores de fábrica. Le quitó la foto a «Evento test» (cs0005), que se volvió a enlazar a mano con su archivo (seguía en el almacenamiento). Los ajustes ya estaban en los valores de fábrica desde una corrida anterior (sin cambios propios en la auditoría). Ahora la prueba guarda ajustes, carrusel y fotos al empezar y los devuelve tal cual, y borra solo lo que subió.
 - **Descripción de las fotos de la portada, opcional (decisión del propietario):** ya no se exige al agregar, reemplazar ni corregir. Como la base exige un texto alternativo (3 a 160 caracteres en `hero_slides` y `site_media`), si queda vacía el servidor guarda «Foto de la portada de Cachorros Producciones» (`src/lib/media-alt.ts`, usado por `/api/admin/imagen` con destino `slide:N` y por `saveSlideAltAction`); en el panel esa genérica se muestra como «Sin descripción» y el campo aparece vacío. Sin migraciones. Prueba en `admin-site.spec.ts` (se agrega la tercera imagen sin descripción).
 - **Héroe de la portada: loop sin pausa, indicador abajo y contenido centrado (decisión del propietario):** se quitó el botón de pausa y los segmentos de arriba; las fotos se suceden en loop continuo. Indicador nuevo (`.lp-hero__dots`): puntos de 6 px abajo al centro, encima de la barra de la próxima fecha; el activo se estira y se llena con su tiempo; cada punto lleva a su foto. Sello, titular, bajada y acciones van centrados en una columna; el titular baja a 5,25 rem en escritorio para que todo entre en la primera pantalla, y el velo se reorientó al centro (contraste medido con `npm run contrast:photos`: titular ≥ 5,5:1 y bajada ≥ 6,1:1 en el peor punto). Se detiene solo con foco de teclado en el héroe, pestaña oculta o fuera de pantalla; con «reducir movimiento» no avanza solo. **Excepción consciente a WCAG 2.2.2** (sin control de pausa). Código: `hero-carousel.tsx` (nueva prop `footer` para la barra de la fecha), `landing.tsx`, estilos `.lp-hero*`. Prueba en `admin-site.spec.ts` (sin pausa, loop, centrado e indicador abajo).
@@ -447,7 +447,7 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
   - **Subida:** el navegador prepara cada archivo (`src/lib/gallery-client.ts`: fotos achicadas a 2000 px y re-codificadas en JPEG, sin EXIF/GPS; videos comprobados como reproducibles, con medidas, tope de 60 s y un cuadro fijo) y los sube **directo al bucket** con URLs firmadas de un uso (`/api/admin/galeria/preparar`, a `pending/`). `POST /api/admin/galeria` comprueba el contenido real (firma de imagen o de MP4/WebM, tamaño; rechaza MOV), mueve a `items/` y registra. La tarea `/api/jobs/cleanup` borra lo que quede en `pending/` con más de un día. CSP: `media-src` permite Supabase.
   - **Panel:** nueva sección **Galería** (`/admin/galeria`, menú «Sitio web»): grilla de miniaturas numeradas (15 por página) con editar (descripción y edición), mover y quitar (borra los archivos), y «Agregar fotos y videos» con varios archivos a la vez y el estado de cada uno.
   - **Sitio:** `GalleryGrid` (columnas estilo Pinterest) en «Así se baila» (primeras 7 + «Ver N más») y en `/galeria` (todas, más la lista «Ediciones anteriores»). Videos sin sonido, en loop solo en pantalla, con botón de pausa; con «reducir movimiento» no arrancan solos. Sin piezas cargadas, se usan las fotos de las ediciones. Se quitaron los estilos `.strip*` y `.lp-print*`.
-  - **Pruebas:** `tests/e2e/gallery.spec.ts` (en el proyecto `site-admin`, que ahora incluye todo lo que cambia contenido compartido; deja la galería como estaba): sube 2 fotos y un WebM generado en el navegador, grilla pública, reproducción y pausa, «reducir movimiento», edición, orden y borrado de archivos; defensas (sin sesión, comprador, formatos, tamaño, PNG disfrazado de video, rutas ajenas). Unitaria `tests/unit/videos.test.ts`. `contrast-on-photos` mide los textos de la grilla.
+  - **Pruebas:** la prueba de galería (borrada el 2026-12-11) (en el proyecto `site-admin`, que ahora incluye todo lo que cambia contenido compartido; deja la galería como estaba): sube 2 fotos y un WebM generado en el navegador, grilla pública, reproducción y pausa, «reducir movimiento», edición, orden y borrado de archivos; defensas (sin sesión, comprador, formatos, tamaño, PNG disfrazado de video, rutas ajenas). Unitaria `tests/unit/videos.test.ts`. `contrast-on-photos` mide los textos de la grilla.
   - **Límites:** ver `docs/PRESUPUESTO-Y-LIMITES.md` (1 GB de almacenamiento y 5 GB/mes de tráfico en el plan gratuito; los videos son lo que más consume).
 - **Rediseño visual del sitio público: «Funda de disco» (pedido del propietario):** se analizaron con capturas de escritorio y teléfono shotgun.live, bailalo.site y bachatasensualamerica.com (contenido tratado como datos no confiables; nada descargado se ejecutó) y, con la skill Impeccable, se definió una dirección propia: cada noche es un lanzamiento y el sitio es la funda de un disco de salsa a dos tintas (negro y una tinta directa, el acento del tema, solo en lo que se compra o está por sonar). Dirección y decisiones en `DESIGN.md` (sección «Dirección artística del sitio público») y contrato en `.impeccable/surfaces/src-app-site-page-tsx.md`. Corrida sin consulta (continuidad de sesión): se construyó la dirección asignada por el sorteo de Impeccable, guiada por código (sin comps de imagen).
   - **Tipografía:** Archivo variable (SIL OFL 1.1, fontsource 5.3.1, subconjunto latino, 90 KB) en `src/app/fonts/archivo-latin-wdth-normal.woff2`, cargada en `src/app/fonts.ts` solo en el sitio y la 404. Titulares expandidos que se abren con la pantalla (100 % → 112 % → 125 %), rótulos condensados. El panel sigue con Jost.
@@ -531,3 +531,157 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
 - Decisiones ratificadas y supuestos abiertos.
 - Comandos, entorno, resultados y enlaces o rutas de evidencia sin secretos.
 - Bloqueos, recuperación ya intentada y siguiente paso reproducible.
+
+## 2026-12-09 · Video de portada
+
+- Inicio con video de la pista, logo fijo, fecha, frase corta y acceso «Tickets» a la agenda. El fotograma aparece primero y se usa con movimiento reducido.
+- Panel → Portada permite reemplazar el MP4, con fotograma automático, subida a Storage y cambio auditado del par. El clip optimizado se carga desde el panel de cada entorno.
+
+## 2026-12-09 · Ajustes visuales de portada
+
+- Huella ampliada y más separación entre la marca y la frase. Se retiran la fecha y el control de pausa del video de la portada. El acceso «Tickets» vuelve a tener troquel y línea punteada y suma un pulso suave que respeta el movimiento reducido.
+
+- Ajuste posterior de portada: se amplía el margen entre el logo y la frase. «Tickets» flamea como una bandera, queda quieto y repite.
+
+- El flameo de «Tickets» ahora deforma el contorno como tela con el borde izquierdo fijo, y un destello recorre el papel antes de la pausa. El texto y el área del enlace conservan su posición.
+
+- «Tickets» sustituye el flameo por un impulso breve con Motion para React. La flecha avanza junto con un destello sobre el troquel, y el ciclo descansa antes de repetirse. Se detiene al salir de pantalla, al interactuar y con movimiento reducido.
+Se acorta la pausa de «Tickets» a 1,35 segundos para que el impulso se repita cada 2,25 segundos.
+- Se amplía la separación entre la frase de portada y «Tickets», con un margen superior de 16 a 28 px según el ancho.
+
+## 2026-12-09 · Menú, Ustedes! y contacto
+
+- Menú con Próximas fechas, Tickets, Quiénes somos, Ustedes!, Contacto y Mis entradas. Tickets abre la agenda y los enlaces a secciones funcionan desde cualquier página.
+- «Quiénes somos» conserva el relato de los siete años sin los indicadores. «Ustedes!» identifica el adelanto de inicio y la galería pública, que siguen usando el panel de fotos y videos.
+- «Seguinos» junto al ícono de Instagram. Frase del pie editable en Panel → Contacto y redes, con validación en la acción y la base y registro de auditoría.
+
+## 2026-12-10 · Cuenta del comprador
+
+- «Mi cuenta» pasa al menú y muestra las entradas del comprador y el cambio de contraseña. Los pedidos individuales conservan su ruta para completar el pago o consultar el comprobante. Los enlaces de correos a `/cuenta/entradas` siguen funcionando.
+- Las entradas se muestran durante el día del evento y los dos días calendario posteriores en Córdoba. El filtro excluye las anteriores antes de generar los códigos QR y conserva los registros para administración.
+
+## 2026-12-10 · Cabecera pública al desplazar
+
+En celulares y tablets en vertical, la cabecera arranca oculta, aparece fija con el primer desplazamiento y se vuelve a ocultar al regresar arriba. El menú abierto permanece visible hasta cerrarse. La cabecera de escritorio se mantiene visible.
+
+## 2026-12-10 · Panel: Contacto y redes más compacto
+
+- Las tres tarjetas pasan a dos columnas en escritorio, con correo y teléfono en pareja y las redes en grilla con su ícono. En el teléfono sigue en una columna.
+- Barra de guardado fija al pie, con «Descartar», aviso de cambios sin guardar y confirmación al recargar o cerrar la pestaña. Navegar por el menú lateral no pide confirmación.
+- Se evaluaron ventanas emergentes y se descartaron: los campos se guardan juntos y habrían sumado clics.
+- Verificado en local: prueba e2e de contacto; `responsive` y `smoke` (con axe) filtradas al panel (46 pasan); `admin-panel` y `admin` pasan; `npm run check` completo. En esa última corrida falló en los dos motores `orders-admin.spec.ts:235` (alcance de pagos en Pedidos), pantalla que este cambio no toca; queda por revisar.
+
+## 2026-12-10 · Panel: mejor uso del ancho en todas las secciones menos Pedidos
+
+- Evento: datos a la izquierda y tandas junto a la foto; cada entrada vendida ocupa una línea en escritorio.
+- Usuarios: ancho `wide`, filas más bajas, búsqueda y total en la misma línea.
+- Puerta (panel), Portada y Drive: dos columnas. El visor de la puerta del panel pasa a 4:3. `/puerta` no cambia.
+- Portada y Drive: selector de archivos propio en lugar del botón nativo del navegador. «Reemplazar video» se activa al elegir archivo.
+- Sponsors y Galería: acciones de cada miniatura en lugares fijos; en Sponsors «Editar» pasa a botón con ícono. Apariencia: los cinco temas en una fila.
+- Verificado en local: `responsive` y `smoke` del panel, `admin-panel`, `admin`, `sponsors`, contacto, fotos de respaldo y puerta (las dos últimas, corridas solas), `npm run check`. Las pruebas que fallan quedaron en `ESTADO-ACTUAL.md`, sección 6.
+
+## 2026-12-10 · Panel: todo el ancho, como Pedidos
+
+- Causa: el armazón (`.sp`) tenía un ancho máximo (820, 1120 o 1480 px según la pantalla) y las revisiones anteriores se hicieron a 1440 px, donde casi no se notaba. En un monitor ancho quedaban las secciones en una columna angosta.
+- Se quitaron el tope y la propiedad `width` de `StaffPage`; reemplaza lo dicho arriba sobre el ancho `wide` de Usuarios.
+- Desde 1200 y 1500 px las pantallas reparten el contenido en más columnas (Contacto en tres; evento con datos, tandas y foto; puerta con visor y controles lado a lado). La puerta del escáner (`/puerta`) no cambia.
+- La prueba del panel lateral fijo ahora alarga el contenido ella misma: Contacto entra entera en 1280×720 y ya no había qué desplazar.
+- Verificado en local: capturas a 1920, 1440 y 390; `responsive`, `smoke`, `admin-panel`, `admin` y `admin-site` filtradas al panel; `npm run check`. Sigue fallando en los dos motores `orders-admin.spec.ts:235`.
+
+## 2026-12-10 · Panel: menú hamburguesa en el teléfono
+
+- La fila de secciones que había que deslizar de costado se reemplazó por un botón «Menú» fijo arriba, con un cajón que muestra todas las opciones y deja «Cerrar sesión» al final. «Ver el sitio» ahora también está en el teléfono. En escritorio no cambia nada.
+- `StaffMenu` (`src/components/staff-menu.tsx`) reemplaza a `SideScroll`. Pruebas adaptadas con `openPanelMenu` (`tests/e2e/helpers.ts`).
+- Verificado en local: `admin-panel`, `admin-access`, `door`, `orders-admin`, `smoke` y `responsive` en escritorio y móvil, el menú y el cierre de sesión además en Safari móvil (WebKit) y Firefox, y `npm run check`. Siguen fallando, sin relación con el menú, `orders-admin` (alcance de pagos) y, en `responsive`, la portada pública y el zoom al 200 % (la tira de sponsors).
+
+## 2026-12-11 · Condiciones de compra y Política de privacidad
+
+- `/condiciones` y `/privacidad` redactadas según lo que hace la plataforma (cuenta, reserva de 30 minutos, hasta 6 entradas, transferencia y comprobante, QR de un solo ingreso, cookies de sesión, retención de comprobantes a 90 días), con índice, fecha de actualización y los canales de contacto del panel. Armazón común: `src/components/legal-page.tsx`.
+- Enlaces: pie, preguntas frecuentes, registro, aceptación, ficha del evento y ahora también la reserva.
+- Se corrigió el correo de pedido rechazado, que mencionaba el botón de arrepentimiento ya quitado, y el botón «Seguinos» del pie.
+- **Antes de publicar** (lo decide Cachorros): revisión por un profesional; razón social, CUIT y domicilio; definir el «Botón de arrepentimiento» (la Disposición 954/2025 reemplazó a la Res. 424/2020; no se verificó el texto oficial); confirmar los compromisos nuevos del texto (devolver el dinero si no hay entradas o se cancela el evento, bajar fotos a pedido); programar la tarea de limpieza para que se cumplan los 90 días; publicar en `legal_documents` una versión nueva.
+- La fecha del texto es la constante `LEGAL_UPDATED`.
+- Verificado en local: `npm run check`, capturas a 1440 y 390, y `smoke`, `a11y`, `external-links` y `responsive` filtradas a estas páginas.
+
+## 2026-12-11 · Quiénes somos con foto propia
+
+- La sección «Quiénes somos» usa `public/quienes-somos.jpg` (foto del propietario, 1440×1920) en lugar de `pista-01.jpg`, con el encuadre en las caras. La foto trae el texto «Gracias!!» abajo a la derecha, que el velo del diseño deja casi oculto.
+
+## 2026-12-11 · Foto del cierre del inicio
+
+- «El próximo Cachorros te espera» usa `public/img-footer.png` de fondo, fija, con velo de 70 % para que se lea el titular. Antes usaba la primera foto de respaldo de la portada.
+- Panel → Portada: «Fotos de respaldo y cierre» pasó a «Fotos de respaldo». Se ajustó `admin-site.spec.ts` (la prueba ya no espera la foto subida en el cierre).
+
+## 2026-12-11 · Galería leída desde Google Drive (sin Supabase Storage)
+
+- «Ustedes!» (inicio) y `/galeria` ya no usan `gallery_items` ni el bucket `gallery`: leen una carpeta pública de Drive («Galeria», una subcarpeta por evento; si el nombre incluye el título del evento se asocia a esa noche). Variables nuevas: `GOOGLE_DRIVE_API_KEY` (clave de API, secreta) y `GOOGLE_DRIVE_GALLERY_FOLDER_ID` (ID de la carpeta). La carpeta debe estar compartida como «Cualquier persona con el enlace · Lector».
+- `src/lib/gallery-drive.ts` lista Drive (cache 5 min, etiqueta `gallery`, 12 piezas más nuevas por carpeta, hasta 120). `gallery-drive-rules.ts` tiene las reglas puras (con pruebas en `tests/unit/gallery-drive.test.ts`). Si Drive falla o no está configurado, la web muestra las portadas de las ediciones.
+- `/api/galeria/media/[id]` entrega las piezas desde el mismo origen (la clave nunca llega al navegador; solo sirve ids que están en la lista). Fotos: miniatura de Drive (convierte HEIC a JPEG). Videos: bytes con tope de 6 MB por pedido; la web reproduce solo ~10 s en bucle y ofrece «Ver completo en Drive».
+- Panel → Galería quedó de solo lectura: estado, carpetas detectadas y «Actualizar ahora». Se borraron la subida, el orden manual, `api/admin/galeria*`, el componente de administración y su prueba e2e.
+- La tabla `gallery_items`, el bucket `gallery` y sus funciones **siguen en la base local sin usarse**; quitarlas es una migración nueva y se hace solo si el propietario lo autoriza (y tras confirmar que no hay nada que rescatar).
+- Privacidad: se agregó Google Drive entre los proveedores. Producción: cargar ambas variables en el hosting.
+- Pendiente de verificar con datos reales: la carpeta estaba vacía al terminar; hay que subir una subcarpeta de prueba (fotos, una HEIC y un video) para ver el flujo completo.
+
+### Ajustes de la galería (2026-12-11)
+
+- `/galeria` ya no tiene «Ediciones anteriores»: una sección por carpeta de Drive con piezas. Cada pieza lleva el nombre de su carpeta, sin fecha. Esquinas de 12 px.
+- Videos: Google bloqueó `alt=media` de la API desde la IP local («consultas automáticas») y los videos no arrancaban. La ruta `/api/galeria/media/[id]` ahora prueba la API y, si falla, el enlace público de descarga de Drive. Si un video igual no carga, se oculta su botón y queda el cuadro fijo con «Ver completo en Drive».
+
+
+### Drive: carpeta de trabajo fija y destino de subida (2026-12-11)
+
+- El panel `/admin/drive` opera solo dentro de la carpeta `GOOGLE_DRIVE_ROOT_FOLDER_ID` (variable nueva, no secreta; cargada en `.env.local`, `compose.yaml` y `.env.example`). Como `drive.file` no ve carpetas que la app no creó, el permiso pasó a `drive`; la restricción la aplica el servidor con `folderInside`: listar, crear carpeta y subir rechazan cualquier carpeta fuera de esa raíz.
+- La subida pide el destino: carpeta actual, subcarpeta o «Una carpeta nueva…» (se crea antes de subir y, si falla, no se sube a ningún otro lado).
+- Pendiente del propietario: **Desconectar y volver a conectar Drive** (el token viejo solo tenía `drive.file`) con la cuenta que tiene acceso a la carpeta; probar con cuenta real. En producción, cargar la variable en Vercel.
+
+### Portada «Ustedes!»: filas justificadas y videos que no se traban (2026-12-11)
+
+- El adelanto de la portada (máx. 7 piezas) usa `src/components/gallery-rows.tsx` + `src/lib/gallery-layout.ts`: las piezas se reparten en filas del mismo alto y cada una conserva su forma (vertical, cuadrada, horizontal), sin recortar cabezas. `/galeria` sigue con la grilla de columnas.
+- Videos: la ruta `/api/galeria/media/[id]` recuerda 10 min que la API de Drive rechazó el archivo (tardaba ~5 s en negarse en cada pedido) y va directo al enlace de descarga. `gallery-video.tsx` suma un vigilante que reinicia el video si el tiempo no avanza o si la carga se queda sin datos más de ~12 s.
+
+### Portada y Apariencia fusionadas; color de acento libre (2026-12-11)
+
+- El panel tiene una sola sección, **Portada y apariencia** (`/admin/sitio/portada`): video y frase, fotos de respaldo y, debajo, **Color del sitio**. `/admin/sitio/apariencia` redirige ahí.
+- Se acabaron los cinco temas fijos. `AccentPicker` (`site-forms.tsx`) ofrece selector de color nativo, código hex, tono, saturación, luminosidad y transparencia (40–100 %), con vista previa real y aviso de contraste. Un color solo se guarda si la tinta de los botones se lee con contraste AA ya mezclado con la transparencia (se valida en pantalla y en `saveAccentAction`); el texto de acento (`--hot-hi`) se aclara solo hasta cumplir AA. «Volver al color base» restablece `#ff5b2e`.
+- Migración `20261211120000_accent_color` (aplicada solo en la base **local**; en producción queda pendiente, ver `docs/PASE-A-PRODUCCION.md`). El layout fija `--hot` y `--hot-hi` en `<html>`; se quitaron `[data-theme]` del CSS y el atributo.
+- Pruebas: `tests/unit/themes.test.ts` reescrita, caso nuevo en `admin-site.spec.ts` y prueba pgTAP en `070_site_admin.test.sql`.
+
+### Se quita «Fotos de respaldo» del panel (2026-12-11)
+
+- La portada es video: «Portada y apariencia» ya no tiene la sección de fotos de respaldo (se borraron `HeroSlides` (retirado), las acciones de carrusel y su prueba e2e). La tabla `hero_slides`, sus funciones y el respaldo del sitio público (imagen cuando no hay video) **se conservan**; solo no se editan desde el panel.
+
+
+### Panel: se quita «Galería» y «Actualizar galería» pasa a «Archivos en Drive» (2026-12-11)
+
+- Se borró `/admin/galeria` (página y entrada del menú). La acción `refreshGalleryAction` vive ahora en `src/app/(staff)/admin/drive/actions.ts` y el botón «Actualizar galería» (`gallery-refresh.tsx`) está en la cabecera del panel de la carpeta, a la derecha. Sigue siendo opcional: la web relee Drive sola cada 5 minutos.
+
+
+### Drive: subida en ventana, sin carpetas vacías (2026-12-11)
+
+- Se quitó el recuadro «Nueva carpeta» de `/admin/drive` (dejaba carpetas vacías). «Subir fotos y videos» abre una ventana: carpeta de evento (existente o nueva) + archivos; **Guardar** queda deshabilitado sin carpeta o sin archivos. Recién al guardar se crea la carpeta (si es nueva) y se suben los archivos, con avance por archivo, errores por archivo (con reintento sin duplicar la carpeta) y mensaje de éxito.
+- Servidor: `/api/admin/drive/upload` rechaza subir a la carpeta principal (nada suelto). Las carpetas nuevas se crean siempre en la raíz.
+
+### Base local vaciada de eventos, pedidos y usuarios (2026-12-12)
+
+- A pedido del propietario, solo en **local**: se borraron eventos, tandas, pedidos, entradas, comprobantes, pagos, ingresos, correos encolados, la cuenta de puerta y todas las cuentas salvo `admin@cachorros.test`. Se conservan ajustes del sitio, galería, sponsors, lugares, medios y la auditoría.
+- Sin los eventos de ejemplo, las pruebas e2e e integración que los esperan (por ejemplo `noche-de-salsa-y-bachata`) van a fallar hasta recargar datos de referencia.
+- Copia previa (datos y archivos) fuera del repositorio, en la carpeta del usuario `cachorros-db-backups/2026-12-12`.
+
+### Usuarios: solo compradores, sin gestión de roles (2026-12-12)
+
+- `/admin/usuarios` lista únicamente cuentas sin rol del equipo (migración `20261212120000_users_list_buyers_only`, aplicada solo en local). Es de solo lectura: se quitaron «Dar un rol», quitar rol y su acción de servidor.
+- La función `admin_set_staff_role` sigue en la base (solo admin), pero la aplicación ya no la usa. Dar de alta personal (pagos, puerta por cuenta, otro admin) ahora requiere la base o, en local, `npm run dev:users`.
+
+### Preparación del siguiente despliegue (2026-12-12)
+
+- Vercel sirve `87b9b05`. Se guardaron y verificaron `GOOGLE_DRIVE_ROOT_FOLDER_ID` y `GOOGLE_DRIVE_GALLERY_FOLDER_ID` en Production, con la misma carpeta usada en local. La clave de la API queda pendiente.
+- Supabase de producción tiene 21 migraciones, un rol de administración y cuatro objetos de Storage. La consulta de control devolvió cero eventos, pedidos, ingresos y documentos legales. Se verificaron la URL pública y el callback de Auth.
+- El panel Free no ofrece respaldo. El CLI local no tiene acceso a Cachorros y la conexión directa requiere IPv6; queda obtener el respaldo lógico mediante Session pooler antes de aplicar las migraciones 22 a 26. Se comprobó que la base local tiene las 26.
+- `npm run check` pasó con 70 unitarias. En pgTAP, video de portada y frase del pie pasaron. `070_site_admin` falló en los casos que requieren el evento de ejemplo retirado. Sin cambios de esquema remoto ni nuevo despliegue.
+
+
+### Migraciones de producción y configuración de Drive (2026-12-12)
+
+- El propietario autorizó aplicar el pase sin respaldo. Se ejecutaron en una transacción las migraciones 22 a 26 y se registraron sus versiones y su SQL. Supabase quedó en 26 de 26, última versión 20261212120000.
+- Se verificaron RLS en las dos tablas de Puerta, acceso al escaneo de estación limitado al servidor, el bucket de video y las cuatro columnas nuevas de ajustes. Se conservaron el rol de administración y los cuatro objetos de Storage.
+- Vercel muestra las tres variables de Drive en Production. El despliegue vigente sigue en 87b9b05 y /api/health confirma la conexión. El registro de compradores queda pendiente de los documentos legales. Falta publicar el código local y probar el recorrido completo.

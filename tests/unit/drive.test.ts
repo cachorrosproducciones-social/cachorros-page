@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { open, seal } from "@/lib/drive/crypto";
-import { authUrl, DRIVE_SCOPE, startResumable } from "@/lib/drive/google";
+import { authUrl, DRIVE_SCOPE, folderInside, startResumable } from "@/lib/drive/google";
 import { checkUpload, cleanName, isDriveId, MAX_UPLOAD_BYTES } from "@/lib/drive/rules";
 import { envExtras } from "../../scripts/env-keep.mjs";
 
@@ -35,9 +35,10 @@ describe("reglas de nombres y archivos", () => {
 });
 
 describe("pedidos a Google", () => {
-  it("pide acceso permanente y solo el permiso drive.file, sin enviar el secreto al navegador", () => {
+  it("pide acceso permanente y el permiso de Drive (la carpeta de trabajo ya existía), sin enviar el secreto al navegador", () => {
     const url = new URL(authUrl(client, "estado-1"));
     expect(url.searchParams.get("scope")).toBe(DRIVE_SCOPE);
+    expect(DRIVE_SCOPE).toBe("https://www.googleapis.com/auth/drive");
     expect(url.searchParams.get("access_type")).toBe("offline");
     expect(url.searchParams.get("state")).toBe("estado-1");
     expect(url.toString()).not.toContain("secreto-de-prueba");
@@ -51,6 +52,30 @@ describe("pedidos a Google", () => {
     expect(String(target)).toContain("uploadType=resumable");
     expect(init.headers).toMatchObject({ "X-Upload-Content-Length": "123", "X-Upload-Content-Type": "video/mp4", Origin: "http://localhost:3000" });
     expect(JSON.parse(init.body)).toEqual({ name: "v.mp4", parents: ["carpeta-1234567"] });
+  });
+});
+
+describe("solo se opera dentro de la carpeta de trabajo", () => {
+  const folder = (id: string, parent?: string, mimeType = "application/vnd.google-apps.folder") => ({ id, name: id, mimeType, parents: parent ? [parent] : undefined });
+  const tree: Record<string, ReturnType<typeof folder>> = {
+    RAIZ: folder("RAIZ", "PADRE-DE-RAIZ"),
+    HIJA: folder("HIJA", "RAIZ"),
+    NIETA: folder("NIETA", "HIJA"),
+    AJENA: folder("AJENA", "OTRA-COSA"),
+    "OTRA-COSA": folder("OTRA-COSA"),
+    ARCHIVO: folder("ARCHIVO", "RAIZ", "video/mp4"),
+  };
+  const stub = () => vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const id = decodeURIComponent(new URL(url).pathname.split("/").pop()!);
+    return tree[id] ? new Response(JSON.stringify(tree[id])) : new Response("{}", { status: 404 });
+  }));
+  it("acepta la raíz y sus descendientes; rechaza carpetas ajenas, archivos e ids inexistentes", async () => {
+    stub();
+    expect((await folderInside("a", "RAIZ", "RAIZ"))?.id).toBe("RAIZ");
+    expect((await folderInside("a", "RAIZ", "NIETA"))?.id).toBe("NIETA");
+    expect(await folderInside("a", "RAIZ", "AJENA")).toBeNull();
+    expect(await folderInside("a", "RAIZ", "ARCHIVO")).toBeNull();
+    expect(await folderInside("a", "RAIZ", "NO-EXISTE")).toBeNull();
   });
 });
 

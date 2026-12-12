@@ -1,6 +1,6 @@
 # Producción · configuración de referencia (Supabase, Vercel, Google y demás)
 
-> **Última actualización y verificación:** 2026-12-08, en los paneles de Supabase y Vercel de Cachorros desde Chrome.
+> **Última actualización:** 2026-12-12. Se verificaron despliegue, historial de migraciones, URLs de Auth y variables de Vercel desde Chrome.
 > **DOCUMENTO VIVO.** Es la *foto* de cómo está configurado producción. Cada vez que cambies algo en un panel (Supabase, Vercel, Google Cloud, correo, dominio), anotalo acá en el mismo momento.
 > - Qué falta hacer: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md).
 > - Cómo se hace un pase (migraciones, respaldo, verificación): [`PASE-A-PRODUCCION.md`](PASE-A-PRODUCCION.md).
@@ -39,8 +39,8 @@ Para **rotar la clave secreta**: crear una nueva en API Keys, reemplazar `SUPABA
 
 - **Fuente de verdad:** `supabase/migrations/` (21 archivos). Tabla con qué hace cada una y su estado en producción: [`PASE-A-PRODUCCION.md`](PASE-A-PRODUCCION.md), sección 3.
 - **Sin datos de local:** nunca se corrió `supabase/seed.sql` en producción y no se copió nada de la base local. Estado verificado el 2026-12-08: 0 usuarios, 0 archivos en Storage, 0 versiones legales.
-- **Estado al 2026-12-08:** 21 migraciones aplicadas. La 6 a la 21 se ejecutaron en una transacción desde SQL Editor, previa autorización del propietario.
-- **Historial** (`supabase_migrations.schema_migrations`): 21 versiones alineadas con los archivos, de `20261121191608` a `20261208130000`. Se actualizaron los identificadores de las primeras cinco filas conservando su SQL registrado. Las demás se registraron por versión y nombre.
+- **Estado al 2026-12-12:** 26 migraciones aplicadas. Las 22 a 26 se ejecutaron en una transacción desde SQL Editor con autorización del propietario.
+- **Historial** (`supabase_migrations.schema_migrations`): 26 versiones alineadas con los archivos, de `20261121191608` a `20261212120000`. Las cinco últimas registran también el SQL del repositorio.
 - **Datos que crean las migraciones** (no son datos de local): la fila única de `site_settings` (migración 7), 2 filas de `hero_slides` que apuntan a fotos de ejemplo de `public/media/` (migración 13, reemplazar desde Panel → Portada).
 - **Datos de referencia que faltan:** versiones legales. La primera cuenta administradora fue confirmada y habilitada en Supabase (`supabase/prod/01-referencia.sql`, `02-primer-admin.sql`; instrucciones en [`supabase/prod/README.md`](../supabase/prod/README.md)). Control: `supabase/prod/99-verificar.sql`.
 
@@ -86,7 +86,7 @@ El callback está acotado a los enlaces con `next` que usa el código para confi
 | Repositorio | `cachorrosproducciones-social/cachorros-page`, rama de producción `main`: **cada push a `main` despliega solo** |
 | Dominios | `cachorros-page.vercel.app` (principal), `cachorros-page-cachorrosproducciones-social.vercel.app`, `cachorros-page-git-main-cachorrosproducciones-social.vercel.app` |
 | Protección de acceso (Vercel Authentication) | **Desactivada** el 2026-12-07 a pedido del propietario: la web es pública. Sin protección con contraseña ni por IP. |
-| Último despliegue verificado | 2026-12-07, commit `ca42f36` («Configuraciones»), `READY`. `GET /api/health` → `{"app":"ok","supabase":"ok"}` (2026-12-08). |
+| Último despliegue verificado | 2026-12-12, commit `87b9b05` («correccion build»), `READY` y asignado a Production. /api/health confirmó App y Supabase después de las migraciones 22 a 26. |
 
 ### 3.2 Variables de entorno (entorno **Production**)
 
@@ -123,8 +123,8 @@ No se cargan en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL`,
 | Cliente OAuth | Google Cloud Console → APIs y servicios → Credenciales → cliente «Aplicación web» (el de `GOOGLE_CLIENT_ID`). Es el mismo que se usa en local. |
 | URIs de redirección autorizados | Local: `http://localhost:3000/api/admin/drive/callback`. **Producción: agregar `https://cachorros-page.vercel.app/api/admin/drive/callback`** (pendiente de confirmar que esté agregado). Cuando haya dominio, sumar el suyo y cambiar `GOOGLE_REDIRECT_URI`. |
 | API habilitada | Google Drive API |
-| Permiso pedido | `drive.file`: el panel solo ve y toca lo que él mismo crea (carpeta «Cachorros Producciones»), no el resto del Drive. No es un permiso sensible. |
-| Pantalla de consentimiento | Google Auth Platform → Público. En modo **Prueba** solo entran los usuarios de prueba y la autorización **vence a los 7 días**. Para el uso real, **Publicar app** (con `drive.file` no exige verificación de Google). |
+| Permiso pedido | `drive` (completo, **permiso restringido** de Google): hace falta porque la carpeta de trabajo (`GOOGLE_DRIVE_ROOT_FOLDER_ID`) ya existía y `drive.file` no la ve. El servidor solo opera dentro de esa carpeta. Tras el cambio hay que desconectar y volver a conectar Drive. |
+| Pantalla de consentimiento | Google Auth Platform → Público. En modo **Prueba** solo entran los usuarios de prueba y la autorización **vence a los 7 días**. Para el uso real, **Publicar app** (con el permiso `drive`, Google puede exigir verificación para publicar; en modo Prueba funciona con usuarios de prueba). |
 | Token guardado | Tabla `drive_connection` (migración 12; sin acceso para sesiones), cifrado con `GOOGLE_TOKEN_KEY`. |
 | CSP | `src/proxy.ts` permite `https://www.googleapis.com` solo en `/admin/*` (las subidas van directo del navegador a Google, hasta 5 GB). |
 

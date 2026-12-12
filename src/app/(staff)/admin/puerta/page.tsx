@@ -22,13 +22,15 @@ export default async function AdminDoorPage({ searchParams }: { searchParams: Pr
   ]);
   const picked = await pickDoorEvent(supabase, events, raw);
   return (
-    <StaffPage current="puerta" title="Puerta" lead="Elegí el evento y escaneá los QR de las entradas vendidas. Solo aparecen los eventos activos por fecha." width="narrow">
-      {assignment.error ? null : (
-        <Panel title="Acceso con usuario puerta" id="acceso-puerta">
-          <div className="pnl__pad"><DoorAccessForm events={events} eventId={assignment.data} /></div>
-        </Panel>
-      )}
-      <DoorStation base="/admin/puerta" events={events} picked={picked} embedded />
+    <StaffPage current="puerta" title="Puerta" lead="Elegí el evento y escaneá los QR de las entradas vendidas. Solo aparecen los eventos activos por fecha.">
+      <div className="door-admin">
+        <DoorStation base="/admin/puerta" events={events} picked={picked} embedded />
+        {assignment.error ? null : (
+          <Panel title="Acceso con usuario puerta" id="acceso-puerta">
+            <div className="pnl__pad"><DoorAccessForm events={events} eventId={assignment.data} /></div>
+          </Panel>
+        )}
+      </div>
     </StaffPage>
   );
 }

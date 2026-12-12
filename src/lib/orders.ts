@@ -51,12 +51,6 @@ export async function getOrderByCode(db: Db, code: string) {
   return data;
 }
 
-export async function listMyOrders(db: Db) {
-  const { data, error } = await db.from("orders").select("code, status, total_cents, expires_at, created_at, events(title)").order("created_at", { ascending: false }).limit(20);
-  if (error) throw new Error(`No se pudieron leer los pedidos: ${error.message}`);
-  return data ?? [];
-}
-
 /** Datos para transferir. Salen del entorno del servidor (nunca del bundle del navegador). Los reales los confirma el propietario. */
 export function paymentDetails() {
   return { holder: process.env.PAYMENT_HOLDER ?? "Titular de ejemplo", alias: process.env.PAYMENT_ALIAS ?? "cachorros.demo", isExample: !process.env.PAYMENT_ALIAS || process.env.PAYMENT_ALIAS === "cachorros.demo" };

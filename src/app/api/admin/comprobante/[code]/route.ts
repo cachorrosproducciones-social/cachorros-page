@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * El resto recibe 404 (no se revela si existe).
  *
  * Esta ruta la usan DOS públicos con sesiones separadas: el personal (panel, cookie del personal) y el comprador (su propio
- * comprobante desde «Mis pedidos», cookie del sitio). Se prueba primero la sesión del personal y, si no hay, la del comprador;
+ * comprobante desde el detalle de su pedido, cookie del sitio). Se prueba primero la sesión del personal y, si no hay, la del comprador;
  * en ambos casos la base decide qué comprobantes se ven, así que una sesión no amplía lo que puede ver la otra.
  */
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ code: string }> }) {

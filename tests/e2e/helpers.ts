@@ -51,3 +51,13 @@ export async function expectHealthyPage(page: Page, route: string) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
+
+/** En el teléfono las opciones del panel están dentro del menú hamburguesa; en escritorio ya están a la vista. */
+export async function openPanelMenu(page: Page) {
+  const toggle = page.getByRole("button", { name: /^Menú/ });
+  if ((page.viewportSize()?.width ?? 1280) >= 900) return; // por ancho y no por visibilidad: no depende de que la página ya haya pintado
+  await expect(async () => {
+    if (!(await page.getByRole("dialog", { name: "Menú del panel" }).isVisible())) await toggle.click();
+    await expect(page.getByRole("dialog", { name: "Menú del panel" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+}

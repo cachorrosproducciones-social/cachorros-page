@@ -5,13 +5,11 @@ import { StaffSide, type StaffSection } from "./staff-side";
 
 /**
  * Armazón de cada pantalla del panel: navegación lateral + encabezado común (título, para qué sirve, acciones a la derecha)
- * + contenido con un ancho según la tarea. Todas las pantallas arrancan igual y alineadas al mismo borde.
- *  - "narrow": formularios de una columna (contacto, apariencia).
- *  - "normal": listas y tableros.
- *  - "wide":   espacios de trabajo con lista + detalle (pedidos) o dos columnas (editor de evento).
+ * + contenido a todo el ancho disponible (como Pedidos). Todas las pantallas arrancan igual y alineadas al
+ * mismo borde; cada sección reparte el ancho en columnas en vez de poner un tope.
  */
 export function StaffPage({
-  current, isAdmin = true, pending, title, lead, actions, back, width = "normal", children,
+  current, isAdmin = true, pending, title, lead, actions, back, children,
 }: {
   current: StaffSection;
   isAdmin?: boolean;
@@ -20,13 +18,12 @@ export function StaffPage({
   lead?: ReactNode;
   actions?: ReactNode;
   back?: { href: string; label: string };
-  width?: "narrow" | "normal" | "wide";
   children: ReactNode;
 }) {
   return (
     <div className="dash">
       <StaffSide current={current} isAdmin={isAdmin} pending={pending} />
-      <div className={`sp sp--${width}`}>
+      <div className="sp">
         <header className="sp__head">
           <div className="sp__titles">
             {back ? <Link prefetch={false} href={back.href} className="sp__back"><Icon name="back" width={18} height={18} />{back.label}</Link> : null}

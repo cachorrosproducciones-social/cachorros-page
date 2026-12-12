@@ -74,16 +74,16 @@ export function SponsorsAdmin({ sponsors, max }: { sponsors: AdminSponsor[]; max
                   {s.url ? <><Icon name="ext" aria-hidden="true" /><span title={s.url}>{sponsorLinkLabel(s.url)}</span></> : <span className="mute">Sin enlace</span>}
                 </p>
               </div>
-              <div className="slide__acts">
-                <Button small variant="ghost" icon="edit" disabled={pending} aria-haspopup="dialog" aria-label={`Editar ${label(s)}`} onClick={() => open(s)}>Editar</Button>
+              <div className="slide__acts slide__acts--icons">
+                <button type="button" className="iconbtn" disabled={pending} aria-haspopup="dialog" aria-label={`Editar ${label(s)}`} title="Editar" onClick={() => open(s)}><Icon name="edit" /></button>
                 {s.position > 1 ? (
                   <button type="button" className="iconbtn" disabled={pending} aria-label={`Mover ${label(s)} antes`} title="Mover antes"
                     onClick={() => run(() => moveSponsorAction(s.id, -1))}><Icon name="back" /></button>
-                ) : null}
+                ) : <span className="slot" aria-hidden="true" />}
                 {s.position < count ? (
                   <button type="button" className="iconbtn" disabled={pending} aria-label={`Mover ${label(s)} después`} title="Mover después"
                     onClick={() => run(() => moveSponsorAction(s.id, 1))}><Icon name="arrow" /></button>
-                ) : null}
+                ) : <span className="slot" aria-hidden="true" />}
                 <button type="button" className="iconbtn" disabled={pending} aria-haspopup="dialog" aria-label={`Quitar ${label(s)}`} title="Quitar"
                   onClick={() => { setMsg(null); setError(null); setRemoving(s); }}><Icon name="trash" /></button>
               </div>

@@ -1,7 +1,8 @@
 import "server-only";
 import { createAdminClient } from "../supabase/admin";
 import { open } from "./crypto";
-import { DriveError, refreshAccess, type OAuthClient } from "./google";
+import { DRIVE_SCOPE, DriveError, refreshAccess, type OAuthClient } from "./google";
+import { isDriveId } from "./rules";
 
 export type DriveConfig = OAuthClient & { tokenKey: string };
 
@@ -16,6 +17,12 @@ export function driveConfig(): { ok: true; config: DriveConfig } | { ok: false; 
   const missing = Object.entries(env).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) return { ok: false, missing };
   return { ok: true, config: { clientId: env.GOOGLE_CLIENT_ID!, clientSecret: env.GOOGLE_CLIENT_SECRET!, redirectUri: env.GOOGLE_REDIRECT_URI!, tokenKey: env.GOOGLE_TOKEN_KEY! } };
+}
+
+/** Carpeta de trabajo fijada por el propietario (ID tras /folders/ en su enlace). Si no está, se usa «Cachorros Producciones». */
+export function configuredRootId(): string | null {
+  const v = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID?.trim();
+  return v && isDriveId(v) ? v : null;
 }
 
 export async function getConnection() {
@@ -46,7 +53,9 @@ export async function driveSession(): Promise<
   try { refreshToken = open(row.refresh_token_enc, cfg.config.tokenKey); } catch { return { ok: false, reason: "vencida" }; }
   try {
     const token = await refreshAccess(cfg.config, refreshToken);
-    return { ok: true, access: token.access_token, rootId: row.root_folder_id, email: row.account_email };
+    // Conexión hecha con el permiso anterior (drive.file): no ve la carpeta de trabajo; hay que volver a conectar.
+    if (token.scope && !token.scope.split(" ").includes(DRIVE_SCOPE)) return { ok: false, reason: "vencida" };
+    return { ok: true, access: token.access_token, rootId: configuredRootId() ?? row.root_folder_id, email: row.account_email };
   } catch (e) {
     // invalid_grant = acceso revocado o vencido. Cualquier otro fallo (red, Google caído) se propaga.
     if (e instanceof DriveError && e.reason === "invalid_grant") return { ok: false, reason: "vencida" };

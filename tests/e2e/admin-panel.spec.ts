@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { adminClient, confirmedOrder, createUser, deleteUser, type TestUser } from "../helpers/local";
-import { loginUI, loginStaffUI } from "./helpers";
+import { loginUI, loginStaffUI, openPanelMenu } from "./helpers";
 
 // Panel de administración (F08), parte que NO modifica ajustes globales: control de acceso, entradas vendidas (ahora en el detalle del evento), usuarios y roles.
 // Las pruebas que cambian contacto, portada, tema o imágenes están en admin-site.spec.ts (corren aparte y al final).
 
-const ADMIN_ONLY = ["/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sitio/apariencia", "/admin/sponsors"];
+const ADMIN_ONLY = ["/admin/usuarios", "/admin/sitio", "/admin/sitio/portada", "/admin/sponsors"];
 
 test.describe("control de acceso del panel de administración", () => {
   let admin: TestUser, payer: TestUser, buyer: TestUser;
@@ -40,6 +40,7 @@ test.describe("control de acceso del panel de administración", () => {
   test("la navegación del panel muestra Administración y Sitio web solo al admin", async ({ page }) => {
     await loginStaffUI(page, payer);
     await page.goto("/admin");
+    await openPanelMenu(page);
     const side = page.getByRole("navigation", { name: "Panel de administración" });
     await expect(side.getByRole("link", { name: "Pedidos" })).toBeVisible();
     await expect(side.getByRole("link", { name: "Usuarios" })).toHaveCount(0);
@@ -47,7 +48,8 @@ test.describe("control de acceso del panel de administración", () => {
     await page.context().clearCookies();
     await loginStaffUI(page, admin);
     await page.goto("/admin");
-    for (const l of ["Usuarios", "Contacto y redes", "Portada", "Apariencia"]) await expect(side.getByRole("link", { name: l })).toBeVisible();
+    await openPanelMenu(page);
+    for (const l of ["Usuarios", "Contacto y redes", "Portada y apariencia"]) await expect(side.getByRole("link", { name: l })).toBeVisible();
   });
 
   test("subir imágenes y guardar ajustes está protegido en el servidor, no solo en la pantalla", async ({ page, request }) => {
@@ -145,33 +147,13 @@ test.describe("entradas vendidas y usuarios", () => {
     await expect(page.getByText("Persona Sin Compras")).toHaveCount(0);
   });
 
-  test("dar y quitar un rol: queda aplicado, auditado y respeta las salvaguardas", async ({ page }) => {
+  test("«Usuarios» muestra solo cuentas compradoras y no permite dar ni quitar roles", async ({ page }) => {
     await loginStaffUI(page, admin);
-    await page.goto(`/admin/usuarios?q=${encodeURIComponent(other.email)}`);
-    await page.getByRole("button", { name: "Dar un rol" }).click();
-    await page.getByRole("dialog", { name: "Dar un rol" }).getByRole("radio", { name: /^Pagos/ }).check();
-    await page.getByRole("button", { name: "Otorgar rol" }).click();
-    await expect(page.getByText("Rol otorgado.")).toBeVisible();
-    await expect(page.locator(".status", { hasText: "Pagos" })).toBeVisible();
-    const { data: roles } = await adminClient().from("staff_roles").select("role").eq("user_id", other.id);
-    expect(roles?.map((r) => r.role)).toEqual(["payments"]);
-    // esa persona ahora entra a la conciliación pero NO a la administración
-    const ctx = await page.context().browser()!.newContext();
-    const p2 = await ctx.newPage();
-    await loginStaffUI(p2, other);
-    expect((await p2.goto("/admin"))?.status()).toBe(200);
-    expect((await p2.goto("/admin/usuarios"))?.status()).toBe(404);
-    await ctx.close();
-    // quitar el rol
-    await page.getByRole("button", { name: /Quitar rol Pagos/ }).click();
-    await expect(page.getByText("Rol quitado.")).toBeVisible();
-    const { data: after } = await adminClient().from("staff_roles").select("role").eq("user_id", other.id);
-    expect(after).toEqual([]);
-    const { count } = await adminClient().from("audit_log").select("id", { count: "exact", head: true }).in("action", ["rol_otorgado", "rol_quitado"]).eq("entity_id", other.id);
-    expect(count).toBe(2);
-    // el admin no puede quitarse su propio rol: ni siquiera se ofrece el botón
     await page.goto(`/admin/usuarios?q=${encodeURIComponent(admin.email)}`);
-    await expect(page.getByRole("button", { name: /Quitar rol Administración/ })).toHaveCount(0);
+    await expect(page.getByText("No hay usuarios que coincidan.")).toBeVisible();
+    await page.goto(`/admin/usuarios?q=${encodeURIComponent(other.email)}`);
+    await expect(page.getByText(other.email, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Dar un rol|Quitar rol/ })).toHaveCount(0);
   });
 });
 
@@ -182,8 +164,9 @@ test.describe("navegación lateral del panel: jerarquía y pantalla actual", () 
 
   test("tres niveles (rol → grupo → pantalla), una sola pantalla actual y bien distinguible", async ({ page }) => {
     await loginStaffUI(page, admin, "/admin/usuarios");
+    await openPanelMenu(page);
     const side = page.getByRole("navigation", { name: "Panel de administración" });
-    if ((page.viewportSize()?.width ?? 0) >= 900) await expect(page.locator(".side__brand")).toContainText("Administración"); // quién está adentro (en el teléfono la barra es solo de secciones)
+    if ((page.viewportSize()?.width ?? 0) >= 900) await expect(page.locator(".side__brand")).toContainText("Administración"); // quién está adentro (en el teléfono la barra es logo y menú)
     for (const g of ["Administración", "Sitio web"]) await expect(side.getByRole("group", { name: g })).toBeAttached(); // grupos con nombre accesible
     await expect(side.getByRole("group", { name: "Operación" })).toHaveCount(0); // ya no hay grupo «Operación»
     await expect(side.getByRole("group", { name: "Administración" }).getByRole("link")).toHaveText(["Eventos", "Pedidos", "Puerta", "Usuarios"]); // Pedidos va después de Eventos; Puerta, después de Pedidos
@@ -203,14 +186,27 @@ test.describe("navegación lateral del panel: jerarquía y pantalla actual", () 
     for (const l of await side.getByRole("link").all()) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(min);
   });
 
-  test("en el teléfono la barra horizontal muestra la pantalla actual sin tener que buscarla", async ({ page }) => {
+  test("en el teléfono las opciones están en un menú hamburguesa, con «Cerrar sesión» al final", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await loginStaffUI(page, admin, "/admin/sitio/apariencia");
+    await loginStaffUI(page, admin, "/admin/sitio/portada");
     const side = page.getByRole("navigation", { name: "Panel de administración" });
-    const current = side.locator("a[aria-current='page']");
-    await expect(current).toBeVisible();
-    await expect.poll(async () => { const n = (await side.boundingBox())!, c = (await current.boundingBox())!; return c.x >= n.x - 1 && c.x + c.width <= n.x + n.width + 1; }).toBe(true);
+    await expect(side).toHaveCount(0); // nada de opciones a la vista hasta abrir el menú
+    await openPanelMenu(page);
+    const menu = page.getByRole("dialog", { name: "Menú del panel" });
+    await expect(side.locator("a[aria-current='page']")).toHaveText(/Portada y apariencia/);
+    await expect(side.getByRole("link")).toHaveCount(9); // las nueve, sin desplazarse de costado
+    await expect(menu.locator("a, button").last()).toHaveText(/Cerrar sesión/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    // tocar la pantalla actual también lo cierra, y otra opción navega
+    await openPanelMenu(page);
+    await side.getByRole("link", { name: "Portada y apariencia" }).click();
+    await expect(menu).toBeHidden();
+    await openPanelMenu(page);
+    await side.getByRole("link", { name: "Usuarios" }).click();
+    await expect(page).toHaveURL(/\/admin\/usuarios/);
+    await expect(menu).toBeHidden();
   });
 });
 
@@ -219,28 +215,28 @@ test.describe("panel lateral fijo, sin barra superior", () => {
   test.beforeAll(async () => { [admin, door] = await Promise.all([createUser({ role: "admin" }), createUser({ role: "door", eventSlug: "noche-de-salsa-y-bachata" })]); });
   test.afterAll(async () => { await Promise.all([admin, door].map((u) => deleteUser(u.id))); });
 
-  test("el panel no tiene barra superior: logo y «Cerrar sesión» viven en el panel lateral, en ese orden", async ({ page }) => {
+  test("el panel no tiene barra superior: logo arriba y «Cerrar sesión» al final de las opciones", async ({ page }) => {
     await loginStaffUI(page, admin, "/admin/sitio");
     await expect(page.locator("header.appbar")).toHaveCount(0); // el contenido queda libre
     const side = page.locator(".side");
     await expect(side.getByRole("link", { name: /Cachorros Producciones, inicio/ })).toBeVisible(); // el logo
-    const wide = (page.viewportSize()?.width ?? 0) >= 900;
-    const logout = side.getByRole("button", { name: "Cerrar sesión" });
-    await expect(logout).toBeVisible();
-    if (wide) {
-      // abajo de todo, después de «Ver el sitio»
-      const site = (await side.getByRole("link", { name: /Ver el sitio/ }).boundingBox())!, out = (await logout.boundingBox())!, panel = (await side.boundingBox())!;
-      expect(out.y).toBeGreaterThan(site.y);
-      expect(out.y + out.height).toBeGreaterThan(panel.y + panel.height - 40);
-      const last = (await side.getByRole("navigation").getByRole("link").last().boundingBox())!;
-      expect(out.y).toBeGreaterThan(last.y + last.height); // y también después de todas las secciones
-    } else {
-      expect((await logout.boundingBox())!.y).toBeLessThan(80); // en el teléfono, arriba junto al logo
+    if ((page.viewportSize()?.width ?? 0) < 900) {
+      await expect(side.locator(".side__logout:visible")).toHaveCount(0); // en el teléfono está dentro del menú
+      await openPanelMenu(page);
+      await expect(page.getByRole("dialog", { name: "Menú del panel" }).locator("a, button").last()).toHaveText(/Cerrar sesión/);
+      return;
     }
+    // abajo de todo, después de «Ver el sitio»
+    const logout = side.getByRole("button", { name: "Cerrar sesión" });
+    const site = (await side.getByRole("link", { name: /Ver el sitio/ }).boundingBox())!, out = (await logout.boundingBox())!, panel = (await side.boundingBox())!;
+    expect(out.y).toBeGreaterThan(site.y);
+    expect(out.y + out.height).toBeGreaterThan(panel.y + panel.height - 40);
+    const last = (await side.getByRole("navigation").getByRole("link").last().boundingBox())!;
+    expect(out.y).toBeGreaterThan(last.y + last.height); // y también después de todas las secciones
   });
 
   test("en escritorio el panel está fijo y no se desplaza: solo se mueve el contenido", async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) < 900, "en el teléfono es una barra superior");
+    test.skip((page.viewportSize()?.width ?? 0) < 900, "en el teléfono es una barra con menú");
     await loginStaffUI(page, admin, "/admin/sitio");
     for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1024, 640]] as Array<[number, number]>) {
       await page.setViewportSize({ width: w, height: h });
@@ -248,6 +244,12 @@ test.describe("panel lateral fijo, sin barra superior", () => {
       expect(m.scroll, `el panel entra sin desplazarse a ${w}×${h}`).toBeLessThanOrEqual(m.client);
     }
     await page.setViewportSize({ width: 1280, height: 720 });
+    // Las pantallas del panel aprovechan el ancho y pueden entrar enteras: se alarga el contenido para poder desplazarlo.
+    await page.evaluate(() => {
+      const filler = document.createElement("div");
+      filler.style.height = "1200px";
+      document.querySelector(".sp")!.append(filler);
+    });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200); // el contenido sí se movió
     const box = (await page.locator(".side").boundingBox())!;

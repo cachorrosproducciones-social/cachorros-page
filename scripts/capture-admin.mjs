@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Captura las pantallas del panel (/admin) en escritorio y teléfono, con una cuenta de administración TEMPORAL
+// Captura las pantallas del panel (/admin) en escritorio, teléfono y monitor ancho, con una cuenta de administración TEMPORAL
 // (se crea con la clave de servicio local y se borra al terminar; nunca se imprimen credenciales). Solo entorno local.
 // Uso: PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 node scripts/capture-admin.mjs [carpeta]   (por defecto .playwright-admin/)
 import { chromium } from "@playwright/test";
@@ -15,13 +15,13 @@ const db = adminClient();
 const { data: ev } = await db.from("events").select("code").eq("slug", "noche-de-salsa-y-bachata").single();
 const routes = {
   ingresar: "/admin/ingresar", pedidos: "/admin", eventos: "/admin/eventos", evento: `/admin/eventos/${ev?.code}`,
-  usuarios: "/admin/usuarios",
-  contacto: "/admin/sitio", portada: "/admin/sitio/portada", apariencia: "/admin/sitio/apariencia", drive: "/admin/drive", puerta: "/puerta/noche-de-salsa-y-bachata",
+  usuarios: "/admin/usuarios", puertaAdmin: "/admin/puerta", sponsors: "/admin/sponsors",
+  contacto: "/admin/sitio", portada: "/admin/sitio/portada", drive: "/admin/drive", puerta: "/puerta/noche-de-salsa-y-bachata",
 };
 const admin = await createUser({ role: "admin" });
 const browser = await chromium.launch();
 try {
-  for (const [vp, viewport] of [["escritorio", { width: 1440, height: 900 }], ["movil", { width: 390, height: 844 }]]) {
+  for (const [vp, viewport] of [["escritorio", { width: 1440, height: 900 }], ["movil", { width: 390, height: 844 }], ["ancho", { width: 1920, height: 960 }]]) {
     const ctx = await browser.newContext({ viewport, reducedMotion: "reduce", deviceScaleFactor: 1 });
     const p = await ctx.newPage();
     await p.goto(base + "/admin/ingresar");

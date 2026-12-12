@@ -2,54 +2,77 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Brand } from "./brand";
 import { Icon } from "./icons";
 
-const LINKS = [
+const TICKETS = { href: "/eventos", label: "Tickets", primary: true };
+type NavLink = { href: string; label: string; primary?: boolean };
+const LINKS: NavLink[] = [
   { href: "/", label: "Inicio" },
-  { href: "/eventos", label: "Agenda" },
-  { href: "/galeria", label: "Galería" },
+  { href: "/eventos", label: "Próximas fechas" },
+  TICKETS,
+  { href: "/#quienes-somos", label: "Quiénes somos" },
+  { href: "/galeria", label: "Ustedes!" },
+  { href: "#contacto", label: "Contacto" },
+  { href: "/cuenta", label: "Mi cuenta" },
 ];
 
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+const DESKTOP_LINKS = LINKS.filter((link) => !link.primary).concat(TICKETS);
 
-export function SiteNav({ ctaHref }: { ctaHref: string }) {
+const isActive = (path: string, href: string) => path === href || (href !== "/" && path.startsWith(href + "/"));
+
+function subscribeToScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
+const hasScrolled = () => window.scrollY > 0;
+const atTop = () => false;
+
+export function SiteHeader() {
   const path = usePathname();
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const scrolled = useSyncExternalStore(subscribeToScroll, hasScrolled, atTop);
+  const current = (link: NavLink) => !link.primary && isActive(path, link.href) ? "page" : undefined;
 
-  // Cierra la hoja al navegar.
-  useEffect(() => { ref.current?.close(); }, [path]);
+  useEffect(() => { dialog.current?.close(); }, [path]);
 
   return (
-    <>
+    <header className="appbar" data-scrolled={scrolled || undefined} data-menu-open={open || undefined}>
+      <Brand />
       <nav className="nav-desk" aria-label="Principal">
-        {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} className="nl" aria-current={isActive(path, l.href) ? "page" : undefined}>{l.label}</Link>
+        {DESKTOP_LINKS.map((link) => (
+          <Link key={link.label} href={link.href} aria-current={current(link)} prefetch={link.href.startsWith("/cuenta") ? false : undefined}
+            className={link.primary ? "btn btn--sm btn--hot" : "nl"}>{link.label}</Link>
         ))}
-        <Link href="/cuenta/entradas" className="nl" aria-current={isActive(path, "/cuenta/entradas") ? "page" : undefined}>Mis entradas</Link>
-        <Link href={ctaHref} className="btn btn--sm btn--hot">Sacá tu entrada</Link>
       </nav>
 
-      <div className="mobile-only" style={{ display: "flex", alignItems: "center" }}>
-        <Link href="/registro" className="iconbtn" aria-label="Mi cuenta"><Icon name="user" /></Link>
-        <button ref={trigger} type="button" className="iconbtn" aria-label="Abrir menú" aria-haspopup="dialog" aria-expanded={open} onClick={() => ref.current?.showModal()}>
-          <Icon name="menu" />
+      <div className="site-mobile-actions">
+        <button ref={trigger} type="button" className="iconbtn site-menu-trigger" aria-label="Abrir menú"
+          aria-haspopup="dialog" aria-controls="site-menu" aria-expanded={open} onClick={() => dialog.current?.showModal()}>
+          <Icon name="menu" /><span>Menú</span>
         </button>
       </div>
 
-      {/* <dialog> nativo: atrapa el foco, cierra con Esc y devuelve el foco al botón. */}
-      <dialog ref={ref} className="sheet-dlg" aria-label="Menú" onClose={() => { setOpen(false); trigger.current?.focus(); }} onToggle={(e) => setOpen((e.currentTarget as HTMLDialogElement).open)}
-        onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }}>
+      <dialog id="site-menu" ref={dialog} className="sheet-dlg" aria-label="Menú"
+        onClose={() => { setOpen(false); trigger.current?.focus({ preventScroll: true }); }}
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+        onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="sheet">
-          <button type="button" className="iconbtn" style={{ justifySelf: "end" }} aria-label="Cerrar menú" onClick={() => ref.current?.close()}><Icon name="close" /></button>
-          <Link href="/">Inicio</Link>
-          <Link href="/eventos">Agenda</Link>
-          <Link href="/galeria">Galería</Link>
-          <Link href="/cuenta/entradas">Mis entradas</Link>
+          <button type="button" className="iconbtn site-menu-close" aria-label="Cerrar menú" onClick={() => dialog.current?.close()}>
+            <Icon name="close" />
+          </button>
+          {LINKS.map((link) => (
+            <Link key={link.label} href={link.href} aria-current={current(link)} prefetch={link.href.startsWith("/cuenta") ? false : undefined}
+              className={link.primary ? "sheet-ticket" : undefined} onClick={() => dialog.current?.close()}>
+              {link.label}{link.primary ? <Icon name="arrow" width={20} height={20} /> : null}
+            </Link>
+          ))}
         </div>
       </dialog>
-    </>
+    </header>
   );
 }

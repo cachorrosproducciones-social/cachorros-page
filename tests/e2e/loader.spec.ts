@@ -23,7 +23,7 @@ test.describe("loader de marca", () => {
     // La página queda lista debajo, entera y sin errores.
     await expect(loader).toHaveCount(0, { timeout: 8000 });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.getByRole("link", { name: "Agenda" }).first().click(); // ya se puede usar
+    await page.locator(".lp-video").getByRole("link", { name: "Tickets", exact: true }).click(); // ya se puede usar
     await expect(page).toHaveURL(/\/eventos$/);
   });
 
@@ -32,7 +32,7 @@ test.describe("loader de marca", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
     await expect(page.locator(".loader")).toHaveCount(0, { timeout: 8000 });
-    await page.getByRole("link", { name: "Agenda" }).first().click();
+    await page.locator(".lp-video").getByRole("link", { name: "Tickets", exact: true }).click();
     await expect(page.locator(".loader")).toBeVisible();
     await expect(page).toHaveURL(/\/eventos$/);
     await expect(page.locator(".loader")).toHaveCount(0, { timeout: 8000 });
@@ -54,7 +54,7 @@ test.describe("loader de marca", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
     await expect(page.locator(".loader")).toHaveCount(0, { timeout: 8000 });
-    await page.getByRole("link", { name: "Agenda" }).first().click();
+    await page.locator(".lp-video").getByRole("link", { name: "Tickets", exact: true }).click();
     await expect(page).toHaveURL(/\/eventos$/);
     const log = await page.evaluate(() => (window as unknown as { __cover: Array<{ present: boolean; opacity: string | null; cls: string }> }).__cover);
     expect(log.length).toBeGreaterThan(0);
@@ -63,11 +63,17 @@ test.describe("loader de marca", () => {
     expect(log[0]!.cls).toContain("loader--cover");
   });
 
-  test("un enlace a la misma página o una descarga no lo dejan trabado", async ({ page }) => {
+  test("un enlace a la misma página o una descarga no lo dejan trabado", async ({ page, isMobile }) => {
     await page.addInitScript(ON);
     await page.goto("/");
     await expect(page.locator(".loader")).toHaveCount(0, { timeout: 8000 });
-    await page.getByRole("link", { name: "Inicio" }).first().click(); // misma ruta: no cubre
+    if (isMobile) {
+      await page.evaluate(() => window.scrollTo({ top: 80, behavior: "instant" }));
+      await page.getByRole("button", { name: "Abrir menú" }).click();
+      await page.getByRole("dialog", { name: "Menú" }).getByRole("link", { name: "Inicio", exact: true }).click();
+    } else {
+      await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Inicio", exact: true }).click();
+    }
     await page.waitForTimeout(300);
     await expect(page.locator(".loader")).toHaveCount(0);
   });

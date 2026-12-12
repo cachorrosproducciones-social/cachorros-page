@@ -367,14 +367,14 @@ isOneToOne: false
                   ]
                 },"site_settings": {
                   Row: {
-                    "contact_address": string | null,"contact_email": string | null,"contact_phone": string | null,"facebook_url": string | null,"hero_alt": string,"hero_image": string,"hero_subtitle": string,"hero_title": string,"id": boolean,"instagram_url": string | null,"theme": string,"tiktok_url": string | null,"updated_at": string,"updated_by": string | null,"whatsapp_message": string,"whatsapp_number": string,"youtube_url": string | null
+                    "accent_color": string | null,"accent_opacity": number,"contact_address": string | null,"contact_email": string | null,"contact_phone": string | null,"facebook_url": string | null,"footer_tagline": string,"hero_alt": string,"hero_image": string,"hero_subtitle": string,"hero_title": string,"hero_video_id": string | null,"id": boolean,"instagram_url": string | null,"theme": string,"tiktok_url": string | null,"updated_at": string,"updated_by": string | null,"whatsapp_message": string,"whatsapp_number": string,"youtube_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact_address"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"facebook_url"?: string | null,"hero_alt"?: string,"hero_image"?: string,"hero_subtitle"?: string,"hero_title"?: string,"id"?: boolean,"instagram_url"?: string | null,"theme"?: string,"tiktok_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_message"?: string,"whatsapp_number"?: string,"youtube_url"?: string | null
+                    "accent_color"?: string | null,"accent_opacity"?: number,"contact_address"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"facebook_url"?: string | null,"footer_tagline"?: string,"hero_alt"?: string,"hero_image"?: string,"hero_subtitle"?: string,"hero_title"?: string,"hero_video_id"?: string | null,"id"?: boolean,"instagram_url"?: string | null,"theme"?: string,"tiktok_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_message"?: string,"whatsapp_number"?: string,"youtube_url"?: string | null
                   }
                   Update: {
-                    "contact_address"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"facebook_url"?: string | null,"hero_alt"?: string,"hero_image"?: string,"hero_subtitle"?: string,"hero_title"?: string,"id"?: boolean,"instagram_url"?: string | null,"theme"?: string,"tiktok_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_message"?: string,"whatsapp_number"?: string,"youtube_url"?: string | null
+                    "accent_color"?: string | null,"accent_opacity"?: number,"contact_address"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"facebook_url"?: string | null,"footer_tagline"?: string,"hero_alt"?: string,"hero_image"?: string,"hero_subtitle"?: string,"hero_title"?: string,"hero_video_id"?: string | null,"id"?: boolean,"instagram_url"?: string | null,"theme"?: string,"tiktok_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"whatsapp_message"?: string,"whatsapp_number"?: string,"youtube_url"?: string | null
                   }
                   Relationships: [
                     
@@ -579,7 +579,9 @@ isOneToOne: false
 "admin_remove_sponsor":
 { Args: { "p_id": string }; Returns: string
                            },
-"admin_set_hero_slide":
+"admin_set_hero_video":
+  { Args: { p_id: string }; Returns: string | null }
+  ,"admin_set_hero_slide":
 { Args: { "p_alt": string,"p_path": string,"p_position": number }; Returns: string
                            },
 "admin_set_hero_slide_alt":

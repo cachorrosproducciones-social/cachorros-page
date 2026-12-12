@@ -4,13 +4,11 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 import { messageFor } from "@/lib/orders";
 import { SITE_TAG } from "@/lib/site-settings";
-import { THEME_IDS } from "@/lib/themes";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { slideAltOrDefault } from "@/lib/media-alt";
+import { deriveAccent, isHexColor, MIN_OPACITY } from "@/lib/themes";
 import { getStaffUser } from "@/lib/supabase/server";
 
 /**
- * Edición del sitio (contacto, redes, portada, tema, imágenes). Se escribe con la SESIÓN de quien administra: la base
+ * Edición del sitio (contacto, redes, portada, color de acento, imágenes). Se escribe con la SESIÓN de quien administra: la base
  * comprueba que sea admin dentro de la función (public.update_site_settings) y deja el cambio auditado. Esta capa valida
  * el formato para dar mensajes claros; la base es la autoridad final.
  */
@@ -25,6 +23,7 @@ const contactInput = z.object({
   contactEmail: optional(120).refine((v) => v === "" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Correo: escribí una dirección válida (nombre@dominio.com)."),
   contactPhone: optional(40).refine((v) => v === "" || v.length >= 5, "Teléfono: escribí el número completo."),
   contactAddress: optional(160).refine((v) => v === "" || v.length >= 3, "Dirección: escribí al menos 3 caracteres."),
+  footerTagline: z.string().trim().max(160, "La frase del pie admite hasta 160 caracteres.").optional(),
   instagramUrl: net(/^https:\/\/(www\.)?instagram\.com\//i, "Instagram", "https://www.instagram.com/tu_cuenta/"),
   facebookUrl: net(/^https:\/\/(www\.|m\.)?(facebook\.com|fb\.com)\//i, "Facebook", "https://www.facebook.com/tu_pagina"),
   tiktokUrl: net(/^https:\/\/(www\.)?tiktok\.com\//i, "TikTok", "https://www.tiktok.com/@tu_cuenta"),
@@ -35,9 +34,11 @@ const heroInput = z.object({
   heroTitle: z.string().trim().min(5, "El título necesita al menos 5 caracteres.").max(120, "El título admite hasta 120 caracteres."),
   heroSubtitle: z.string().trim().max(200, "La bajada admite hasta 200 caracteres."),
 });
-const heroAltInput = z.object({ heroAlt: z.string().trim().min(3, "Describí la foto en al menos 3 caracteres (la leen los lectores de pantalla).").max(160, "La descripción admite hasta 160 caracteres.") });
 
-const themeInput = z.object({ theme: z.enum(THEME_IDS) });
+const accentInput = z.object({
+  color: z.string().trim().toLowerCase().refine(isHexColor, "El color tiene que ser un código como #ff5b2e."),
+  opacity: z.number().int().min(MIN_OPACITY, `La transparencia no puede dejar el color por debajo del ${MIN_OPACITY} %.`).max(100),
+});
 
 /** Traduce el error de la base a algo que la persona pueda corregir. */
 function failure(error: { code?: string; message?: string } | null): { ok: false; error: string } {
@@ -64,6 +65,7 @@ export async function saveContactAction(raw: unknown): Promise<Result> {
   const d = p.data;
   return save({
     whatsapp_number: d.whatsappNumber, whatsapp_message: d.whatsappMessage, contact_email: d.contactEmail, contact_phone: d.contactPhone, contact_address: d.contactAddress,
+    ...(d.footerTagline === undefined ? {} : { footer_tagline: d.footerTagline }),
     instagram_url: d.instagramUrl, facebook_url: d.facebookUrl, tiktok_url: d.tiktokUrl, youtube_url: d.youtubeUrl,
   });
 }
@@ -74,54 +76,15 @@ export async function saveHeroAction(raw: unknown): Promise<Result> {
   return save({ hero_title: p.data.heroTitle, hero_subtitle: p.data.heroSubtitle });
 }
 
-export async function saveThemeAction(raw: unknown): Promise<Result> {
-  const p = themeInput.safeParse(raw);
-  if (!p.success) return { ok: false, error: "Elegí uno de los temas de la lista." };
-  return save({ theme: p.data.theme });
-}
-
-/* ---------------------------------------------------------- Carrusel de la portada (hasta 3 imágenes) */
-const slidePos = z.number().int().min(1).max(3);
-
-/** Corrige la descripción de una imagen del carrusel sin subir otra. */
-export async function saveSlideAltAction(position: number, alt: string): Promise<Result> {
-  // La descripción es opcional: vacía se guarda la genérica (la base exige un texto).
-  const p = z.object({ position: slidePos, alt: heroAltInput.shape.heroAlt }).safeParse({ position, alt: slideAltOrDefault(alt) });
+/** Guarda el color de acento. Se rechaza si la tinta de los botones no se lee sobre él (contraste AA), con o sin transparencia. */
+export async function saveAccentAction(raw: unknown): Promise<Result> {
+  const p = accentInput.safeParse(raw);
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? messageFor("datos_invalidos") };
-  const { supabase, user } = await getStaffUser();
-  if (!user) return { ok: false, error: messageFor("sin_permiso") };
-  const { error } = await supabase.rpc("admin_set_hero_slide_alt", { p_position: p.data.position, p_alt: p.data.alt });
-  if (error) return failure(error);
-  updateTag(SITE_TAG);
-  return { ok: true };
+  if (!deriveAccent(p.data.color, p.data.opacity).ok) return { ok: false, error: "Ese color es demasiado oscuro: el texto de los botones no se leería. Subí la luminosidad o la opacidad." };
+  return save({ accent_color: p.data.color, accent_opacity: String(p.data.opacity) });
 }
 
-/** Cambia el orden: sube (-1) o baja (+1) una imagen un lugar. */
-export async function moveSlideAction(position: number, delta: -1 | 1): Promise<Result> {
-  const p = z.object({ position: slidePos, delta: z.union([z.literal(-1), z.literal(1)]) }).safeParse({ position, delta });
-  if (!p.success) return { ok: false, error: messageFor("datos_invalidos") };
-  const { supabase, user } = await getStaffUser();
-  if (!user) return { ok: false, error: messageFor("sin_permiso") };
-  const { error } = await supabase.rpc("admin_move_hero_slide", { p_position: p.data.position, p_delta: p.data.delta });
-  if (error) return failure(error);
-  updateTag(SITE_TAG);
-  return { ok: true };
-}
-
-/** Quita una imagen del carrusel (la base impide dejar la portada sin ninguna) y, si era una subida, la borra del bucket. */
-export async function removeSlideAction(position: number): Promise<Result> {
-  const p = slidePos.safeParse(position);
-  if (!p.success) return { ok: false, error: messageFor("datos_invalidos") };
-  const { supabase, user } = await getStaffUser();
-  if (!user) return { ok: false, error: messageFor("sin_permiso") };
-  const { data: old, error } = await supabase.rpc("admin_remove_hero_slide", { p_position: p.data });
-  if (error) return failure(error);
-  updateTag(SITE_TAG);
-  if (old && !old.startsWith("/")) {
-    try { // ya no se muestra: se borra el registro y el archivo. Si falla, queda sin uso y no afecta al sitio.
-      const { data: row } = await supabase.from("site_media").select("id").eq("path", old).maybeSingle();
-      if (row) { const { data: removed } = await supabase.rpc("admin_delete_media", { p_id: row.id }); if (removed) await createAdminClient().storage.from("site-media").remove([removed]); }
-    } catch { /* sin efecto visible */ }
-  }
-  return { ok: true };
+/** Vuelve al acento base de la marca. */
+export async function resetAccentAction(): Promise<Result> {
+  return save({ accent_color: "", accent_opacity: "100" });
 }

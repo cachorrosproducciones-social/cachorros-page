@@ -16,7 +16,7 @@ export default async function HomePage() {
   // Un solo ámbito de Motion para toda la portada: carga solo las funciones de animación DOM y respeta «reducir movimiento».
   return (
     <MotionScope>
-      <HomeHero event={next} settings={settings} slides={slides} />
+      <HomeHero settings={settings} image={slides[0]!} />
       <Marquee />
       <FeaturedEvent event={next} />
       <MoreDates events={more} />
@@ -25,7 +25,7 @@ export default async function HomePage() {
       <Mosaic items={pieces.length ? pieces : coversAsGallery(gallery)} />
       <SponsorsBand sponsors={sponsors} />
       <Faq />
-      <FinalCta event={next} settings={settings} image={slides[0]!} />
+      <FinalCta event={next} settings={settings} />
     </MotionScope>
   );
 }

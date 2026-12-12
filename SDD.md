@@ -11,7 +11,7 @@ Versión 0.1 · próxima fase: diseño y base local. Las reglas listadas como pr
 | REQ-03 | Reservar entradas según tipo, tanda, cupos y ventana de venta. | El servidor congela precio, cantidad y total. Dos reservas concurrentes por el último cupo nunca generan sobreventa. Repetir un envío devuelve el mismo pedido. |
 | REQ-04 | Pagar por transferencia y adjuntar comprobante. | El pedido muestra titular, alias/CVU, total ARS y vencimiento. Acepta JPEG, PNG y PDF válidos, con tope inicial propuesto de 5 MiB. Se puede reintentar una carga fallida. El comprobante recibido queda en revisión. |
 | REQ-05 | Conciliar manualmente y gestionar excepciones. | Producción revisa el comprobante contra la cuenta y decide confirmar, observar o rechazar. **Decisión del propietario (2026-12-07):** el panel no pide identificador, monto ni fecha del movimiento ni justificación; la base los acepta como opcionales y, si se envía un movimiento, exige monto exacto y que acredite como máximo un pedido. Toda decisión deja auditoría. |
-| REQ-06 | Emitir y recuperar entradas. | Confirmar el pago genera exactamente un ticket activo por unidad, atómicamente y con reintentos seguros. El titular puede ver sus QR desde el celular. Un pedido pendiente o rechazado no expone QR. |
+| REQ-06 | Emitir y recuperar entradas. | Confirmar el pago genera exactamente un ticket activo por unidad, atómicamente y con reintentos seguros. El titular puede ver sus QR desde el celular hasta el final del segundo día calendario posterior al evento, en hora de Córdoba. Un pedido pendiente o rechazado no expone QR. |
 | REQ-07 | Validar un solo ingreso. | Operadores habilitados para el evento escanean o ingresan el código en una pantalla autenticada. Dos escaneos simultáneos del mismo QR devuelven un solo ingreso aceptado. Se distingue ya usado, inválido, anulado y evento incorrecto. |
 | REQ-08 | Administrar operación. | Producción crea eventos (se publican al crearse: sin estados, con enlace generado solo y dirección del salón con sugerencias de Google Maps), los borra con confirmación, y gestiona tipos, tandas, aforo, cupos, media, y pedidos. Puede pausar venta sin bloquear el acceso a tickets ya emitidos. Roles de acceso se asignan por canal administrativo. |
 | REQ-09 | Avisos por correo y estado de compra. | Confirmación de cuenta y recuperación funcionan. Los avisos de compra y revisión enlazan a la sesión y al pedido. Los reintentos de correo no repiten la emisión ni cambian el resultado del pago. |
@@ -33,8 +33,9 @@ Versión 0.1 · próxima fase: diseño y base local. Las reglas listadas como pr
 
 | Superficie | Acceso y contenido |
 |---|---|
-| `/`, `/eventos`, `/eventos/[slug]`, `/galeria` | Público. Portada editorial, agenda, ficha con precio y cupos, galería e historial confirmado. |
-| `/cuenta`, `/cuenta/pedidos/[id]`, `/cuenta/entradas` | Titular autenticado. Perfil mínimo, resumen, seguimiento, comprobante y QR. |
+| `/`, `/eventos`, `/eventos/[slug]`, `/galeria` | Público. Portada editorial, agenda, ficha con precio y cupos, galería (leída de Google Drive) e historial confirmado. |
+| `/cuenta` y `/cuenta/entradas` (enlace histórico) | Titular autenticado. Entradas dentro de la ventana de visibilidad y cambio de contraseña. |
+| `/cuenta/pedidos/[code]` | Titular autenticado. Estado y comprobante del pedido, accesibles desde la compra o el enlace enviado por correo. |
 | `/comprar/[slug]` | Cuenta verificada con aceptación vigente. Selección, reserva, transferencia y adjunto. |
 | `/admin` (con su ingreso propio `/admin/ingresar`), `/puerta` (con su propio ingreso; administración también en `/admin/puerta`) | Personal con permisos asignados. Conciliación y gestión en producción. Puerta restringida al evento asignado y a los datos mínimos para admitir. |
 | `/privacidad`, `/condiciones` | Público. Información. (Sin `/arrepentimiento`: la plataforma no tiene devoluciones; decisión del propietario, 2026-11-25.) |

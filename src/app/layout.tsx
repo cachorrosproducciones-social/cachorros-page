@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { getSiteSettings } from "@/lib/site-settings";
+import { deriveAccent } from "@/lib/themes";
 import "./globals.css";
 
 // Titulares: Jost 900 (geométrica). Interfaz y formularios: Atkinson Hyperlegible Next. Ambas SIL OFL, autoalojadas.
@@ -16,13 +18,15 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0a0a0a", colorScheme: "dark" };
 
-// El tema lo elige el administrador: se lee en cada pedido (caché corta con invalidación al guardar).
+// El color de acento lo elige el administrador: se lee en cada pedido (caché corta con invalidación al guardar).
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const settings = await getSiteSettings();
+  const accent = deriveAccent(settings.accentColor, settings.accentOpacity);
+  const style = { "--hot": accent.hot, "--hot-hi": accent.hotHi } as CSSProperties;
   return (
-    <html lang="es-AR" data-theme={settings.theme} className={`${jost.variable} ${atkinson.variable}`}>
+    <html lang="es-AR" style={style} className={`${jost.variable} ${atkinson.variable}`}>
       <body>
         <a href="#contenido" className="skip">Ir al contenido</a>
         {children}

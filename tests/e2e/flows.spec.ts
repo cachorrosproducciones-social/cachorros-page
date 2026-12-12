@@ -41,6 +41,7 @@ test("movimiento reducido: la cinta de portada se detiene", async ({ page }) => 
 test("teclado: el menú móvil abre, atrapa el foco y cierra con Esc", async ({ page, isMobile }) => {
   test.skip(!isMobile, "El menú de hoja es solo móvil");
   await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: 80, behavior: "instant" }));
   // El clic puede llegar antes de que React hidrate el botón: se reintenta hasta que abre.
   await expect(async () => {
     await page.getByRole("button", { name: "Abrir menú" }).click();

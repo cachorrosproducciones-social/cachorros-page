@@ -1,6 +1,6 @@
 # Pendientes de producción · lista de trabajo
 
-> **Última actualización:** 2026-12-08 · Lista viva: marcá cada ítem con `[x]` y la fecha cuando se resuelva. Cómo está configurado cada servicio (valores, dónde vive cada secreto, cómo rotarlo): [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). El procedimiento completo y las reglas: [`PASE-A-PRODUCCION.md`](PASE-A-PRODUCCION.md).
+> **Última actualización:** 2026-12-12 · Lista viva: marcá cada ítem con `[x]` y la fecha cuando se resuelva. Cómo está configurado cada servicio (valores, dónde vive cada secreto, cómo rotarlo): [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). El procedimiento completo y las reglas: [`PASE-A-PRODUCCION.md`](PASE-A-PRODUCCION.md).
 
 ## Dónde está producción hoy
 
@@ -51,6 +51,9 @@ Ninguna herramienta disponible permite cambiar esta configuración: se hace a ma
 
 ## 5. Google Drive
 
+- [x] 2026-12-12 · Guardados `GOOGLE_DRIVE_ROOT_FOLDER_ID` y `GOOGLE_DRIVE_GALLERY_FOLDER_ID` en Vercel para Production. Se usó la misma carpeta en ambos, como en local.
+- [x] 2026-12-12 · Se verificó la presencia de GOOGLE_DRIVE_API_KEY en Vercel Production.
+- [ ] Verificar la galería con el próximo despliegue.
 - [ ] En Google Cloud Console → el cliente OAuth «Aplicación web» de `GOOGLE_CLIENT_ID`: agregar el URI de redirección autorizado `https://cachorros-page.vercel.app/api/admin/drive/callback` (y el del dominio definitivo cuando exista).
 - [ ] Conectar Drive desde `/admin/drive` con la cuenta real y probar crear carpeta y subir un archivo grande.
 
@@ -61,10 +64,11 @@ Ninguna herramienta disponible permite cambiar esta configuración: se hace a ma
 
 ## 7. Código desplegado
 
-- [ ] Aplicar la migración 22 y desplegar el ingreso de Puerta con usuario y clave. Publicar el primer evento y configurar el acceso desde la sección Puerta del panel.
+- [x] 2026-12-12 · Aplicadas y registradas las migraciones 22 a 26. El propietario autorizó este pase sin respaldo.
+- [ ] Desplegar el ingreso de Puerta con usuario y clave, publicar el primer evento y configurar el acceso desde la sección Puerta del panel.
 
 - [x] 2026-12-07 · El propietario subió el código actual (commit `ca42f36` «Configuraciones») y Vercel lo desplegó. Cada push a `main` despliega solo.
-- [ ] Desplegar los cambios locales de Sponsors, favicon y dirección manual con «Cómo llegar» al aprobar su publicación. El despliegue vigente sigue en `ca42f36`.
+- [ ] Desplegar los cambios locales al aprobar su publicación. El despliegue vigente confirmado el 2026-12-12 es `87b9b05`.
 - [ ] Programar las tareas `/api/jobs/emails` (cada pocos minutos) y `/api/jobs/cleanup` (diaria). En Vercel Hobby los cron son como máximo diarios y llaman con GET y `CRON_SECRET`, mientras que el código espera POST con `JOBS_SECRET`: decidir un programador externo o adaptar el código.
 
 ## 8. Antes de abrir la venta

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventDateShort, eventDay, eventLabel, eventLong, eventMonthShort, eventTime, eventWeekdayShort, formatArs, formatCountdown } from "@/lib/format";
+import { eventDateShort, eventDay, eventLabel, eventLong, eventMonthShort, eventTime, eventWeekdayShort, formatArs, formatCountdown, ticketVisibilityCutoff } from "@/lib/format";
 
 describe("formatArs", () => {
   it("formatea centavos enteros en ARS", () => {
@@ -72,5 +72,15 @@ describe("eventLabel", () => {
     expect(eventDateShort("2026-10-22T23:00:00Z")).toBe("22-10-2026");
     // 02:00 UTC del 23 = 23:00 del 22 en Córdoba
     expect(eventLabel("Noche de Salsa y Bachata", "2026-10-23T02:00:00Z")).toBe("Noche de Salsa y Bachata 22-10-2026");
+  });
+});
+
+describe("ticketVisibilityCutoff", () => {
+  it("conserva toda la fecha del evento hasta el final del segundo día posterior en Córdoba", () => {
+    expect(ticketVisibilityCutoff(new Date("2026-12-13T02:59:59.999Z"))).toBe("2026-12-10T03:00:00.000Z");
+    expect(ticketVisibilityCutoff(new Date("2026-12-13T03:00:00.000Z"))).toBe("2026-12-11T03:00:00.000Z");
+  });
+  it("cruza correctamente el cambio de año", () => {
+    expect(ticketVisibilityCutoff(new Date("2027-01-01T03:00:00Z"))).toBe("2026-12-30T03:00:00.000Z");
   });
 });
