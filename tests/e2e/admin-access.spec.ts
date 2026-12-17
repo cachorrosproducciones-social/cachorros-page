@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, deleteUser, type TestUser } from "../helpers/local";
-import { loginStaffUI, openPanelMenu } from "./helpers";
+import { loginStaffUI, openAccountMenu, openPanelMenu } from "./helpers";
 
 // El panel vive en /admin, con su PROPIA puerta de ingreso (/admin/ingresar): no se entra con una cuenta de comprador,
 // la cuenta del personal no ingresa por la puerta de los compradores, y el sitio público no enlaza al panel.
@@ -97,6 +97,7 @@ test.describe("el panel está en /admin y tiene su propia puerta", () => {
     expect((await page.goto("/admin/eventos"))?.status()).toBe(200); // el panel sigue abierto
     // 3. el comprador cierra su sesión: el panel sigue
     await page.goto("/cuenta");
+    await openAccountMenu(page);
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await page.waitForURL((u) => u.pathname === "/");
     expect(await sessionIn(page, SITE)).toBe(false);

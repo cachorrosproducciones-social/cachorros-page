@@ -825,3 +825,15 @@ Aprobado por el propietario; las devoluciones quedan como están. Condiciones: c
 ## 2026-12-16 · Portada: logo y botón de Tickets más grandes
 
 Pedido del propietario: huella hasta 188 px (128 en teléfono), letras hasta 410 px y botón de 76 px de alto con texto y flecha mayores, solo en la portada. Visto en desarrollo a 390×844, 360×640 y 1440×800: el botón entra en la primera pantalla y no hay desborde horizontal. Sin publicar.
+
+## 2026-12-17 · Mi cuenta: menú «Opciones», ventanas chicas y entradas al centro
+
+Pedido del propietario. Orden de la página: título «Mi cuenta», botón **Opciones** (menú desplegable con el correo y, debajo, «Cambiar celular» —«Agregar celular» si no hay—, «Cambiar contraseña» y «Cerrar sesión») y, al centro, «Mis entradas» (con estado vacío enmarcado). Cambiar celular o contraseña abre recién ahí una ventana chica (`Modal` existente) con el formulario; al guardar se cierra y aparece un aviso («Guardamos tu número.» / «Cambiaste tu contraseña.»). Sin celular cargado hay un aviso con enlace «Agregalo». `/cuenta/nueva-clave` sigue existiendo para el enlace de recuperación (`NewPasswordForm` acepta `onDone`/`onCancel` para usarse en la ventana). Archivos: `cuenta/page.tsx`, `account-menu.tsx` (nuevo), `phone-form.tsx`, `recover-forms.tsx`, clases `acct-*` de `globals.css`. Pruebas e2e: nuevo helper `openAccountMenu`; adaptadas `auth`, `tickets`, `revision-manual`, `admin-access` y `security`. Comprobado: tipos, lint, compilación, capturas a 1280 y 390 px y e2e de celular, contraseña y cierre de sesión. Las dos pruebas de `security` que entran por `localhost:3000` no se pudieron correr (ese puerto es una imagen de Docker sin reconstruir). Sin commits ni publicación.
+
+## 2026-12-17 · Mi cuenta: encabezado en una línea y ajuste responsive
+
+«Mi cuenta» y «Opciones» van en la misma fila, uno en cada punta (`justify-content: space-between`); la página de cuenta pasó de 640 a 880 px de ancho (la lista de entradas sigue en 640 y centrada). En teléfono (≤ 520 px) el título se achica para que el botón no baje de línea; en ≤ 360 px «Opciones» queda solo con el ícono (el texto sigue como nombre accesible). El menú se abre alineado a la derecha del botón. Visto a 1440, 390 y 320 px sin desborde horizontal; e2e de celular, contraseña y cierre de sesión pasan. Sin commits.
+
+## 2026-12-17 · Mi cuenta sin el pie del sitio
+
+Pedido del propietario: «Mi cuenta» y sus subpáginas (`/cuenta/*`) ya no muestran el pie. Lo resuelve `HideOnAccount` (`src/components/hide-on-account.tsx`), que envuelve `SiteFooter` en `(site)/layout.tsx` y decide por la ruta, también en la navegación del lado del cliente. El resto del sitio conserva el pie. Comprobado con un e2e temporal (sin pie en `/cuenta`, con pie en `/eventos`, sin pie al volver por el menú). Sin commits.

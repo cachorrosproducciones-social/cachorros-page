@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { adminClient, createUser, deleteUser, PASSWORD, waitForMailLink, type TestUser } from "../helpers/local";
-import { loginUI, loginStaffUI } from "./helpers";
+import { loginUI, loginStaffUI, openAccountMenu } from "./helpers";
 
 // T02 / T07: registro real con correo capturado, verificación, recuperación y control de acceso.
 
@@ -171,6 +171,7 @@ test.describe("acceso a superficies privadas", () => {
   test("cerrar sesión: la cuenta vuelve a pedir ingreso", async ({ page }) => {
     await loginUI(page, buyer);
     await page.goto("/cuenta");
+    await openAccountMenu(page);
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await page.waitForURL("/");
     await page.goto("/cuenta");

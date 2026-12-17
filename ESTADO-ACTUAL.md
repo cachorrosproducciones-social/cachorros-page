@@ -2,7 +2,7 @@
 
 > **Si llegás acá desde otro chat u otra IA: leé este archivo primero, entero.** Es una *foto* de cómo está el proyecto hoy. El *historial* (qué se hizo y cuándo) está en [`ENTREGA-Y-CONTINUIDAD.md`](ENTREGA-Y-CONTINUIDAD.md).
 >
-> **Última actualización:** 2026-12-15 · **Última verificación contra el código y las pruebas:** 2026-12-14 (sección 6).
+> **Última actualización:** 2026-12-17 · **Última verificación contra el código y las pruebas:** 2026-12-14 (sección 6).
 
 ## ⚠ Esta documentación está VIVA: actualizala a medida que trabajes
 

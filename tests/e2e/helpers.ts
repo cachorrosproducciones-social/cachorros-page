@@ -61,3 +61,8 @@ export async function openPanelMenu(page: Page) {
     await expect(page.getByRole("dialog", { name: "Menú del panel" })).toBeVisible({ timeout: 1000 });
   }).toPass();
 }
+
+/** «Mi cuenta»: el correo y las acciones (celular, contraseña, cerrar sesión) están en el menú «Opciones». */
+export async function openAccountMenu(page: Page) {
+  await page.getByRole("button", { name: "Opciones" }).click();
+}

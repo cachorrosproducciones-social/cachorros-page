@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HideOnAccount } from "@/components/hide-on-account";
 import { PageLoader } from "@/components/page-loader";
 import { SiteFooter } from "@/components/site-header";
 import { SiteHeader } from "@/components/site-nav";
@@ -15,7 +16,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       <PageLoader />
       <SiteHeader />
       <main id="contenido" tabIndex={-1}>{children}</main>
-      <SiteFooter />
+      <HideOnAccount><SiteFooter /></HideOnAccount>
       <WhatsAppButton />
     </div>
   );

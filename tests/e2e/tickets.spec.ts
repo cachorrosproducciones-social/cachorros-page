@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, confirmedOrder, createTestEvent, createUser, deleteUser, dropTestEvent, waitForMailBySubject, type TestUser } from "../helpers/local";
-import { loginUI, loginStaffUI } from "./helpers";
+import { loginUI, loginStaffUI, openAccountMenu } from "./helpers";
 import { ticketVisibilityCutoff } from "@/lib/format";
 
 // T05/T06/T09 (interfaz): emisión de entradas, «Mis entradas» con QR, puerta, entrada anulada, cancelación y avisos.
@@ -95,7 +95,8 @@ test.describe("de la compra a la entrada con QR", () => {
       await page.reload();
       await expect(page.getByText(/No tenés entradas para próximas fechas/)).toBeVisible();
       await expect(page.getByRole("img", { name: /Código QR/ })).toHaveCount(0);
-      await page.getByRole("link", { name: "Cambiar mi contraseña" }).click();
+      await openAccountMenu(page);
+      await page.getByRole("button", { name: "Cambiar contraseña" }).click();
       await expect(page.getByLabel("Contraseña nueva")).toBeVisible();
       await page.getByLabel("Contraseña nueva").fill(buyer.password + "-actualizada");
       await page.getByLabel("Repetí la contraseña").fill(buyer.password + "-actualizada");

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient, clientAs, createTestEvent, createUser, deleteUser, dropTestEvent, PASSWORD, reserveAs, type TestUser } from "../helpers/local";
-import { loginStaffUI, loginUI } from "./helpers";
+import { loginStaffUI, loginUI, openAccountMenu } from "./helpers";
 
 /**
  * Revisión manual en el panel: cada forma en que una compra puede quedar sin verificar, sembrada en la base local (no
@@ -161,6 +161,8 @@ test("quien no tenía número lo carga en «Mi cuenta»", async ({ page }) => {
   const buyer = orders.sugerido!.buyer;
   await loginUI(page, buyer);
   await page.goto("/cuenta");
+  await openAccountMenu(page);
+  await page.getByRole("button", { name: "Agregar celular" }).click();
   const field = page.getByLabel("Celular / WhatsApp");
   await field.fill("123");
   await page.getByRole("button", { name: "Guardar número" }).click();

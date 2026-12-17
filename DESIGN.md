@@ -222,6 +222,7 @@ La portada cuenta **la noche en el orden en que se vive** (contrato en `.impecca
 - La portada es más larga que la del prototipo (el propietario la pidió más completa).
 
 - La cabecera y el menú ofrecen Próximas fechas, Tickets, Quiénes somos, Ustedes!, Contacto y Mi cuenta. El menú móvil también ofrece un acceso directo a Mis entradas. Tickets lleva a la agenda para elegir evento, y Contacto lleva al pie de la página visible.
+- «Mi cuenta» (`/cuenta`): título, botón «Opciones» (menú desplegable con el correo, cambiar celular, cambiar contraseña y cerrar sesión) y «Mis entradas» al centro. Cambiar celular o contraseña abre una ventana chica (`Modal`); los formularios no están a la vista (clases `acct-*`).
 - La tira de la galería usa scroll nativo con imán, sin desplazamiento automático.
 - La hoja del menú móvil se anima con CSS, no con Motion (el `<dialog>` nativo da foco y Esc gratis).
 

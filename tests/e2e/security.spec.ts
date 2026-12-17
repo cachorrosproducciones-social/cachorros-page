@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, deleteUser, reserveAs, type TestUser } from "../helpers/local";
-import { loginUI } from "./helpers";
+import { loginUI, openAccountMenu } from "./helpers";
 
 // F06 · controles de CALIDAD-Y-DESPLIEGUE.md → «Controles de seguridad»: cabeceras, CSP, orígenes, límites de frecuencia, cookies.
 
@@ -83,6 +83,7 @@ test.describe("orígenes y límites de frecuencia", () => {
     try {
       await loginUI(page, buyer);
       await page.goto("/cuenta");
+      await openAccountMenu(page);
       await page.getByRole("button", { name: "Cerrar sesión" }).click();
       await page.waitForURL("http://localhost:3000/");
       await expect(page.getByText("Origen no permitido")).toHaveCount(0);

@@ -33,7 +33,7 @@ export function RecoverForm() {
 }
 
 /** Define la contraseña nueva (la sesión de recuperación ya está activa tras el enlace). */
-export function NewPasswordForm() {
+export function NewPasswordForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () => void } = {}) {
   const router = useRouter();
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
@@ -48,6 +48,7 @@ export function NewPasswordForm() {
     const { error: err } = await createClient().auth.updateUser({ password });
     setBusy(false);
     if (err) { setError("No pudimos cambiar la contraseña. Probá con otra o pedí un enlace nuevo."); return; }
+    if (onDone) { onDone(); return; } // dentro de «Mi cuenta» (ventana): no hace falta cambiar de página
     router.replace("/cuenta?aviso=clave-cambiada");
     router.refresh();
   }
@@ -57,6 +58,7 @@ export function NewPasswordForm() {
       <Field label="Contraseña nueva" name="password" type="password" autoComplete="new-password" hint="Mínimo 8 caracteres." />
       <Field label="Repetí la contraseña" name="again" type="password" autoComplete="new-password" error={error} />
       <Button type="submit" block disabled={busy}>{busy ? "Guardando…" : "Guardar contraseña"}</Button>
+      {onCancel ? <Button variant="ghost" block onClick={onCancel} disabled={busy}>Cancelar</Button> : null}
     </form>
   );
 }
