@@ -10,6 +10,7 @@ import { Field } from "./field";
 import { Icon } from "./icons";
 import { ConfirmDialog, Modal } from "./modal";
 import { Meter } from "./staff-ui";
+import { useToast } from "./toast";
 import { Button } from "./ui";
 
 export interface AdminEvent { id: string; slug: string; title: string; summary: string; starts_at: string; sales_paused: boolean; cover_path: string | null; venue: { name: string; city: string; address: string | null } | null }
@@ -47,11 +48,12 @@ function readVenue(form: FormData) {
  */
 export function NewEventButton() {
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button icon="plus" aria-haspopup="dialog" onClick={() => setOpen(true)}>Nuevo evento</Button>
-      {open ? <NewEventModal onClose={() => setOpen(false)} onCreated={(code) => router.push(`/admin/eventos/${code}`)} /> : null}
+      {open ? <NewEventModal onClose={() => setOpen(false)} onCreated={(code, partial) => { if (!partial) toast.success("Ya está publicado en el sitio. Cargá las tandas y la foto desde acá.", { title: "Evento creado" }); router.push(`/admin/eventos/${code}`); }} /> : null}
     </>
   );
 }
@@ -59,7 +61,8 @@ export function NewEventButton() {
 interface DraftBatch { key: number; name: string; price: string; quota: string; from: string; to: string }
 let batchKey = 0;
 
-function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string, partial?: boolean) => void }) {
+  const toast = useToast();
   const [pending, start] = useTransition();
   const [venueError, setVenueError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
@@ -75,22 +78,22 @@ function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated:
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (created) { onCreated(created); return; }
+    if (created) { onCreated(created, true); return; }
     const f = new FormData(e.currentTarget);
     setError(null);
     const venue = readVenue(f);
-    if (!venue) { setVenueError("Completá el nombre del salón y la localidad."); return; }
-    if (file && file.size > 5 * 1024 * 1024) { setError("La imagen pesa más de 5 MB. Comprimila o achicala antes de subirla."); return; }
+    if (!venue) { setVenueError("Completá el nombre del salón y la localidad."); toast.warning("Completá el nombre del salón y la localidad.", { title: "Faltan datos del evento" }); return; }
+    if (file && file.size > 5 * 1024 * 1024) { setError("La imagen pesa más de 5 MB. Comprimila o achicala antes de subirla."); toast.warning("La imagen pesa más de 5 MB. Comprimila o achicala antes de subirla.", { title: "Imagen demasiado pesada" }); return; }
     const bad = rows.findIndex((r) => !r.name.trim() || !r.price.trim() || (r.quota.trim() !== "" && !/^[0-9]+$/.test(r.quota.trim())));
-    if (bad >= 0) { setBatchError(`Completá el nombre y el precio de la tanda ${bad + 1} (y un cupo con números), o quitala.`); return; }
+    if (bad >= 0) { const m = `Completá el nombre y el precio de la tanda ${bad + 1} (y un cupo con números), o quitala.`; setBatchError(m); toast.warning(m, { title: "Tanda incompleta" }); return; }
     const open = rows.findIndex((r) => r.quota.trim() === "" && !r.to);
-    if (open >= 0) { setBatchError(`La tanda ${open + 1} necesita un cupo, una fecha de cierre o las dos.`); return; }
+    if (open >= 0) { const m = `La tanda ${open + 1} necesita un cupo, una fecha de cierre o las dos.`; setBatchError(m); toast.warning(m, { title: "Tanda sin cierre" }); return; }
     setBatchError(null);
     setVenueError(undefined);
     const batches = rows.map((r) => ({ name: r.name.trim(), price: r.price.trim(), quota: r.quota.trim() === "" ? null : Number(r.quota), salesStart: r.from, salesEnd: r.to }));
     start(async () => {
       const res = await saveEventAction({ title: String(f.get("title") ?? ""), summary: String(f.get("summary") ?? ""), startsAt: String(f.get("startsAt") ?? ""), venue, batches });
-      if (!res.ok) { setError(res.error); return; }
+      if (!res.ok) { setError(res.error); toast.error(res.error, { title: "No se pudo crear el evento" }); return; }
       if (file) {
         try {
           const body = new FormData();
@@ -98,11 +101,12 @@ function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated:
           const up = await fetch("/api/admin/imagen", { method: "POST", body });
           if (!up.ok) {
             const d = (await up.json().catch(() => ({}))) as { error?: string };
-            setCreated(res.code); setError(`El evento se creó, pero la imagen no se pudo subir: ${d.error ?? "probá de nuevo."} Podés cargarla desde la página del evento.`);
+            const m = `La imagen no se pudo subir: ${d.error ?? "probá de nuevo."} Podés cargarla desde la página del evento.`;
+            setCreated(res.code); setError(`El evento se creó, pero ${m.charAt(0).toLowerCase()}${m.slice(1)}`); toast.warning(m, { title: "Evento creado, sin imagen" });
             return;
           }
         } catch {
-          setCreated(res.code); setError("El evento se creó, pero no hay conexión para subir la imagen. Podés cargarla desde la página del evento.");
+          setCreated(res.code); setError("El evento se creó, pero no hay conexión para subir la imagen. Podés cargarla desde la página del evento."); toast.warning("No hay conexión para subir la imagen. Podés cargarla desde la página del evento.", { title: "Evento creado, sin imagen" });
           return;
         }
       }
@@ -183,14 +187,13 @@ export function EventForm({ event }: { event: AdminEvent }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [venueError, setVenueError] = useState<string | undefined>();
-  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const toast = useToast();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    setMsg(null);
     const venue = readVenue(f);
-    if (!venue) { setVenueError("Completá el nombre del salón y la localidad."); return; }
+    if (!venue) { setVenueError("Completá el nombre del salón y la localidad."); toast.warning("Completá el nombre del salón y la localidad.", { title: "Faltan datos del evento" }); return; }
     setVenueError(undefined);
     start(async () => {
       const res = await saveEventAction({
@@ -201,8 +204,8 @@ export function EventForm({ event }: { event: AdminEvent }) {
         venue,
         salesPaused: f.get("salesPaused") === "on",
       });
-      if (!res.ok) { setMsg({ kind: "err", text: res.error }); return; }
-      setMsg({ kind: "ok", text: "Guardado." });
+      if (!res.ok) { toast.error(res.error, { title: "No se pudo guardar el evento" }); return; }
+      toast.success("Los datos del evento ya se ven en el sitio.", { title: "Evento guardado" });
       router.refresh();
     });
   }
@@ -218,7 +221,6 @@ export function EventForm({ event }: { event: AdminEvent }) {
         <Field label="Descripción" name="summary" multiline defaultValue={event.summary} />
         <VenueFields venue={event.venue} error={venueError} />
         <label className="check"><input type="checkbox" name="salesPaused" defaultChecked={event.sales_paused} /><span>Pausar la venta. Las entradas ya emitidas siguen funcionando.</span></label>
-        {msg ? <Alert kind={msg.kind}>{msg.text}</Alert> : null}
         <div className="tools">
           <Button type="submit" disabled={pending}>{pending ? "Guardando…" : "Guardar cambios"}</Button>
           <Link prefetch={false} className="btn btn--ghost" href={`/eventos/${event.slug}`} target="_blank">Ver ficha pública</Link>
@@ -235,6 +237,7 @@ export function EventForm({ event }: { event: AdminEvent }) {
 export function DeleteEvent({ event }: { event: { id: string; title: string } }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const toast = useToast();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -242,7 +245,8 @@ export function DeleteEvent({ event }: { event: { id: string; title: string } })
     setError(null);
     start(async () => {
       const res = await deleteEventAction(event.id);
-      if (!res.ok) { setError(res.error); return; }
+      if (!res.ok) { setError(res.error); toast.error(res.error, { title: "No se pudo borrar el evento" }); return; }
+      toast.success(`«${event.title}» ya no está en el sitio.`, { title: "Evento borrado" });
       setOpen(false);
       router.replace("/admin/eventos");
       router.refresh();
@@ -289,7 +293,7 @@ export function Batches({ eventId, batches }: { eventId: string; batches: AdminB
   const [editing, setEditing] = useState<AdminBatch | "new" | null>(null);
   const [removing, setRemoving] = useState<AdminBatch | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const toast = useToast();
   const [pending, start] = useTransition();
 
   function remove() {
@@ -298,9 +302,9 @@ export function Batches({ eventId, batches }: { eventId: string; batches: AdminB
     setRemoveError(null);
     start(async () => {
       const res = await deleteBatchAction(b.id);
-      if (!res.ok) { setRemoveError(res.error); return; }
+      if (!res.ok) { setRemoveError(res.error); toast.error(res.error, { title: "No se pudo borrar la tanda" }); return; }
       setRemoving(null);
-      setNotice(`Tanda «${b.name}» borrada.`);
+      toast.success(`«${b.name}» se quitó del evento.`, { title: "Tanda borrada" });
       router.refresh();
     });
   }
@@ -309,9 +313,8 @@ export function Batches({ eventId, batches }: { eventId: string; batches: AdminB
     <section className="pnl" aria-labelledby="t-tandas">
       <div className="pnl__head">
         <h2 id="t-tandas" className="pnl__title">Tandas y cupos <span className="small mute">· {batches.length}</span></h2>
-        <div className="pnl__actions"><Button small icon="arrow" aria-haspopup="dialog" onClick={() => { setNotice(""); setEditing("new"); }}>Agregar tanda</Button></div>
+        <div className="pnl__actions"><Button small icon="arrow" aria-haspopup="dialog" onClick={() => setEditing("new")}>Agregar tanda</Button></div>
       </div>
-      <div role="status" className="pnl__note">{notice ? <><Icon name="ok" width={20} height={20} /><b>{notice}</b></> : null}</div>
       {batches.length === 0 ? <p className="pnl__pad mute">Todavía no hay tandas. Agregá la primera para empezar a vender.</p> : (
         <ul className="lrows">
           {batches.map((b) => (
@@ -323,7 +326,7 @@ export function Batches({ eventId, batches }: { eventId: string; batches: AdminB
               <b className="num brow__price">{formatArs(b.price_cents)}</b>
               <span className="brow__meter">{isUnlimited(b.quota) ? <small className="mute">Sin límite de cupo · {b.held} retenidas</small> : b.quota > 0 ? <Meter label="Retenidas" value={b.held} max={b.quota} /> : <small className="mute">Sin cupo</small>}</span>
               <span className="brow__actions">
-                <Button small variant="ghost" aria-haspopup="dialog" aria-label={`Editar la tanda ${b.name}`} onClick={() => { setNotice(""); setEditing(b); }}>Editar</Button>
+                <Button small variant="ghost" aria-haspopup="dialog" aria-label={`Editar la tanda ${b.name}`} onClick={() => setEditing(b)}>Editar</Button>
                 <Button small variant="ghost" aria-haspopup="dialog" aria-label={`Borrar la tanda ${b.name}`} onClick={() => { setRemoveError(null); setRemoving(b); }}>Borrar</Button>
               </span>
             </li>
@@ -337,7 +340,7 @@ export function Batches({ eventId, batches }: { eventId: string; batches: AdminB
           eventId={eventId}
           batch={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
-          onSaved={(text) => { setEditing(null); setNotice(text); router.refresh(); }}
+          onSaved={(title) => { setEditing(null); toast.success("Los cambios ya figuran en el evento.", { title }); router.refresh(); }}
         />
       ) : null}
       {removing ? (
@@ -357,6 +360,7 @@ export function Batches({ eventId, batches }: { eventId: string; batches: AdminB
 }
 
 function BatchModal({ eventId, batch, onClose, onSaved }: { eventId: string; batch: AdminBatch | null; onClose: () => void; onSaved: (text: string) => void }) {
+  const toast = useToast();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const formId = "batch-form";
@@ -365,15 +369,15 @@ function BatchModal({ eventId, batch, onClose, onSaved }: { eventId: string; bat
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setError(null);
-    if (String(f.get("quota") ?? "").trim() === "" && !String(f.get("salesEnd") ?? "")) { setError("Cargá un cupo, una fecha de cierre o las dos: sin ninguno la tanda no se cerraría nunca."); return; }
+    if (String(f.get("quota") ?? "").trim() === "" && !String(f.get("salesEnd") ?? "")) { setError("Cargá un cupo, una fecha de cierre o las dos: sin ninguno la tanda no se cerraría nunca."); toast.warning("Cargá un cupo, una fecha de cierre o las dos.", { title: "La tanda no tiene cierre" }); return; }
     start(async () => {
       const res = await saveBatchAction({
         eventId, id: batch?.id,
         name: String(f.get("name") ?? ""), price: String(f.get("price") ?? ""), quota: String(f.get("quota") ?? "").trim() === "" ? null : Number(f.get("quota")),
         salesStart: String(f.get("salesStart") ?? ""), salesEnd: String(f.get("salesEnd") ?? ""),
       });
-      if (!res.ok) { setError(res.error); return; }
-      onSaved(batch ? `Tanda «${String(f.get("name") ?? "").trim() || batch.name}» guardada.` : "Tanda creada.");
+      if (!res.ok) { setError(res.error); toast.error(res.error, { title: "No se pudo guardar la tanda" }); return; }
+      onSaved(batch ? `Tanda «${String(f.get("name") ?? "").trim() || batch.name}» guardada` : "Tanda creada");
     });
   }
 

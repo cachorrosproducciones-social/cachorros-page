@@ -71,7 +71,7 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
   await dialog().getByLabel("Nombre (opcional si cargás el logo)").fill("E2E Bodega");
   await dialog().getByLabel("Enlace (opcional)").fill("instagram.com/e2e.bodega");
   await dialog().getByRole("button", { name: "Agregar sponsor" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("Sponsor agregado");
+  await expect(page.locator('.toast--success').last()).toContainText("Sponsor agregado");
   let list = await rows();
   expect(list).toHaveLength(1);
   expect(list[0]).toMatchObject({ position: 1, name: "E2E Bodega", show_name: true, url: "https://instagram.com/e2e.bodega" });
@@ -81,7 +81,7 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
   await page.getByRole("button", { name: /^Agregar sponsor/ }).click();
   await dialog().getByLabel("Logo (opcional si cargás el nombre)").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: gradientPng(400, 400) });
   await dialog().getByRole("button", { name: "Agregar sponsor" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("Sponsor agregado");
+  await expect(page.locator('.toast--success').last()).toContainText("Sponsor agregado");
   list = await rows();
   expect(list.map((r) => [r.position, r.name, r.url])).toEqual([[1, "E2E Bodega", "https://instagram.com/e2e.bodega"], [2, null, null]]);
 
@@ -91,7 +91,7 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
   await expect(dialog().locator(".sp-preview__word")).toHaveText("E2E Solo Nombre");
   await dialog().getByLabel("Enlace (opcional)").fill("https://solonombre.example.com");
   await dialog().getByRole("button", { name: "Agregar sponsor" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("Sponsor agregado");
+  await expect(page.locator('.toast--success').last()).toContainText("Sponsor agregado");
   list = await rows();
   expect(list[2]).toMatchObject({ position: 3, name: "E2E Solo Nombre", image_path: null, url: "https://solonombre.example.com/" });
 
@@ -129,7 +129,7 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
   await dialog().getByLabel("Mostrar el nombre debajo del logo").uncheck();
   await dialog().getByLabel("Enlace (opcional)").fill("");
   await dialog().getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("Sponsor actualizado");
+  await expect(page.locator('.toast--success').last()).toContainText("Sponsor actualizado");
   expect((await rows())[0]).toMatchObject({ name: "E2E Bodega", show_name: false, url: null });
 
   // reemplazar el logo borra el anterior del bucket
@@ -137,7 +137,7 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
   await page.getByRole("button", { name: "Editar E2E Bodega" }).click();
   await dialog().getByLabel("Logo (podés reemplazarlo o quitarlo)").setInputFiles({ name: "nuevo.png", mimeType: "image/png", buffer: gradientPng(500, 250) });
   await dialog().getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("Sponsor actualizado");
+  await expect(page.locator('.toast--success').last()).toContainText("Sponsor actualizado");
   const after = (await rows())[0]!.image_path;
   expect(after).not.toBe(before);
   expect((await db().from("site_media").select("id").eq("path", before)).data).toHaveLength(0);
@@ -148,7 +148,7 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
   await dialog().getByRole("button", { name: "Quitar el logo actual" }).click();
   await expect(dialog().locator(".sp-preview__word")).toHaveText("E2E Bodega");
   await dialog().getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("Sponsor actualizado");
+  await expect(page.locator('.toast--success').last()).toContainText("Sponsor actualizado");
   expect((await rows())[0]!.image_path).toBeNull();
   expect((await db().from("site_media").select("id").eq("path", logoOut!)).data).toHaveLength(0);
   // y al que no tiene nombre no se le puede quitar el logo (no ofrece el botón y la API lo rechaza)
@@ -171,14 +171,14 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
   const gone = (await rows())[0]!.image_path!;
   await page.getByRole("button", { name: "Quitar Sponsor 1" }).click();
   await dialog().getByRole("button", { name: "Quitar sponsor" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("quitado");
+  await expect(page.locator('.toast--success').last()).toContainText("quitado");
   list = await rows();
   expect(list.map((r) => [r.position, r.name])).toEqual([[1, "E2E Bodega"], [2, "E2E Solo Nombre"]]);
   expect((await db().from("site_media").select("id").eq("path", gone)).data).toHaveLength(0);
   // y uno sin logo también se quita
   await page.getByRole("button", { name: "Quitar E2E Solo Nombre" }).click();
   await dialog().getByRole("button", { name: "Quitar sponsor" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("quitado");
+  await expect(page.locator('.toast--success').last()).toContainText("quitado");
   expect((await rows()).map((r) => r.name)).toEqual(["E2E Bodega"]);
 });
 
@@ -192,7 +192,7 @@ test("sponsors: con muchos, la tira pasa en loop, se frena con el puntero y el t
   await page.getByRole("button", { name: /^Agregar sponsor/ }).click();
   await page.getByRole("dialog").getByLabel("Logo (opcional si cargás el nombre)").setInputFiles({ name: "doce.png", mimeType: "image/png", buffer: gradientPng(300, 300) });
   await page.getByRole("dialog").getByRole("button", { name: "Agregar sponsor" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("Sponsor agregado");
+  await expect(page.locator('.toast--success').last()).toContainText("Sponsor agregado");
 
   {
     const { p, close } = await publicHome(page);

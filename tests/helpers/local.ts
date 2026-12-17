@@ -42,7 +42,7 @@ export const PASSWORD = "Prueba-Local-2026!"; // credencial sintética de prueba
 export interface TestUser { id: string; email: string; password: string }
 
 /** Crea una cuenta confirmada y con la aceptación vigente (como si ya hubiera completado el registro). */
-export async function createUser(opts: { accepted?: boolean; confirmed?: boolean; name?: string; role?: "admin" | "payments" | "door"; eventSlug?: string } = {}): Promise<TestUser> {
+export async function createUser(opts: { accepted?: boolean; confirmed?: boolean; name?: string; phone?: string; role?: "admin" | "payments" | "door"; eventSlug?: string } = {}): Promise<TestUser> {
   const admin = adminClient();
   const email = `t-${randomUUID().slice(0, 8)}@example.test`;
   const [{ data: priv }, { data: terms }] = await Promise.all([admin.rpc("current_legal_version", { p_kind: "privacy" }), admin.rpc("current_legal_version", { p_kind: "terms" })]);
@@ -51,7 +51,7 @@ export async function createUser(opts: { accepted?: boolean; confirmed?: boolean
     email,
     password: PASSWORD,
     email_confirm: opts.confirmed ?? true,
-    user_metadata: { full_name: opts.name ?? "Persona de Prueba", ...(accepted ? { accepted_privacy_version: priv, accepted_terms_version: terms } : {}) },
+    user_metadata: { full_name: opts.name ?? "Persona de Prueba", ...(opts.phone ? { phone: opts.phone } : {}), ...(accepted ? { accepted_privacy_version: priv, accepted_terms_version: terms } : {}) },
   });
   if (error || !data.user) throw new Error(`No se pudo crear el usuario de prueba: ${error?.message}`);
   if (opts.role) {

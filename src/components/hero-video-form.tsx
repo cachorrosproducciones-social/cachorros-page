@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { prepareMedia } from "@/lib/gallery-client";
 import { HERO_UPLOAD_LIMITS } from "@/lib/hero-media";
 import { Icon } from "./icons";
+import { Announce, type Outcome } from "./toast";
 
 export function HeroVideoForm({ media }: { media: { video: string; poster: string } | null }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState("");
-  const [feedback, setFeedback] = useState<{ error: boolean; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<Outcome>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,7 +20,7 @@ export function HeroVideoForm({ media }: { media: { video: string; poster: strin
     if (!file || busy) return;
     setFeedback(null);
     if (!file.size || file.size > HERO_UPLOAD_LIMITS.video) {
-      setFeedback({ error: true, text: "Elegí un MP4 de hasta 4 MB. Para la portada, usá un fragmento corto y sin audio." });
+      setFeedback({ ok: false, kind: "warning", title: "Archivo no válido", text: "Elegí un MP4 de hasta 4 MB. Para la portada, usá un fragmento corto y sin audio." });
       return;
     }
 
@@ -35,10 +36,10 @@ export function HeroVideoForm({ media }: { media: { video: string; poster: strin
       if (!response.ok) throw new Error(result.error ?? "No pudimos cambiar el video. Probá de nuevo.");
       if (input.current) input.current.value = "";
       setChosen("");
-      setFeedback({ error: false, text: "Video de portada publicado." });
+      setFeedback({ ok: true, title: "Video de portada publicado", text: "El sitio ya muestra el video nuevo." });
       router.refresh();
     } catch (error) {
-      setFeedback({ error: true, text: error instanceof Error ? error.message : "No pudimos cambiar el video. Probá de nuevo." });
+      setFeedback({ ok: false, title: "No se pudo cambiar el video", text: error instanceof Error ? error.message : "No pudimos cambiar el video. Probá de nuevo." });
     } finally {
       setBusy(false);
     }
@@ -61,7 +62,7 @@ export function HeroVideoForm({ media }: { media: { video: string; poster: strin
           <small>{chosen || "Ningún archivo elegido"}</small>
         </label>
       </div>
-      {feedback ? <p className="alert" role={feedback.error ? "alert" : "status"}>{feedback.text}</p> : null}
+      <Announce msg={feedback} />
       <div>
         <button className="btn" type="submit" disabled={busy || !chosen}>
           {busy ? "Guardando…" : media ? "Reemplazar video" : "Publicar video"}

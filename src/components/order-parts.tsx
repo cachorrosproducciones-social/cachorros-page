@@ -17,12 +17,12 @@ export function OrderStatusBadge({ status, late }: { status: OrderStatus; late?:
 type Step = "done" | "now" | "next";
 
 /** Línea de tiempo del pedido: círculos llenos/vacíos y palabras (no depende del color). */
-export function OrderTimeline({ status, hasProof }: { status: OrderStatus; hasProof: boolean }) {
+export function OrderTimeline({ status, hasProof, automatic = false }: { status: OrderStatus; hasProof: boolean; automatic?: boolean }) {
   const reviewed = status === "confirmado";
   const steps: { t: string; d: string; s: Step }[] = [
     { t: "Reservado", d: "Guardamos tus entradas con el precio congelado.", s: "done" },
-    { t: "Comprobante recibido", d: "Subí una foto o PDF de la transferencia.", s: hasProof ? "done" : status === "reservado" ? "now" : "next" },
-    { t: "En revisión", d: "Producción compara con el movimiento real de la cuenta.", s: reviewed ? "done" : status === "en_revision" || status === "observado" ? "now" : "next" },
+    { t: automatic ? "Comprobante presentado" : "Comprobante recibido", d: automatic ? "Elegí la foto o el PDF: se lee en tu dispositivo." : "Subí una foto o PDF de la transferencia.", s: hasProof ? "done" : status === "reservado" ? "now" : "next" },
+    { t: "En revisión", d: automatic ? "Buscamos el movimiento real en la cuenta." : "Producción compara con el movimiento real de la cuenta.", s: reviewed ? "done" : status === "en_revision" || status === "observado" ? "now" : "next" },
     { t: "Entradas listas", d: "Vas a ver tus QR en «Mis entradas».", s: reviewed ? "now" : "next" },
   ];
   return (

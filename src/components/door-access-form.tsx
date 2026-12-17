@@ -1,17 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useTransition, type FormEvent } from "react";
 import { configureDoorAction } from "@/app/(staff)/admin/puerta/actions";
 import type { DoorEvent } from "@/lib/door";
 import { eventLabel } from "@/lib/format";
 import { Field } from "./field";
+import { useToast } from "./toast";
 import { Button } from "./ui";
 
 export function DoorAccessForm({ events, eventId }: { events: DoorEvent[]; eventId: string | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const toast = useToast();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,9 +26,10 @@ export function DoorAccessForm({ events, eventId }: { events: DoorEvent[]; event
         eventId: fields.get("eventId"),
         password: fields.get("password"),
       });
-      if (!result.ok) { setMessage({ text: result.error, error: true }); return; }
+      if (!result.ok) { toast.error(result.error, { title: "No se pudo cambiar el acceso de Puerta" }); return; }
       form.reset();
-      setMessage({ text: disable ? "Acceso de Puerta desactivado." : "Acceso de Puerta habilitado." });
+      if (disable) toast.info("Las sesiones abiertas de Puerta se cerraron.", { title: "Acceso de Puerta desactivado" });
+      else toast.success("La cuenta «puerta» ya puede validar QR de ese evento.", { title: "Acceso de Puerta habilitado" });
       router.refresh();
     });
   }
@@ -47,7 +49,6 @@ export function DoorAccessForm({ events, eventId }: { events: DoorEvent[]; event
           <Field label="Nueva clave de Puerta" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />
         </>
       ) : <p className="small mute">Publicá un evento para habilitar el usuario de Puerta.</p>}
-      {message ? <p role={message.error ? "alert" : "status"}>{message.text}</p> : null}
       <div className="tools">
         {events.length ? <Button type="submit" disabled={pending}>Guardar acceso</Button> : null}
         {eventId ? <Button type="submit" value="disable" formNoValidate variant="ghost" disabled={pending}>Desactivar acceso</Button> : null}

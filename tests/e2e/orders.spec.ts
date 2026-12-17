@@ -173,7 +173,7 @@ test.describe("conciliación manual (personal de pagos)", () => {
     await expect(page.getByLabel("ID del movimiento")).toHaveCount(0);
     await expect(page.getByLabel(/Justificación/)).toHaveCount(0);
     await page.getByRole("button", { name: "Confirmar pedido" }).click();
-    await expect(page.getByText(`Pedido #${code} confirmado.`)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(`Pedido #${code} confirmado`)).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole("button", { name: new RegExp(`#${code}`) })).toHaveCount(0); // sale de la cola
 
     await page.context().clearCookies();

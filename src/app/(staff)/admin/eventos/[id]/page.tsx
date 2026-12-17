@@ -92,9 +92,9 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
             title="Foto del evento"
             noAlt
             target={`event:${event.id}`}
-            currentSrc={mediaUrl(event.cover_path ?? "/media/pista-02.jpg")}
-            currentAlt={event.cover_alt ?? "Foto ilustrativa de una noche de baile"}
-            hint="Se ve en la agenda, la ficha y la galería. Si no subís una, se usa la foto de ejemplo del sitio."
+            currentSrc={event.cover_path ? mediaUrl(event.cover_path) : null}
+            currentAlt={event.cover_alt ?? ""}
+            hint="Se ve en la agenda, la ficha y la galería. Si no subís una, el sitio muestra un fondo tornasolado."
           />
         </div>
       </div>

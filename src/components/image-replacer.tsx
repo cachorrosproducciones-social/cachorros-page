@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Field } from "./field";
 import { Icon } from "./icons";
+import { Announce, type Outcome } from "./toast";
 import { Button } from "./ui";
 
-type Msg = { ok: boolean; text: string } | null;
+type Msg = Outcome;
 
 /**
  * Reemplazo de UNA imagen (la portada o la foto de un evento): se ve la actual, se elige la nueva y la reemplaza.
@@ -56,30 +57,30 @@ export function ImageReplacer({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
-    if (!noAlt && alt.trim().length < 3) { setMsg({ ok: false, text: "Escribí una descripción de la imagen (al menos 3 caracteres): la leen los lectores de pantalla." }); return; }
+    if (!noAlt && alt.trim().length < 3) { setMsg({ ok: false, title: "Falta la descripción", kind: "warning", text: "Escribí una descripción de la imagen (al menos 3 caracteres): la leen los lectores de pantalla." }); return; }
     if (!file) {
-      if (!onSaveAlt) { setMsg({ ok: false, text: "Elegí la imagen nueva." }); return; }
+      if (!onSaveAlt) { setMsg({ ok: false, title: "Falta elegir la imagen", kind: "warning", text: "Elegí la imagen nueva." }); return; }
       start(async () => {
         const res = await onSaveAlt(alt.trim());
-        setMsg(res.ok ? { ok: true, text: "Descripción guardada." } : { ok: false, text: res.error ?? "No pudimos guardar." });
+        setMsg(res.ok ? { ok: true, title: "Descripción guardada", text: "El sitio ya muestra el texto nuevo." } : { ok: false, title: "No se pudo guardar la descripción", text: res.error ?? "No pudimos guardar." });
         if (res.ok) router.refresh();
       });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) { setMsg({ ok: false, text: "La imagen pesa más de 5 MB. Comprimila o achicala antes de subirla." }); return; }
+    if (file.size > 5 * 1024 * 1024) { setMsg({ ok: false, title: "Imagen demasiado pesada", kind: "warning", text: "La imagen pesa más de 5 MB. Comprimila o achicala antes de subirla." }); return; }
     setBusy(true);
     try {
       const body = new FormData();
       body.set("file", file); body.set("alt", noAlt ? "" : alt.trim()); body.set("target", target);
       const res = await fetch("/api/admin/imagen", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) { setMsg({ ok: false, text: data.error ?? "No pudimos subir la imagen. Probá de nuevo." }); return; }
-      setMsg({ ok: true, text: currentSrc ? "Imagen reemplazada. El sitio ya muestra la nueva." : "Imagen agregada. El sitio ya la muestra." });
+      if (!res.ok) { setMsg({ ok: false, title: "No se pudo subir la imagen", text: data.error ?? "No pudimos subir la imagen. Probá de nuevo." }); return; }
+      setMsg({ ok: true, title: currentSrc ? "Imagen reemplazada" : "Imagen agregada", text: "El sitio ya muestra la imagen nueva." });
       pick(null);
       if (input.current) input.current.value = "";
       router.refresh();
     } catch {
-      setMsg({ ok: false, text: "No hay conexión. Probá de nuevo cuando vuelva la señal." });
+      setMsg({ ok: false, title: "Sin conexión", text: "No hay conexión. Probá de nuevo cuando vuelva la señal." });
     } finally { setBusy(false); }
   }
 
@@ -87,7 +88,7 @@ export function ImageReplacer({
   return (
     <form onSubmit={submit} className="card stack" noValidate aria-label={title}>
       <h2 className="h-ui">{title}</h2>
-      {msg ? <div role={msg.ok ? "status" : "alert"} className="alert"><Icon name={msg.ok ? "ok" : "warn"} width={26} height={26} /><div>{msg.text}</div></div> : null}
+      <Announce msg={msg} />
       <figure className="imgbox">
         {shown ? (
           // eslint-disable-next-line @next/next/no-img-element

@@ -8,12 +8,12 @@ import { createAdminClient } from "./supabase/admin";
  * emisión ni cambia el resultado del pago: solo vuelve a intentar el aviso. Siempre se muestra el estado en la cuenta.
  */
 
-export interface Mail { to: string; subject: string; text: string; html: string }
+export interface Mail { to: string; subject: string; text: string; html: string; idempotencyKey?: string }
 
-/** Adaptador de envío. El proveedor real (SMTP/API) se define cuando se conozcan dominio y volumen (F07). */
+/** Adaptador de envío: Resend en producción, Mailpit en local. */
 export interface MailAdapter { name: string; send(mail: Mail): Promise<void> }
 
-const FROM = { Email: process.env.MAIL_FROM ?? "no-responder@cachorros.test", Name: "Cachorros Producciones" };
+const FROM_NAME = "Cachorros Producciones";
 
 /** Local: la API HTTP de Mailpit (el mismo buzón que captura el correo de Auth). */
 const mailpit: MailAdapter = {
@@ -24,10 +24,30 @@ const mailpit: MailAdapter = {
     const res = await fetch(`${base}/api/v1/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ From: FROM, To: [{ Email: m.to }], Subject: m.subject, Text: m.text, HTML: m.html }),
+      body: JSON.stringify({ From: { Email: process.env.MAIL_FROM || "no-responder@cachorros.test", Name: FROM_NAME }, To: [{ Email: m.to }], Subject: m.subject, Text: m.text, HTML: m.html }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`Mailpit respondió ${res.status}`);
+  },
+};
+
+/** Producción: API de Resend. El remitente tiene que ser del dominio verificado. */
+const resend: MailAdapter = {
+  name: "resend",
+  async send(m) {
+    const key = process.env.RESEND_API_KEY, from = process.env.MAIL_FROM;
+    if (!key || !from) throw new Error("Falta RESEND_API_KEY o MAIL_FROM");
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(m.idempotencyKey && { "Idempotency-Key": m.idempotencyKey }) },
+      body: JSON.stringify({ from: `${FROM_NAME} <${from}>`, to: [m.to], subject: m.subject, text: m.text, html: m.html }),
+      signal: AbortSignal.timeout(8000),
+    });
+    // Solo el código de error de Resend: el mensaje puede incluir la dirección del destinatario y queda en la base.
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { name?: string } | null;
+      throw new Error(`Resend respondió ${res.status}${body?.name ? ` (${body.name})` : ""}`);
+    }
   },
 };
 
@@ -35,7 +55,8 @@ const mailpit: MailAdapter = {
 const none: MailAdapter = { name: "none", async send() { throw new Error("Sin proveedor de correo configurado (MAIL_ADAPTER)"); } };
 
 export function mailAdapter(): MailAdapter {
-  return process.env.MAIL_ADAPTER === "mailpit" ? mailpit : none;
+  const name = process.env.MAIL_ADAPTER;
+  return name === "resend" ? resend : name === "mailpit" ? mailpit : none;
 }
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -73,7 +94,7 @@ export async function deliverPending(limit = 10): Promise<{ sent: number; failed
     try {
       const mail = render(row.template, row.to_email, row.payload as Payload);
       if (!mail) throw new Error(`Plantilla desconocida: ${row.template}`);
-      await adapter.send(mail);
+      await adapter.send({ ...mail, idempotencyKey: `outbox/${row.id}` });
       await admin.rpc("finish_email", { p_id: row.id, p_ok: true });
       sent++;
     } catch (e) {

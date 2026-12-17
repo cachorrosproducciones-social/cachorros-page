@@ -5,16 +5,15 @@ import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { resetAccentAction, saveAccentAction, saveContactAction, saveHeroAction } from "@/app/(staff)/admin/sitio/actions";
 import { DEFAULT_ACCENT, DEFAULT_OPACITY, deriveAccent, hexToHsl, hslToHex, isHexColor, MIN_OPACITY } from "@/lib/themes";
 import { Field } from "./field";
+import { Announce, type Outcome } from "./toast";
 import { Icon } from "./icons";
 import { SocialIcon, type SocialNet } from "./social-links";
 import { Button } from "./ui";
 
-type Msg = { ok: boolean; text: string } | null;
+type Msg = Outcome;
 
-function Notice({ msg }: { msg: Msg }) {
-  if (!msg) return null;
-  return <div role={msg.ok ? "status" : "alert"} className="alert"><Icon name={msg.ok ? "ok" : "warn"} width={26} height={26} /><div>{msg.text}</div></div>;
-}
+/** El resultado se muestra como aviso abajo a la izquierda (toast.tsx), no dentro del formulario. */
+function Notice({ msg }: { msg: Msg }) { return <Announce msg={msg} />; }
 
 export interface ContactValues {
   whatsappNumber: string; whatsappMessage: string; contactEmail: string; contactPhone: string; contactAddress: string; footerTagline: string;
@@ -58,7 +57,7 @@ export function ContactForm({ initial }: { initial: ContactValues }) {
     const sent = v;
     start(async () => {
       const res = await saveContactAction(sent);
-      setMsg(res.ok ? { ok: true, text: "Guardado. El sitio ya muestra los datos nuevos." } : { ok: false, text: res.error });
+      setMsg(res.ok ? { ok: true, title: "Contacto guardado", text: "El sitio ya muestra los datos nuevos." } : { ok: false, title: "No se pudo guardar el contacto", text: res.error });
       if (!res.ok) return;
       const stored = clean(sent);
       setSaved(stored);
@@ -124,7 +123,7 @@ export function HeroForm({ initial }: { initial: HeroValues }) {
     setMsg(null);
     start(async () => {
       const res = await saveHeroAction(v);
-      setMsg(res.ok ? { ok: true, text: "Guardado. La portada ya muestra los textos nuevos." } : { ok: false, text: res.error });
+      setMsg(res.ok ? { ok: true, title: "Textos de la portada guardados", text: "La portada ya muestra los textos nuevos." } : { ok: false, title: "No se pudo guardar los textos", text: res.error });
       if (res.ok) router.refresh();
     });
   }
@@ -173,16 +172,16 @@ export function AccentPicker({ initialColor, initialOpacity }: { initialColor: s
     setHexText(h);
     if (isHexColor(h)) setExact(h);
   }
-  function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>, okText: string) {
+  function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>, okText: string, okTitle: string) {
     setMsg(null);
     start(async () => {
       const res = await action();
-      setMsg(res.ok ? { ok: true, text: okText } : { ok: false, text: res.error });
+      setMsg(res.ok ? { ok: true, title: okTitle, text: okText } : { ok: false, title: "No se pudo cambiar el color", text: res.error });
       if (res.ok) router.refresh();
     });
   }
-  const save = (e: React.FormEvent) => { e.preventDefault(); run(() => saveAccentAction({ color, opacity }), "Color aplicado. Todo el sitio ya lo muestra."); };
-  const reset = () => { setExact(DEFAULT_ACCENT); setOpacity(DEFAULT_OPACITY); run(() => resetAccentAction(), "Volvió el color base de la marca."); };
+  const save = (e: React.FormEvent) => { e.preventDefault(); run(() => saveAccentAction({ color, opacity }), "Todo el sitio ya lo muestra.", "Color aplicado"); };
+  const reset = () => { setExact(DEFAULT_ACCENT); setOpacity(DEFAULT_OPACITY); run(() => resetAccentAction(), "Volvió el color base de la marca.", "Color restablecido"); };
 
   return (
     <form onSubmit={save} className="accent stack-lg">

@@ -6,6 +6,7 @@ import { checkUpload, cleanName, UPLOAD_MIME } from "@/lib/drive/rules";
 import { uploadResumable } from "@/lib/drive/upload-client";
 import { Icon } from "./icons";
 import { Modal } from "./modal";
+import { useToast } from "./toast";
 import { Button } from "./ui";
 
 interface Progress { name: string; pct: number; state: "pendiente" | "subiendo" | "listo" | "error"; error?: string }
@@ -25,6 +26,7 @@ async function post(url: string, body: unknown) {
  */
 export function DriveManager({ rootId, events }: { rootId: string; events: Folder[] }) {
   const router = useRouter();
+  const toast = useToast();
   const formId = useId();
   const picker = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -54,6 +56,7 @@ export function DriveManager({ rootId, events }: { rootId: string; events: Folde
     if (picker.current) picker.current.value = "";
     const bad = chosen.map((f) => checkUpload({ name: f.name, mimeType: f.type, size: f.size })).find((c) => !c.ok);
     setError(bad && !bad.ok ? bad.error : null);
+    if (bad && !bad.ok) toast.warning(bad.error, { title: "Archivo no permitido" });
     setFiles(chosen.filter((f) => checkUpload({ name: f.name, mimeType: f.type, size: f.size }).ok));
   }
 
@@ -91,10 +94,12 @@ export function DriveManager({ rootId, events }: { rootId: string; events: Folde
         }
       }
       setSaved(targetName);
-      if (failed.length === 0) setDone("ok");
-      else { setFiles(failed); setDone("parcial"); }
+      const okN = files.length - failed.length;
+      if (failed.length === 0) { setDone("ok"); toast.success(`${okN} ${okN === 1 ? "archivo guardado" : "archivos guardados"} en «${targetName}».`, { title: "Subida completa" }); }
+      else { setFiles(failed); setDone("parcial"); toast.warning(`Se guardaron ${okN} en «${targetName}», pero ${failed.length} no se pudieron subir. Podés reintentarlos.`, { title: "Subida incompleta" }); }
     } catch (err) {
       setError((err as Error).message);
+      toast.error((err as Error).message, { title: "No se pudo subir a Drive" });
     } finally {
       window.removeEventListener("beforeunload", warn);
       setSaving(false);

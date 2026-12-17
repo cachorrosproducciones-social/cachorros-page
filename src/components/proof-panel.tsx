@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatArs, formatCountdown } from "@/lib/format";
 import { Icon } from "./icons";
+import { useReceiptReader } from "./use-receipt-reader";
 import { Button } from "./ui";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -42,7 +43,6 @@ export function PaymentInstructions({ holder, alias, totalCents, isExample }: { 
         <div className="copyrow"><div><span className="copyrow__k">Alias</span><span className="copyrow__v">{alias}</span></div><Button variant="ghost" small icon="copy" onClick={() => copy("alias", alias)} aria-label="Copiar alias">Copiar</Button></div>
         <div className="copyrow"><div><span className="copyrow__k">Importe exacto</span><span className="copyrow__v">{formatArs(totalCents)}</span></div><Button variant="ghost" small icon="copy" onClick={() => copy("monto", String(totalCents / 100))} aria-label="Copiar importe">Copiar</Button></div>
       </div>
-      {isExample ? <span className="demo-tag">Datos bancarios de ejemplo</span> : null}
       <div role="status" className="small" style={{ minHeight: "1.4em" }}>
         {copied && !copied.startsWith("no:") ? <b>Copiado.</b> : null}
         {copied?.startsWith("no:") ? "No pudimos copiar. Seleccioná el texto y copialo a mano." : null}
@@ -62,12 +62,18 @@ export function ProofUploader({ code, retry = false }: { code: string; retry?: b
   const [file, setFile] = useState<File | null>(null);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [operationId, setOperationId] = useState("");
+  const { reading, read } = useReceiptReader();
 
   function choose(f: File | undefined) {
     if (!f) return;
     if (f.size > MAX_BYTES) { setFile(null); setState({ kind: "error", message: "El archivo pesa más de 5 MB. Sacale una captura más liviana o comprimilo." }); return; }
     setFile(f);
     setState({ kind: "idle" });
+    // Lectura en el dispositivo para completar el número; si falla o tarda, el envío sigue igual.
+    void read(f).then((r) => {
+      const found = r?.operationIds.find((id) => /^[0-9A-Za-z._-]{4,40}$/.test(id));
+      if (found) setOperationId((current) => current || found);
+    });
   }
 
   function send() {
@@ -103,7 +109,7 @@ export function ProofUploader({ code, retry = false }: { code: string; retry?: b
       <div className="field">
         <label htmlFor="operacion">Número de operación <span className="mute">(opcional)</span></label>
         <input id="operacion" className="input" value={operationId} onChange={(e) => setOperationId(e.target.value)} disabled={busy} autoComplete="off" spellCheck={false} maxLength={40} aria-describedby="operacion-h" />
-        <span id="operacion-h" className="hint">Lo ves en tu comprobante. Ayuda a verificar tu pago más rápido.</span>
+        <span id="operacion-h" className="hint">{reading ? "Leyendo el comprobante…" : "Lo ves en tu comprobante. Ayuda a verificar tu pago más rápido."}</span>
       </div>
       {state.kind === "uploading" ? (
         <div role="status" className="stack">

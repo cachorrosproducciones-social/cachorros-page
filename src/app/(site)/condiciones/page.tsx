@@ -2,23 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "@/components/external-link";
 import { LegalPage, type LegalSection } from "@/components/legal-page";
+import { mercadoPago } from "@/lib/mercadopago/config";
 
 export const metadata: Metadata = { title: "Condiciones", description: "Condiciones de compra de entradas de Cachorros Producciones: reserva, pago por transferencia, QR de ingreso, cancelaciones y reclamos." };
 
 // Cada regla describe lo que hace la plataforma hoy. Si cambia el comportamiento (plazo de reserva, tope por pedido, estados), cambiá este texto.
-const SECTIONS: LegalSection[] = [
+// Con Mercado Pago configurado el archivo solo se pide en las excepciones; sin él, se sube siempre. El texto sigue a la configuración.
+const sections = (automatic: boolean): LegalSection[] => [
   { id: "alcance", title: "Quién vende y qué regulan", body: (
     <p>Estas condiciones rigen la compra de entradas para las noches y encuentros de salsa y bachata que organiza Cachorros Producciones, en Córdoba, Argentina, a través de este sitio. La fecha, el horario, el salón y el precio de cada evento son los que figuran en su ficha.</p>
   ) },
   { id: "cuenta", title: "Tu cuenta", body: (
     <>
-      <p>Para comprar necesitás una cuenta con tu nombre, un correo confirmado y la aceptación de estas condiciones y de la <Link href="/privacidad">Política de privacidad</Link>.</p>
+      <p>Para comprar necesitás una cuenta con tu nombre, un correo confirmado, tu número de celular y la aceptación de estas condiciones y de la <Link href="/privacidad">Política de privacidad</Link>.</p>
       <p>Cuidá tu contraseña: desde tu cuenta se ven tus entradas. Si creés que alguien más entró, cambiala y avisanos.</p>
     </>
   ) },
   { id: "reserva", title: "Reserva", body: (
     <ul>
-      <li>Al reservar te guardamos las entradas <b>30 minutos</b> para que transfieras y subas el comprobante. El precio queda fijo para ese pedido.</li>
+      <li>Al reservar te guardamos las entradas <b>30 minutos</b> para que transfieras y presentes el comprobante. El precio queda fijo para ese pedido.</li>
       <li>Podés reservar hasta 6 entradas por pedido, según el cupo disponible.</li>
       <li>Los precios están en pesos argentinos y pueden cambiar de una tanda a otra.</li>
       <li>Reservar no cobra nada. Mientras no subas el comprobante, podés cancelar la reserva desde el pedido.</li>
@@ -28,7 +30,10 @@ const SECTIONS: LegalSection[] = [
   { id: "pago", title: "Pago y confirmación", body: (
     <>
       <p>Se paga por <b>transferencia</b>, por el importe exacto y al alias que muestra tu pedido. No pedimos ni guardamos datos de tarjetas.</p>
-      <p>Después subís el comprobante (JPG, PNG o PDF, hasta 5 MB). Una persona verifica que el dinero haya ingresado: el comprobante por sí solo no confirma la compra. Te avisamos el resultado y lo ves en «Mi cuenta».</p>
+      <p>{automatic
+        ? "Después presentás el comprobante (imagen o PDF). Verificamos en Mercado Pago que el dinero haya ingresado en la cuenta: el comprobante por sí solo no confirma la compra. Si no se confirma al momento, guardamos el archivo (hasta 30 días después del evento) y, si hace falta, lo revisa una persona. El resultado lo ves en «Mi cuenta»."
+        : "Después subís el comprobante (JPG, PNG o PDF, hasta 5 MB). Una persona verifica que el dinero haya ingresado: el comprobante por sí solo no confirma la compra. Te avisamos el resultado y lo ves en «Mi cuenta»."}</p>
+      {automatic ? <p>Si no podemos verificar el pago y no tenemos el archivo del comprobante, tu pedido te lo pide: tenés <b>24 horas</b> para subirlo. Si no llega en ese plazo, las entradas vuelven a la venta. Todavía podés enviarlo como comprobante fuera de plazo. El aviso aparece en tu pedido, así que revisalo después de presentar el comprobante.</p> : null}
       <ul>
         <li><b>Confirmado:</b> se emiten tus entradas con QR.</li>
         <li><b>Observado:</b> te explicamos qué corregir; el cupo sigue reservado mientras lo resolvemos.</li>
@@ -71,7 +76,7 @@ export default function TermsPage() {
     <LegalPage
       title="Condiciones de compra"
       intro={<p>Cómo se reserva, se paga y se usa una entrada.</p>}
-      sections={SECTIONS}
+      sections={sections(mercadoPago() !== null)}
       other={{ href: "/privacidad", label: "Política de privacidad" }}
     />
   );

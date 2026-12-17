@@ -144,7 +144,7 @@ test.describe("Pedidos: una sola pantalla con dos secciones", () => {
     await page.getByLabel("Hasta").fill("2030-01-01");
     await expect(page).toHaveURL(/rango=hoy/); // todavía no se aplicó nada
     await page.getByRole("button", { name: "Aplicar fechas" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "posterior" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "posterior" }).first()).toBeVisible();
     await page.getByLabel("Hasta").fill("2030-01-03");
     await page.getByRole("button", { name: "Aplicar fechas" }).click();
     await expect(page).toHaveURL(/desde=2030-01-02&hasta=2030-01-03/);
@@ -213,7 +213,7 @@ test.describe("Pedidos: una sola pantalla con dos secciones", () => {
     await form.getByRole("radio", { name: "Confirmar" }).check();
     await dialog.getByRole("button", { name: "Confirmar pedido" }).click();
     // el resultado se anuncia afuera de la ventana, que se cierra al guardar
-    await expect(page.getByRole("status").getByText(`Pedido #${o2.code} confirmado.`)).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(".toast--success").getByText(`Pedido #${o2.code} confirmado`)).toBeVisible({ timeout: 15000 });
     await expect(dialog).toHaveCount(0);
     await go(page, `?q=${OP}&seccion=confirmados`);
     await expect(page.getByRole("button", { name: new RegExp(o2.code) })).toBeVisible();

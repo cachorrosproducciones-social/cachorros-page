@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Icon } from "@/components/icons";
+import { PhoneForm } from "@/components/phone-form";
 import { TicketCard } from "@/components/ticket-card";
 import { LinkButton } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -13,7 +14,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { supabase, user } = await requireUser("/cuenta");
   const [sp, { data: profile }, tickets] = await Promise.all([
     searchParams,
-    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
     listMyTickets(supabase, user.id),
   ]);
 
@@ -42,6 +43,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </ul>
         )}
       </section>
+
+      <PhoneForm userId={user.id} phone={profile?.phone ?? null} />
 
       <LinkButton href="/cuenta/nueva-clave" variant="ghost" prefetch={false} block>Cambiar mi contraseña</LinkButton>
       <form action="/auth/logout" method="post">

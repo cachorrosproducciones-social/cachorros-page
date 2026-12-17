@@ -71,6 +71,7 @@ const MESSAGES: Record<string, string> = {
   movimiento_ya_usado: "Ese movimiento ya acreditó otro pedido. Un movimiento acredita como máximo un pedido.",
   sin_permiso: "No tenés permiso para esta acción.",
   decision_invalida: "Elegí una decisión válida.",
+  demasiados_intentos: "Ya intentaste muchas veces con este pedido. Subí el archivo del comprobante para que lo revise una persona.",
   cupo_menor_a_reservas: "El cupo no puede ser menor a las entradas que ya están reservadas o vendidas.",
   slug_repetido: "Ya existe un evento con ese enlace. Elegí otro.",
   sin_tandas: "Agregá al menos una tanda con cupo antes de publicar.",

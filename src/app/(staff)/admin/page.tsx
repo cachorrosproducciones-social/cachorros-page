@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import Link from "next/link";
 import { OrdersFilters, type FilterValues, type Range } from "@/components/orders-filters";
-import { OrdersWorkspace, type OrderRow, type Section } from "@/components/orders-workspace";
+import { OrdersWorkspace, type CheckRow, type OrderRow, type Section } from "@/components/orders-workspace";
 import { StaffSide } from "@/components/staff-side";
 import { Pager } from "@/components/pager";
 import { requireStaff } from "@/lib/auth";
 import { PAGE_SIZE as PAGE } from "@/lib/paging";
+import { allow } from "@/lib/rate-limit";
+import { purgeOldProofs } from "@/lib/retention";
 import { eventLabel } from "@/lib/format";
+import { mercadoPago } from "@/lib/mercadopago/config";
 
 export const metadata: Metadata = { title: "Panel · Pedidos" };
 export const dynamic = "force-dynamic";
@@ -23,8 +27,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SORTS = ["antiguos", "recientes", "importe_desc", "importe_asc"];
 const PENDING_STATUSES = [
-  { value: "", label: "Todos los pendientes" }, { value: "en_revision", label: "Para revisar (con comprobante)" }, { value: "observado", label: "Observados" },
-  { value: "reservado", label: "Esperando pago" }, { value: "tardio", label: "Envío tardío sin cupo" },
+  { value: "", label: "Todos los pendientes" }, { value: "en_revision", label: "En revisión" }, { value: "revisar", label: "Revisar a mano" }, { value: "observado", label: "Observados" },
+  { value: "reservado", label: "Esperando pago" }, { value: "tardio", label: "Vencidos por resolver" },
 ];
 
 type Params = { seccion?: string; q?: string; evento?: string; estado?: string; rango?: string; desde?: string; hasta?: string; orden?: string; p?: string; filtros?: string };
@@ -50,6 +54,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   // Administración y pagos. Sin sesión → ingreso del personal; con sesión sin rol → 404.
   const { supabase, roles } = await requireStaff("/admin", ["admin", "payments"]);
+  after(async () => { if (await allow("proofs:purge", 1, 6 * 3_600_000)) await purgeOldProofs(); });
   await supabase.rpc("expire_stale_orders");
   const common = { p_search: q || undefined, p_event: evento || undefined, p_from: desde || undefined, p_to: hasta || undefined };
   const [list, counts, events] = await Promise.all([
@@ -61,6 +66,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   if (list.error) throw new Error(`No se pudieron leer los pedidos: ${list.error.message}`);
   const rows = (list.data ?? []) as unknown as OrderRow[];
   const total = Number(list.data?.[0]?.total_count ?? 0);
+  const { data: checks } = rows.length
+    ? await supabase.from("payment_checks").select("order_id, state, reason, operation_ids, receipt_amount_cents, receipt_date, candidates, would_confirm").in("order_id", rows.map((r) => r.order_id))
+    : { data: [] };
   const c = counts.data?.[0];
   const pendientes = Number(c?.pendientes ?? 0), confirmados = Number(c?.confirmados ?? 0);
   const paraRevisar = Number(c?.para_revisar ?? 0), observados = Number(c?.observados ?? 0), reservados = Number(c?.reservados ?? 0), tardios = Number(c?.tardios ?? 0);
@@ -112,10 +120,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <p className="ord__sum mute" role="status">
           {total} {seccion === "pendientes" ? (total === 1 ? "pedido pendiente" : "pedidos pendientes") : (total === 1 ? "pedido confirmado" : "pedidos confirmados")}
           {dirty ? " con estos filtros" : ""}.
-          {seccion === "pendientes" && !estado ? ` ${paraRevisar} para revisar · ${observados} observados · ${reservados} esperando pago${tardios ? ` · ${tardios} con envío tardío` : ""}.` : ""}
+          {seccion === "pendientes" && !estado ? ` ${paraRevisar} para revisar · ${observados} observados · ${reservados} esperando pago${tardios ? ` · ${tardios} ${tardios === 1 ? "vencido" : "vencidos"} por resolver` : ""}.` : ""}
         </p>
         {/* La clave reinicia la selección cuando cambia la sección, la página o los filtros */}
-        <OrdersWorkspace key={href({ p: String(page) })} rows={rows} section={seccion} filtered={dirty} />
+        <OrdersWorkspace key={href({ p: String(page) })} rows={rows} section={seccion} filtered={dirty} checks={(checks ?? []) as unknown as CheckRow[]} automatic={mercadoPago() !== null} />
         <Pager page={page} total={total} href={(n) => href({ p: String(n) })} label="Páginas de pedidos" noun="pedidos" />
       </div>
     </div>

@@ -4,7 +4,7 @@ import { ExternalLink } from "./external-link";
 import { getSiteSettings, whatsappDisplay, whatsappLink } from "@/lib/site-settings";
 
 /** Fecha del texto publicado. Si cambia el texto, cambiá la fecha y publicá una versión nueva en `legal_documents`. */
-const LEGAL_UPDATED = "11 de diciembre de 2026";
+const LEGAL_UPDATED = "16 de diciembre de 2026";
 
 export interface LegalSection { id: string; title: string; body: ReactNode }
 

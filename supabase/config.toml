@@ -254,6 +254,15 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Correos de cuenta en español. En producción se copian a mano en el panel (Authentication → Emails → Templates).
+[auth.email.template.confirmation]
+subject = "Confirmá tu cuenta · Cachorros Producciones"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Recuperá tu contraseña · Cachorros Producciones"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

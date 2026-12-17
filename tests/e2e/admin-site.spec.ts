@@ -58,14 +58,14 @@ test("contacto y redes: se editan, se validan y el sitio público los refleja al
   // validaciones con mensajes claros (nada de javascript:, otros dominios ni números cortos)
   await page.getByLabel("Instagram").fill("javascript:alert(1)");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.locator('.alert[role="alert"]')).toContainText("Instagram");
+  await expect(page.locator('.toast--error').last()).toContainText("Instagram");
   await page.getByLabel("Instagram").fill("https://evil.example/instagram.com/x");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.locator('.alert[role="alert"]')).toContainText("Instagram");
+  await expect(page.locator('.toast--error').last()).toContainText("Instagram");
   await page.getByLabel("Instagram").fill(DEFAULTS.instagram_url);
   await page.getByLabel("Número de WhatsApp").fill("12345");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.locator('.alert[role="alert"]')).toContainText("WhatsApp");
+  await expect(page.locator('.toast--error').last()).toContainText("WhatsApp");
 
   // edición válida
   await page.getByLabel("Número de WhatsApp").fill("+54 9 351 555-1234");
@@ -76,7 +76,7 @@ test("contacto y redes: se editan, se validan y el sitio público los refleja al
   await page.getByLabel("Dirección o zona").fill("Alta Gracia, Córdoba");
   await page.getByLabel("Facebook").fill("https://www.facebook.com/cachorros.demo");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.getByRole("status")).toContainText("Guardado");
+  await expect(page.locator(".toast--success").last()).toContainText("Contacto guardado");
 
   const { p, close } = await publicPage(page);
   const wa = p.getByRole("link", { name: /Escribinos por WhatsApp/ });
@@ -97,7 +97,7 @@ test("contacto y redes: se editan, se validan y el sitio público los refleja al
   // vaciar una red la quita del sitio
   await page.getByLabel("Facebook").fill("");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.getByRole("status")).toContainText("Guardado");
+  await expect(page.locator(".toast--success").last()).toContainText("Contacto guardado");
   const again = await publicPage(page);
   await expect(again.p.getByRole("contentinfo").getByRole("link", { name: /Facebook/ })).toHaveCount(0);
   await again.close();
@@ -113,7 +113,7 @@ test("portada: cambia título y bajada", async ({ page }) => {
   await page.getByLabel("Título", { exact: true }).fill("Bachata y salsa toda la noche");
   await page.getByLabel("Bajada").fill("Viernes de pista abierta");
   await page.getByRole("button", { name: "Guardar textos" }).click();
-  await expect(page.getByRole("status")).toContainText("Guardado");
+  await expect(page.locator(".toast--success").last()).toContainText("Textos de la portada guardados");
 
   const { p, close } = await publicPage(page);
   await expect(p.getByRole("heading", { level: 1 })).toHaveText("Bachata y salsa toda la noche");
@@ -123,7 +123,7 @@ test("portada: cambia título y bajada", async ({ page }) => {
   // validación: título demasiado corto
   await page.getByLabel("Título", { exact: true }).fill("Hey");
   await page.getByRole("button", { name: "Guardar textos" }).click();
-  await expect(page.locator('.alert[role="alert"]')).toContainText("título");
+  await expect(page.locator('.toast--error').last()).toContainText("título");
 });
 
 test("portada y apariencia: un solo lugar; el selector de color cambia el acento de todo el sitio y avisa si no se lee", async ({ page }) => {
@@ -138,7 +138,7 @@ test("portada y apariencia: un solo lugar; el selector de color cambia el acento
   await page.getByLabel("Código del color").fill("#00bcd4");
   await expect(page.getByText(/se lee bien/)).toBeVisible();
   await page.getByRole("button", { name: "Aplicar color" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("aplicado");
+  await expect(page.locator('.toast--success').last()).toContainText("Color aplicado");
   const { p, close } = await publicPage(page);
   await expect(p.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Tickets" })).toHaveCSS("background-color", "rgb(0, 188, 212)");
   await p.waitForTimeout(900);
@@ -155,7 +155,7 @@ test("portada y apariencia: un solo lugar; el selector de color cambia el acento
   // volver al color base
   await page.getByLabel("Código del color").fill("#00bcd4");
   await page.getByRole("button", { name: "Volver al color base" }).click();
-  await expect(page.locator('.alert[role="status"]')).toContainText("color base");
+  await expect(page.locator('.toast--success').last()).toContainText("Color restablecido");
 
   // la base rechaza un color que no es #rrggbb
   const { error } = await adminClient().from("site_settings").update({ accent_color: "rosa-furioso" }).eq("id", true);

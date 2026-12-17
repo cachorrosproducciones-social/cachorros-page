@@ -211,16 +211,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"payment_movements": {
+                },"payment_checks": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"created_by": string,"currency": string,"external_id": string,"id": string,"order_id": string,"provider": string,"settled_at": string
+                    "attempts": number,"candidates": NonNullable<Json>,"created_at": string,"deadline_at": string,"last_checked_at": string | null,"operation_ids": (string)[],"order_id": string,"proof_deadline_at": string | null,"reason": string | null,"receipt_amount_cents": number | null,"receipt_date": string | null,"source": string,"state": string,"updated_at": string,"would_confirm": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"created_by": string,"currency"?: string,"external_id": string,"id"?: string,"order_id": string,"provider"?: string,"settled_at": string
+                    "attempts"?: number,"candidates"?: NonNullable<Json>,"created_at"?: string,"deadline_at": string,"last_checked_at"?: string | null,"operation_ids"?: (string)[],"order_id": string,"proof_deadline_at"?: string | null,"reason"?: string | null,"receipt_amount_cents"?: number | null,"receipt_date"?: string | null,"source"?: string,"state": string,"updated_at"?: string,"would_confirm"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"created_by"?: string,"currency"?: string,"external_id"?: string,"id"?: string,"order_id"?: string,"provider"?: string,"settled_at"?: string
+                    "attempts"?: number,"candidates"?: NonNullable<Json>,"created_at"?: string,"deadline_at"?: string,"last_checked_at"?: string | null,"operation_ids"?: (string)[],"order_id"?: string,"proof_deadline_at"?: string | null,"reason"?: string | null,"receipt_amount_cents"?: number | null,"receipt_date"?: string | null,"source"?: string,"state"?: string,"updated_at"?: string,"would_confirm"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_checks_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payment_movements": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"created_by": string | null,"currency": string,"external_id": string,"id": string,"order_id": string,"provider": string,"settled_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"external_id": string,"id"?: string,"order_id": string,"provider"?: string,"settled_at": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"external_id"?: string,"id"?: string,"order_id"?: string,"provider"?: string,"settled_at"?: string
                   }
                   Relationships: [
                     {
@@ -253,14 +273,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string
+                    "created_at": string,"full_name": string,"id": string,"phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name": string,"id": string
+                    "created_at"?: string,"full_name": string,"id": string,"phone"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string
+                    "created_at"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null
                   }
                   Relationships: [
                     
@@ -281,14 +301,14 @@ isOneToOne: false
                   ]
                 },"reconciliations": {
                   Row: {
-                    "decided_at": string,"decided_by": string,"decision": string,"id": string,"movement_id": string | null,"order_id": string,"reason": string | null
+                    "decided_at": string,"decided_by": string | null,"decision": string,"id": string,"movement_id": string | null,"order_id": string,"reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "decided_at"?: string,"decided_by": string,"decision": string,"id"?: string,"movement_id"?: string | null,"order_id": string,"reason"?: string | null
+                    "decided_at"?: string,"decided_by"?: string | null,"decision": string,"id"?: string,"movement_id"?: string | null,"order_id": string,"reason"?: string | null
                   }
                   Update: {
-                    "decided_at"?: string,"decided_by"?: string,"decision"?: string,"id"?: string,"movement_id"?: string | null,"order_id"?: string,"reason"?: string | null
+                    "decided_at"?: string,"decided_by"?: string | null,"decision"?: string,"id"?: string,"movement_id"?: string | null,"order_id"?: string,"reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -579,13 +599,14 @@ isOneToOne: false
 "admin_remove_sponsor":
 { Args: { "p_id": string }; Returns: string
                            },
-"admin_set_hero_video":
-  { Args: { p_id: string }; Returns: string | null }
-  ,"admin_set_hero_slide":
+"admin_set_hero_slide":
 { Args: { "p_alt": string,"p_path": string,"p_position": number }; Returns: string
                            },
 "admin_set_hero_slide_alt":
 { Args: { "p_alt": string,"p_position": number }; Returns: undefined
+                           },
+"admin_set_hero_video":
+{ Args: { "p_id": string }; Returns: string
                            },
 "admin_set_staff_role":
 { Args: { "p_event": string,"p_grant": boolean,"p_role": Database["public"]['Enums']["staff_role"],"p_user": string }; Returns: undefined
@@ -603,6 +624,9 @@ isOneToOne: false
                            },
 "attach_payment_proof":
 { Args: { "p_declared_at"?: string,"p_mime_type": string,"p_operation_id"?: string,"p_order_id": string,"p_size_bytes": number,"p_storage_path": string }; Returns: Database["public"]['Enums']["order_status"]
+                           },
+"auto_confirm_order":
+{ Args: { "p_amount_cents": number,"p_external_id": string,"p_order_id": string,"p_settled_at": string }; Returns: Database["public"]['Enums']["order_status"]
                            },
 "batch_available":
 { Args: { "p_batch": string }; Returns: number
@@ -653,10 +677,10 @@ isOneToOne: false
 { Args: { "p_proof_id": string }; Returns: undefined
                            },
 "door_station_assignment":
-{ Args: Record<PropertyKey, never>; Returns: string | null
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "door_station_password":
-{ Args: Record<PropertyKey, never>; Returns: string | null
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "door_stats":
 { Args: { "p_event_id": string }; Returns: {
@@ -700,18 +724,21 @@ isOneToOne: false
                            },
 "scan_door_station":
 { Args: { "p_code": string,"p_event_id": string,"p_token_hash": string }; Returns: {
-              "entered_n": number,"first_scanned_at": string | null,"outcome": Database["public"]['Enums']["scan_result"],"ticket_seq": number | null,"ticket_total": number | null,"total_n": number,"type_name": string | null
+              "entered_n": number,"first_scanned_at": string,"outcome": Database["public"]['Enums']["scan_result"],"ticket_seq": number,"ticket_total": number,"total_n": number,"type_name": string
             }[]
                            },
 "staff_orders":
 { Args: { "p_event"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_section": string,"p_sort"?: string,"p_status"?: string,"p_to"?: string }; Returns: {
-              "buyer_email": string,"buyer_name": string,"code": string,"confirmed_at": string,"created_at": string,"declared_at": string,"entered": number,"event_id": string,"event_title": string,"expires_at": string,"has_proof": boolean,"last_reason": string,"late": boolean,"movement_id": string,"operation_id": string,"order_id": string,"quantity": number,"status": string,"tickets": number,"total_cents": number,"total_count": number
+              "buyer_email": string,"buyer_name": string,"buyer_phone": string,"code": string,"confirmed_at": string,"created_at": string,"declared_at": string,"entered": number,"event_id": string,"event_title": string,"expires_at": string,"has_proof": boolean,"last_reason": string,"late": boolean,"movement_id": string,"operation_id": string,"order_id": string,"quantity": number,"status": string,"tickets": number,"total_cents": number,"total_count": number
             }[]
                            },
 "staff_orders_counts":
 { Args: { "p_event"?: string,"p_from"?: string,"p_search"?: string,"p_to"?: string }; Returns: {
               "confirmados": number,"observados": number,"para_revisar": number,"pendientes": number,"reservados": number,"tardios": number
             }[]
+                           },
+"submit_payment_check":
+{ Args: { "p_amount_cents"?: number,"p_operation_ids": (string)[],"p_order_id": string,"p_receipt_date"?: string,"p_source"?: string }; Returns: string
                            },
 "submit_regret":
 { Args: { "p_detail"?: string,"p_reference": string }; Returns: string

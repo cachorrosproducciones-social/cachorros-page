@@ -72,7 +72,7 @@ test.describe("gestión de eventos (administración)", () => {
     await page.getByLabel("Localidad").fill("Villa Carlos Paz");
     await page.getByLabel("Dirección del salón").fill("Av. San Martín 123");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Guardado.")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("Evento guardado")).toBeVisible({ timeout: 15000 });
     await anon.goto(`/eventos/${slug}`);
     await expect(anon.getByText(`${editedVenue}, Villa Carlos Paz`).first()).toBeVisible();
     const updated = new URL((await anon.getByRole("link", { name: /Cómo llegar/ }).getAttribute("href"))!);
@@ -81,12 +81,12 @@ test.describe("gestión de eventos (administración)", () => {
     // Pausar la venta (solo existe al editar): se refleja de inmediato y la compra se bloquea.
     await page.getByLabel(/Pausar la venta/).check();
     await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Guardado.")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("Evento guardado")).toBeVisible({ timeout: 15000 });
     await anon.goto(`/eventos/${slug}`);
     await expect(anon.getByText("Venta pausada").first()).toBeVisible();
     await page.getByLabel(/Pausar la venta/).uncheck();
     await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Guardado.")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("Evento guardado")).toBeVisible({ timeout: 15000 });
 
     // El aforo no puede bajar por debajo de lo reservado.
     const buyer = await createUser();
@@ -102,7 +102,7 @@ test.describe("gestión de eventos (administración)", () => {
       await expect(fila.getByRole("alert").filter({ hasText: "ya están reservadas" })).toBeVisible({ timeout: 15000 });
       await fila.getByLabel("Cupo").fill("10");
       await fila.getByRole("button", { name: "Guardar tanda" }).click();
-      await expect(page.getByRole("status").getByText("Tanda «Tanda 1» guardada.")).toBeVisible({ timeout: 15000 });
+      await expect(page.locator(".toast--success").getByText("Tanda «Tanda 1» guardada")).toBeVisible({ timeout: 15000 });
       // Una tanda con pedidos no se borra: se pide confirmación, nombrando la tanda, y el aviso queda en la ventana.
       await page.getByRole("button", { name: "Borrar la tanda Tanda 1" }).click();
       const confirmar = page.getByRole("dialog", { name: /¿Borrar la tanda «Tanda 1»\?/ });

@@ -74,5 +74,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Todas las páginas; sin recursos estáticos ni prefetch (los prefetch no ejecutan scripts).
-  matcher: [{ source: "/((?!_next/static|_next/image|favicon.ico|brand/|media/).*)", missing: [{ type: "header", key: "next-router-prefetch" }, { type: "header", key: "purpose", value: "prefetch" }] }],
+  matcher: [{ source: "/((?!_next/static|_next/image|favicon.ico|brand/|media/|ocr/).*)", missing: [{ type: "header", key: "next-router-prefetch" }, { type: "header", key: "purpose", value: "prefetch" }] }],
 };

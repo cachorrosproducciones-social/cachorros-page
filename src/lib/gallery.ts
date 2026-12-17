@@ -48,7 +48,7 @@ export async function findDriveItem(id: string): Promise<GalleryItem | null> {
  * si hay historia). Proporción 4:5, la de las fotos de evento.
  */
 export function coversAsGallery(editions: PublicEvent[]): GalleryItem[] {
-  return editions.map((e) => ({
+  return editions.flatMap((e) => (e.photo ? [{
     id: `cover-${e.slug}`,
     kind: "image" as const,
     src: e.photo,
@@ -57,5 +57,5 @@ export function coversAsGallery(editions: PublicEvent[]): GalleryItem[] {
     height: 5,
     alt: e.photoAlt || `${GENERIC_ALT.image}: ${e.title}`,
     event: { title: e.title, slug: e.slug, startsAt: e.startsAt },
-  }));
+  }] : []));
 }

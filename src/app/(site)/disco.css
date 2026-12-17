@@ -65,10 +65,10 @@
 @media (min-width:900px){.shell .agenda-grid > li:nth-child(2) > .event{border-top:var(--sleeve-rule)}}
 
 /* ---------- Tapa (héroe) ---------- */
-.shell .lp-hero__title{font-size:clamp(1.7rem,8.6vw,4.4rem);letter-spacing:-.025em;line-height:.88;max-width:18ch}
+.shell .lp-hero__title{font-size:clamp(1.5rem,7.2vw,3.6rem);letter-spacing:-.025em;line-height:.94;max-width:18ch;padding-inline:.75rem}
 .shell .lp-hero__lead{font-size:clamp(1.02rem,3.4vw,1.2rem)}
 @media (min-width:900px){
-  .shell .lp-hero__title{font-size:clamp(3rem,4.5vw,4.4rem)}
+  .shell .lp-hero__title{font-size:clamp(2.6rem,3.8vw,3.75rem)}
   .shell .lp-hero__lead{font-size:1.2rem}
 }
 /* Entrada troquelada de la portada. Los cortes y el perforado vienen del botón base. */
@@ -107,6 +107,43 @@
 .shell .feature__day{font-stretch:112%}
 .shell .buy{background:transparent}
 .shell .buy__amount{font-stretch:112%}
+
+/* ---------- Compra (/comprar): la fecha a un lado, el pedido al otro y los pasos como créditos ---------- */
+.shell .checkout{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem}
+.shell .checkout__event{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:1rem;align-items:start}
+.shell .checkout__cover{aspect-ratio:1;border-radius:var(--r-box)}
+.shell .checkout__info{display:grid;gap:.5rem;min-width:0}
+.shell .checkout__name{margin:0;font:800 1.3rem/1.05 var(--f-display);font-stretch:var(--wd);text-transform:uppercase;overflow-wrap:anywhere}
+.shell .checkout__info .facts{margin:0;border-top:0}
+.shell .checkout__info .facts div{grid-template-columns:minmax(0,1fr);gap:0;padding:.15rem 0;border-bottom:0}
+.shell .checkout__info .facts dt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.shell .checkout__info .facts dd{font-weight:400;color:var(--mute);font-size:.9375rem}
+/* El pedido: una sola superficie con filetes; la tinta directa arriba, como la faja de la próxima fecha */
+.shell .checkout__order{display:grid;gap:1rem;align-content:start;padding:1.25rem;background:var(--s1);border:1px solid var(--line-strong);border-top:3px solid var(--hot);border-radius:var(--r-box)}
+.shell .checkout__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.shell .checkout__hint{display:block}
+.shell .stepper button:disabled{color:var(--dim);opacity:.45;cursor:not-allowed}
+.shell .stepper button:not(:disabled):hover{background:var(--s3)}
+.shell .checkout__total{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:.5rem 1rem}
+.shell .checkout__amount{font-size:clamp(2.2rem,9vw,3rem);white-space:nowrap}
+.shell .checkout__order .btn{min-height:60px;height:auto;padding-block:.75rem;text-align:center;line-height:1.2}
+.shell .checkout__note{margin:0;text-align:center}
+.shell .checkout__kicker{margin:0 0 .75rem;font:700 .8125rem/1 var(--f-display);font-stretch:var(--wd-label);text-transform:uppercase;letter-spacing:.18em;color:var(--mute)}
+.shell .checkout__next ol{list-style:none;margin:0;padding:0;border-top:var(--sleeve-rule);counter-reset:paso}
+.shell .checkout__next li{counter-increment:paso;display:grid;grid-template-columns:2.5rem minmax(0,1fr);column-gap:.75rem;padding:.85rem 0;border-bottom:1px solid var(--line)}
+.shell .checkout__next li::before{content:counter(paso);grid-row:span 2;font:900 1.9rem/1 var(--f-display);font-stretch:112%;color:var(--text)}
+.shell .checkout__next li:last-child::before{color:var(--hot-hi)}
+.shell .checkout__next li span{color:var(--mute);font-size:.9375rem}
+.shell .checkout__next li strong{color:var(--text)}
+@media (min-width:900px){
+  .shell .checkout{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:3rem;align-items:start}
+  .shell .checkout__head{grid-column:1 / -1}
+  .shell .checkout__event{grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr)}
+  .shell .checkout__cover{aspect-ratio:16/9}
+  .shell .checkout__name{font-size:1.9rem}
+  .shell .checkout__order{grid-column:2;grid-row:2 / span 2;position:sticky;top:6rem}
+  .shell .checkout__next{grid-column:1;grid-row:3}
+}
 
 /* ---------- Cómo sacar tu entrada: los créditos de la contratapa ---------- */
 .shell .lp-ticket{background:transparent;color:var(--ink);border-radius:0;box-shadow:none;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}

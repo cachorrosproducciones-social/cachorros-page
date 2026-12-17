@@ -19,15 +19,13 @@ export interface PublicEvent {
   priceCents: number | null;
   saleStatus: SaleStatus;
   salesOpensAt: string | null;
-  photo: string;
+  /** La foto subida en el panel; null si el evento no tiene (se muestra el fondo tornasolado). */
+  photo: string | null;
   photoAlt: string;
   photoPosition: string;
 }
 
-const FALLBACK_PHOTO = "/media/pista-02.jpg";
-
 function toEvent(r: AgendaRow): PublicEvent {
-  const photo = r.cover_path ? mediaUrl(r.cover_path) : FALLBACK_PHOTO;
   return {
     id: r.id!,
     slug: r.slug!,
@@ -39,9 +37,9 @@ function toEvent(r: AgendaRow): PublicEvent {
     priceCents: r.price_cents,
     saleStatus: r.sale_status as SaleStatus,
     salesOpensAt: r.sales_opens_at,
-    photo,
+    photo: r.cover_path ? mediaUrl(r.cover_path) : null,
     photoAlt: r.cover_alt ?? "",
-    photoPosition: photo.endsWith("pista-01.jpg") ? "50% 25%" : "50% 50%",
+    photoPosition: "50% 50%",
   };
 }
 

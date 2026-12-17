@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DriveManager } from "@/components/drive-manager";
 import { Icon } from "@/components/icons";
 import { GalleryRefresh } from "@/components/gallery-refresh";
+import { FlashToast } from "@/components/toast";
 import { Panel, StaffPage } from "@/components/staff-page";
 import { requireStaff } from "@/lib/auth";
 import { folderInside, listFolder, type DriveItem } from "@/lib/drive/google";
@@ -70,8 +71,8 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
           <form action="/api/admin/drive/disconnect" method="post"><button type="submit" className="btn btn--ghost btn--sm">Desconectar</button></form>
         </>
       ) : undefined}>
-        {q.error ? <div className="alert" role="alert"><Icon name="warn" /><div>{ERRORS[q.error] ?? "No se pudo completar."}</div></div> : null}
-        {q.ok ? <div className="alert alert--soft" role="status"><Icon name="ok" /><div>{q.ok === "conectado" ? "Drive quedó conectado." : "Drive quedó desconectado. Tus archivos siguen en Drive."}</div></div> : null}
+        {q.error ? <FlashToast kind="error" title="No se pudo conectar con Drive" text={ERRORS[q.error] ?? "No se pudo completar."} /> : null}
+        {q.ok === "conectado" ? <FlashToast kind="success" title="Drive conectado" text="Ya podés ver y subir archivos en la carpeta de trabajo." /> : q.ok ? <FlashToast kind="info" title="Drive desconectado" text="Tus archivos siguen en Drive." /> : null}
 
         {session === null ? <div className="alert" role="alert"><Icon name="warn" /><div>No pudimos consultar Google. Probá de nuevo en unos minutos.</div></div> : null}
 

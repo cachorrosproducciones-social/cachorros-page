@@ -30,7 +30,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { code } = await params;
   const { data: order } = await supabase.from("orders").select("id, status").eq("code", code.toUpperCase()).maybeSingle(); // RLS: solo el titular
   if (!order) return json({ error: messageFor("pedido_inexistente") }, 404);
-  if (!["reservado", "vencido", "observado"].includes(order.status)) return json({ error: messageFor("estado_invalido") }, 409);
+  // «en_revision» solo sin archivo previo, y «confirmado» solo si se confirmó por importe: lo decide la base.
+  if (!["reservado", "vencido", "observado", "en_revision", "confirmado"].includes(order.status)) return json({ error: messageFor("estado_invalido") }, 409);
 
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_PROOF_BYTES + 64 * 1024) return json({ error: PROOF_ERRORS.demasiado_grande }, 413);

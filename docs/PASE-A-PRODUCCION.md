@@ -1,6 +1,6 @@
 # Pase a producción · migraciones, datos y configuración
 
-> **Última actualización:** 2026-12-12 · **Estado de producción:** proyecto de Supabase `wbubduryxqhydzwmynne` (cuenta de Cachorros), con **26 de 26 migraciones** verificadas en el historial remoto. Hosting: Vercel, proyecto `cachorros-page`, despliegue vigente `87b9b05`. Configuración de cada servicio: [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). Lista de trabajo: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md). La sesión del CLI local no tiene acceso al proyecto de Cachorros.
+> **Última actualización:** 2026-12-16 · **Estado de producción:** proyecto de Supabase `wbubduryxqhydzwmynne` (cuenta de Cachorros), con **31 de 31 migraciones** verificadas en el historial remoto. Hosting: Vercel, proyecto `cachorros-page`, despliegue vigente `831fc05`. Configuración de cada servicio: [`PRODUCCION-CONFIGURACION.md`](PRODUCCION-CONFIGURACION.md). Lista de trabajo: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md). La sesión del CLI local no tiene acceso al proyecto de Cachorros.
 > **DOCUMENTO VIVO.** Actualizalo en el mismo cambio en que ocurra algo de esta lista:
 > - agregás una **migración** → sumá una fila a la tabla de la sección 3;
 > - el código lee una **variable de entorno** nueva → sumala a la sección 7 y a [`.env.example`](../.env.example);
@@ -19,7 +19,7 @@
 
 ## 1. Dónde estamos hoy
 
-- 26 migraciones en `supabase/migrations/`, todas aplicadas en local y producción. Las 22 a 26 se aplicaron en una transacción en el editor SQL y se registraron las cinco versiones en el historial. El propietario autorizó ese pase sin respaldo por tratarse de una base aún sin ventas. Para un respaldo lógico desde esta red, usar el Session pooler IPv4 del diálogo Connect.
+- 31 migraciones en `supabase/migrations/`, todas aplicadas en local; y en producción (las 27 a 31 el 2026-12-16, a pedido del propietario, en una transacción desde el editor SQL; sin respaldo por el plan Free, con la base sin pedidos ni comprobantes). Las 22 a 26 se aplicaron en una transacción en el editor SQL y se registraron las cinco versiones en el historial. El propietario autorizó ese pase sin respaldo por tratarse de una base aún sin ventas. Para un respaldo lógico desde esta red, usar el Session pooler IPv4 del diálogo Connect.
 - Verificado el 2026-12-06: `npx supabase db diff --schema public,storage` → *«No schema changes found»*. Es decir, **las migraciones reproducen exactamente el esquema local**: no hay cambios hechos a mano que falten en un archivo. Volvé a correrlo antes de cada pase.
 - Una base remota recién creada **no queda lista para operar** solo con las migraciones (sección 4).
 
@@ -65,6 +65,11 @@
 | 24 | `20261210020134_footer_tagline` | Frase pública editable en el pie desde Contacto y redes, con validación y auditoría en la función de ajustes. | Frase inicial | Aplicada 2026-12-12 |
 | 25 | `20261211120000_accent_color` | Color de acento libre: columnas `accent_color` (`#rrggbb` o vacío = base) y `accent_opacity` (40–100) con restricciones; conserva el color de quien ya tenía un tema; la función de ajustes acepta las dos claves. `theme` queda como valor heredado sin uso. | Ninguno | Aplicada 2026-12-12 |
 | 26 | `20261212120000_users_list_buyers_only` | La lista de Usuarios del panel (`admin_list_users`) devuelve solo cuentas sin rol del equipo. | Ninguno | Aplicada 2026-12-12 |
+| 27 | `20261214120000_verificacion_transferencias` | Verificación con Mercado Pago: tabla `payment_checks`, `submit_payment_check`, `auto_confirm_order` (solo servidor), decisiones sin persona, plazos en `expire_stale_orders`, adjuntar archivo en una excepción y retención de 30 días después de resolver (solo pedidos que pasaron por la verificación). | No | Aplicada 2026-12-16 |
+| 28 | `20261215120000_comprobantes_por_evento` | Permite guardar el comprobante de un pedido confirmado por importe (sin reenviar el aviso de «recibido») y borra los comprobantes 30 días después del evento, solo de eventos finalizados. | No | Aplicada 2026-12-16 |
+| 29 | `20261216120000_revision_manual` | Revisión manual en el panel: el pedido con el cupo liberado por falta de archivo sigue en Pendientes, «Observar» un vencido exige que todavía quede cupo y el comprobante corregido tras una observación se puede guardar (el archivo anterior ya no cuenta para reintentar ni para el plazo del cupo, y los intentos vuelven a cero). | No | Aplicada 2026-12-16 |
+| 30 | `20261217120000_filtro_revisar_a_mano` | Filtro «Revisar a mano» en Pedidos (`staff_orders` acepta el estado `revisar`). | No | Aplicada 2026-12-16 |
+| 31 | `20261218120000_telefono_comprador` | Celular del comprador (`profiles.phone`), guardado al crear la cuenta y editable en «Mi cuenta»; `staff_orders` lo devuelve para el enlace de WhatsApp. Ya está aplicada: se puede desplegar el código nuevo. | No | Aplicada 2026-12-16 |
 
 **Nota sobre la #13 (importante).** Siembra el carrusel con la imagen de portada actual de `site_settings` (en una base nueva es `/media/pista-02.jpg`) y, si no está, agrega `/media/pista-01.jpg`. Las dos son **fotos de ejemplo de terceros (CC BY)**. No se edita la migración; **después del pase hay que reemplazarlas desde Panel → Portada** (el script `99-verificar.sql` lo marca como `INFO` en el control 13).
 
@@ -113,6 +118,8 @@ Todos los comandos desde la raíz del proyecto, con el CLI del proyecto (`npx su
     - **Construir de nuevo** para ese ambiente: las `NEXT_PUBLIC_*` se incorporan al bundle en el build; cambiarlas exige reconstruir.
     - Programar un cron que llame con `Authorization: Bearer <JOBS_SECRET>` a `POST /api/jobs/emails` (cada pocos minutos) y `POST /api/jobs/cleanup` (una vez al día).
     - HTTPS y HSTS los define la plataforma de despliegue; el código no los activa (comentarios en `next.config.ts` y `src/proxy.ts`).
+El despliegue tiene que ejecutar el script `build` del paquete (`npm run build`), no `next build` suelto: copia a `public/ocr` los archivos que leen el comprobante (no se versionan).
+
 13. **Recorrido mínimo en el ambiente real** (con datos y transacciones autorizados):
     - `GET /api/health` → `{"app":"ok","supabase":"ok"}`.
     - Registro de una cuenta nueva: **llega el correo de confirmación** y el enlace vuelve al dominio correcto.
@@ -141,13 +148,15 @@ Definidas en [`.env.example`](../.env.example) (verificado contra el código el 
 | `SUPABASE_SECRET_KEY` | **Sí** | Clave de servicio: acceso total a la base. Solo servidor. |
 | `SUPABASE_URL_INTERNAL` | **Sí, en la práctica** | En producción = la misma URL pública que `NEXT_PUBLIC_SUPABASE_URL`. El acceso a datos cae a la pública si falta, **pero** `/api/health` la usa para comprobar Supabase (sin ella informa `supabase: "not_configured"`, y el recorrido de verificación espera `"ok"`) y `compose.yaml` aborta si no está. Solo difiere de la pública en local con Docker. |
 | `PAYMENT_ALIAS`, `PAYMENT_HOLDER` | **Sí** | Sin alias, la pantalla de pago muestra el aviso de ejemplo y un alias de prueba. Datos reales: los confirma el propietario. |
-| `MAIL_ADAPTER`, `MAIL_FROM` | **Sí** (ver bloqueo) | Hoy el adaptador solo admite `mailpit` (local) o `none`. **No existe adaptador de producción.** |
-| `JOBS_SECRET` | **Sí** | Habilita `/api/jobs/emails` y `/api/jobs/cleanup`. Largo y aleatorio. |
-| `PROOF_RETENTION_DAYS` | No | Por defecto 90. El plazo legal lo confirma el propietario. |
+| `MAIL_ADAPTER`, `MAIL_FROM`, `RESEND_API_KEY` | **Sí** | `resend`, remitente del dominio verificado y clave de API (secreto). `mailpit` es solo local. |
+| `JOBS_SECRET` | **Sí** | Habilita `/api/jobs/emails`, `/api/jobs/cleanup` y `/api/jobs/verificar`. Largo y aleatorio. |
+| `MERCADOPAGO_ACCESS_TOKEN` | No (sin ella todo sigue manual) | Access token **de producción** de la cuenta dueña de `PAYMENT_ALIAS`. Secreto. Cargarlo cambia la pantalla de compra y los textos de Privacidad y Condiciones. |
+| `MERCADOPAGO_AUTO_CONFIRM` | No | `off` (por defecto): modo sombra. `on`: confirma solo. No encender sin las pruebas de `docs/DECISION-REQ10.md`. |
+| `PROOF_RETENTION_DAYS` | No | Días después del evento que se guardan sus comprobantes. Por defecto 30 (decisión del propietario, 2026-12-15). |
 | `GOOGLE_DRIVE_API_KEY`, `GOOGLE_DRIVE_GALLERY_FOLDER_ID` | Sí, para la galería | Clave de API de Google Cloud (solo Drive API, secreta) e ID de la carpeta «Galeria», compartida como «Cualquier persona con el enlace · Lector». Sin ellas la galería muestra las portadas de las ediciones. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TOKEN_KEY`, `GOOGLE_DRIVE_ROOT_FOLDER_ID` | Solo si se usa Drive (la última es el ID de la carpeta de trabajo; sin ella usa «Cachorros Producciones» en Mi unidad) | `GOOGLE_TOKEN_KEY` se genera **una vez** y se conserva: si se pierde, hay que volver a conectar Drive. |
 
-Sin uso en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL` (solo local) y `MERCADOPAGO_ACCESS_TOKEN` (reservada; el código no la lee: la carga de reportes de Mercado Pago se retiró).
+Sin uso en producción: `WEB_PORT`, `WEB_DEV_PORT`, `DEV_*`, `MAILPIT_URL` (solo local) y `MERCADOPAGO_API_URL` (solo pruebas con un simulador local).
 
 ## 8. Bloqueos antes de publicar (estado al 2026-12-06)
 
@@ -155,7 +164,7 @@ Marcá cada uno con fecha cuando se resuelva. **Ninguno está resuelto.**
 
 | Bloqueo | Detalle | Dónde |
 |---|---|---|
-| **No hay adaptador de correo de producción** | `MAIL_ADAPTER` solo acepta `mailpit` y `none`. En producción cada aviso (pedido recibido, confirmado, observado) **falla y se reintenta 5 veces** y queda como fallido. Hay que implementar un adaptador (SMTP o API del proveedor elegido) en `src/lib/mail.ts`. Aparte, los correos de Auth (confirmación, recuperación) salen por el SMTP configurado en Supabase. | `src/lib/mail.ts` |
+| **Correo sin terminar de configurar** | El adaptador de Resend existe (2026-12-16); faltan `RESEND_API_KEY`, desplegar y probar un envío real. Aparte, los correos de Auth (confirmación, recuperación) salen por el SMTP configurado en Supabase. | `src/lib/mail.ts` |
 | **El sitio está marcado como no indexable** | `robots: { index: false, follow: false }` en `src/app/layout.tsx` (comentario: «hasta publicar»). Hay que cambiarlo al lanzar. El panel debe seguir sin indexarse (ya lo fija su propio layout). | `src/app/layout.tsx` |
 | **Textos legales sin revisión profesional** (reemplaza lo de «borrador») | `/condiciones` y `/privacidad` ya están redactadas según la plataforma; faltan revisión profesional, razón social, CUIT, domicilio y la decisión sobre el botón de arrepentimiento (Disp. 954/2025). Mientras tanto la versión vigente es `2026-11-borrador` (solo seed local) y el control 07 de `99-verificar.sql` la rechaza. | `src/app/(site)/{condiciones,privacidad}` |
 | **Datos de cobro** | `PAYMENT_ALIAS` y `PAYMENT_HOLDER` reales. | Variables de entorno |

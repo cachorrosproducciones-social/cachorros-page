@@ -38,7 +38,7 @@ test.describe("de la compra a la entrada con QR", () => {
     await loginStaffUI(page, pay, "/admin");
     await page.getByRole("button", { name: new RegExp(`#${code}`) }).click();
     await page.getByRole("button", { name: "Confirmar pedido" }).click();
-    await expect(page.getByText(`Pedido #${code} confirmado.`)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(`Pedido #${code} confirmado`)).toBeVisible({ timeout: 15000 });
 
     // El comprador ve sus entradas: una por unidad, con QR.
     await page.context().clearCookies();

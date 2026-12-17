@@ -63,17 +63,20 @@ select is((select public.reconcile_order((select id from k where name = 'o1'), '
 select is((select public.reconcile_order((select id from k where name = 'o3'), 'confirmar', 'OP-3333-AAAA', 1200000, now())::text), 'confirmado', 'o3 confirmado');
 reset role;
 
--- ===== retención: solo comprobantes de pedidos que nunca se confirmaron =====
+-- ===== retención: por evento ya finalizado, sin importar cómo terminó el pedido =====
 insert into k select 'p1', id from public.payment_proofs where storage_path = 'f06/o1.png';
 update public.payment_proofs set created_at = now() - interval '120 days' where storage_path like 'f06/%';
 set local role authenticated;
-select throws_ok($$ select * from public.claim_stale_proofs(90) $$, '42501', null, 'un usuario no ve ni reclama comprobantes para borrar');
+select throws_ok($$ select * from public.claim_stale_proofs(30) $$, '42501', null, 'un usuario no ve ni reclama comprobantes para borrar');
 reset role;
 set local role service_role;
-select is((select count(*)::int from public.claim_stale_proofs(90) where storage_path like 'f06/%'), 1, 'solo el de un pedido rechazado: el de revisión y el confirmado se conservan');
-select is((select storage_path from public.claim_stale_proofs(90) where storage_path like 'f06/%'), 'f06/o1.png', 'es el del pedido rechazado');
+select is((select count(*)::int from public.claim_stale_proofs(30) where storage_path like 'f06/%'), 0, 'evento próximo: no se borra nada, aunque el archivo sea viejo');
+reset role;
+update public.events set starts_at = now() - interval '120 days' where id = '10000000-0000-4000-8000-000000000001';
+set local role service_role;
+select is((select count(*)::int from public.claim_stale_proofs(30) where storage_path like 'f06/%'), 3, 'evento finalizado: entran rechazado, en revisión y confirmado');
 select is((select count(*)::int from public.claim_stale_proofs(200) where storage_path like 'f06/%'), 0, 'con plazo de 200 días no hay nada que borrar');
-select public.delete_stale_proof((select proof_id from public.claim_stale_proofs(90) where storage_path = 'f06/o1.png'));
+select public.delete_stale_proof((select proof_id from public.claim_stale_proofs(30) where storage_path = 'f06/o1.png'));
 reset role;
 select is((select count(*)::int from public.payment_proofs where storage_path = 'f06/o1.png'), 0, 'se elimina el registro');
 select is((select count(*)::int from public.payment_proofs where storage_path in ('f06/o2.png', 'f06/o3.png')), 2, 'los demás se conservan');

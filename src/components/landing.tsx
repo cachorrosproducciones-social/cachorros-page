@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { PublicEvent } from "@/lib/catalog";
+import { getEventVenueAddress, type PublicEvent } from "@/lib/catalog";
 import type { GalleryItem } from "@/lib/gallery";
 import { countdownText, eventDay, eventLong, eventMonthShort, formatArs } from "@/lib/format";
 import { EventCard, EventStatus } from "./event-row";
@@ -10,19 +10,22 @@ import { HeroTickets } from "./hero-tickets";
 import { HeroVideo } from "./hero-video";
 import { Icon } from "./icons";
 import { Parallax, Sr, Stagger, Words } from "./scroll-motion";
-import { getHeroMedia, type HeroSlide, type SiteSettings } from "@/lib/site-settings";
+import { mercadoPago } from "@/lib/mercadopago/config";
+import { getHeroMedia, type SiteSettings } from "@/lib/site-settings";
 import { LinkButton } from "./ui";
+import { VenueLink } from "./venue-link";
 
 const buyHref = (e: PublicEvent | null) => (e ? `/eventos/${e.slug}` : "/eventos");
 
 /* ------------------------------------------------------------------ Héroe */
-export function HomeHero({ settings, image }: { settings: SiteSettings; image: HeroSlide }) {
+export function HomeHero({ settings }: { settings: SiteSettings }) {
   const media = getHeroMedia(settings.heroVideoId);
 
   return (
     <section className="lp-hero lp-video" aria-labelledby="titulo-portada">
-      <div className="lp-hero__stage">
-        <Image src={media?.poster ?? image.src} alt="" fill sizes="100vw" fetchPriority="high" loading="eager" unoptimized />
+      {/* Sin video cargado en el panel queda el fondo tornasolado: la portada no depende de ninguna foto de ejemplo */}
+      <div className="lp-hero__stage iris">
+        {media ? <Image src={media.poster} alt="" fill sizes="100vw" fetchPriority="high" loading="eager" unoptimized /> : null}
       </div>
       {media ? <HeroVideo key={media.video} src={media.video} /> : null}
       <div className="lp-hero__body">
@@ -39,8 +42,9 @@ export function HomeHero({ settings, image }: { settings: SiteSettings; image: H
 }
 
 /* ------------------------------------------------- Próxima noche destacada */
-export function FeaturedEvent({ event: e }: { event: PublicEvent | null }) {
+export async function FeaturedEvent({ event: e }: { event: PublicEvent | null }) {
   if (!e) return null;
+  const address = await getEventVenueAddress(e.slug);
   const canBuy = e.saleStatus === "a_la_venta";
   const left = countdownText(e.startsAt);
   return (
@@ -52,7 +56,7 @@ export function FeaturedEvent({ event: e }: { event: PublicEvent | null }) {
       <div className="page feature">
         <Sr kind="zoom" className="feature__media">
           <div className="feature__photo">
-            <Image src={e.photo} alt={e.photoAlt} fill unoptimized sizes="(min-width:900px) 45vw, 100vw" style={{ objectFit: "cover", objectPosition: e.photoPosition }} />
+            {e.photo ? <Image src={e.photo} alt={e.photoAlt} fill unoptimized sizes="(min-width:900px) 45vw, 100vw" style={{ objectFit: "cover", objectPosition: e.photoPosition }} /> : <span className="iris" aria-hidden="true" />}
             <Sr kind="stamp" className="feature__stamp">
               <span aria-hidden="true" className="feature__day">{eventDay(e.startsAt)}</span>
               <span aria-hidden="true" className="feature__mon">{eventMonthShort(e.startsAt)}</span>
@@ -70,7 +74,7 @@ export function FeaturedEvent({ event: e }: { event: PublicEvent | null }) {
             <Sr inherit>
               <dl className="facts" style={{ margin: 0 }}>
                 <div><dt>Cuándo</dt><dd>{eventLong(e.startsAt)}</dd></div>
-                <div><dt>Dónde</dt><dd>{e.venue}, {e.city}</dd></div>
+                <div><dt>Dónde</dt><dd><VenueLink venue={e.venue} city={e.city} address={address} /></dd></div>
               </dl>
             </Sr>
             {e.summary ? <Sr inherit as="p" className="lead">{e.summary}</Sr> : null}
@@ -145,14 +149,21 @@ export function About() {
       <div className="page lp-story__grid">
         <div className="lp-story__copy">
           <Words id="t-historia" as="h2" className="display lp-story__title" text="Quiénes somos" />
-          <Sr as="p" className="lead lp-story__lead" delay={0.15}>Cachorros Producciones organiza noches y encuentros de salsa y bachata en Córdoba, con distintos formatos y salones del Valle de Paravachasca. En agosto de 2026 celebramos siete años de actividad.</Sr>
-          <Sr as="p" className="lp-story__text" delay={0.25}>Armamos noches para bailar de corrido y encuentros para conocernos y bailar sin apuro.</Sr>
+          {/* Punto y aparte sin renglón en blanco dentro de cada grupo; un renglón entre el principal y el secundario */}
+          <div>
+            <Sr as="p" className="lead lp-story__lead" delay={0.15}>Somos Chechu y Franco, dos amigos que hace 7 años quisieron organizar una fiesta chiquita y terminaron creando uno de los eventos más grandes de la provincia.</Sr>
+            <Sr as="p" className="lead lp-story__lead" delay={0.15}>Lo que nació de nuestras ganas de celebrar la danza, hoy es el punto de encuentro de miles de personas.</Sr>
+          </div>
+          <div className="lp-story__more">
+            <Sr as="p" className="lp-story__text" delay={0.25}>Clases, talleres, encuentros y sociales de ritmos latinos en el valle de paravachasca.</Sr>
+            <Sr as="p" className="lp-story__text" delay={0.25}>Nuestro objetivo es que tengas la máxima comodidad y buen trato al momento de salir a la pista.</Sr>
+          </div>
           <Sr as="p" className="firma-line"><Image src="/brand/firma.png" alt="Dance Social Friendly" width={240} height={36} unoptimized /></Sr>
         </div>
         <div className="lp-story__media">
           <Sr kind="zoom">
             <div className="about__photo lp-story__photo">
-              <Image src="/quienes-somos.jpg" alt="Una pareja sonríe a la cámara en la pista, bajo las luces violetas del salón" fill unoptimized sizes="(min-width:900px) 34vw, 100vw" style={{ objectFit: "cover", objectPosition: "50% 20%" }} />
+              <Image src="/quienes-somos.webp" alt="Una pareja sonríe a la cámara en la pista, bajo las luces violetas del salón" fill unoptimized sizes="(min-width:900px) 34vw, 100vw" style={{ objectFit: "cover", objectPosition: "50% 20%" }} />
             </div>
           </Sr>
         </div>
@@ -173,7 +184,14 @@ export function Mosaic({ items }: { items: GalleryItem[] }) {
         <div className="lp-gallery__head">
           <div className="stack">
             <Words id="t-galeria" className="display d-l" text="Ustedes!" />
-            <Sr as="p" className="lead" delay={0.2}>La pista la hacen ustedes. Las fotos y los videos de quienes vienen a bailar con nosotros.</Sr>
+            <div>
+              <Sr as="p" className="lead lp-gallery__intro" delay={0.2}>Una pista llena de amigos, sonrisas y esa energía que nos hace únicos.</Sr>
+              <Sr as="p" className="lead lp-gallery__intro" delay={0.2}>Sin ustedes del otro lado, nada de esto existiría.</Sr>
+            </div>
+            <div>
+              <Sr as="p" className="lead" delay={0.3}>Entrá a las fotos, encontrate y volvé a vivir lo que pasó en la pista.</Sr>
+              <Sr as="p" className="lp-gallery__claim" delay={0.4}>¡La noche es tuya!</Sr>
+            </div>
           </div>
           <Sr><LinkButton href="/galeria" variant="ghost" icon="arrow">Ver galería</LinkButton></Sr>
         </div>
@@ -188,16 +206,20 @@ export function Mosaic({ items }: { items: GalleryItem[] }) {
 }
 
 /* -------------------------------------------------------------------- FAQ */
-const FAQ = [
-  { q: "¿Necesito cuenta para comprar?", a: "Sí. Con nombre, correo y contraseña creás tu cuenta y confirmás el correo. Así tus entradas quedan guardadas y las encontrás en «Mis entradas» cuando las necesites." },
-  { q: "¿Cómo se paga?", a: "Por transferencia a la cuenta de Cachorros. Al reservar te mostramos el alias y el importe exacto, y te guardamos las entradas 30 minutos. Después subís el comprobante (foto o PDF, hasta 5 MB)." },
-  { q: "¿Cuánto tarda la verificación?", a: "Mientras revisamos, tu pedido figura «En revisión» y te avisamos por correo. El tiempo de revisión se confirma antes de publicar." },
+// Las respuestas sobre el pago siguen a la configuración, igual que las Condiciones de compra.
+const faqItems = (automatic: boolean) => [
+  { q: "¿Necesito cuenta para comprar?", a: "Sí. Con nombre, correo, celular y contraseña creás tu cuenta y confirmás el correo. Así tus entradas quedan guardadas y las encontrás en «Mis entradas» cuando las necesites." },
+  { q: "¿Cómo se paga?", a: `Por transferencia a la cuenta de Cachorros. Al reservar te mostramos el alias y el importe exacto, y te guardamos las entradas 30 minutos. ${automatic ? "Después presentás el comprobante (foto o PDF) desde tu pedido." : "Después subís el comprobante (foto o PDF, hasta 5 MB)."}` },
+  { q: "¿Cuánto tarda la verificación?", a: automatic
+    ? "Buscamos tu transferencia apenas presentás el comprobante. Mientras tanto tu pedido figura «En revisión» y el resultado lo ves en «Mi cuenta». Si no podemos verificarla y no tenemos el archivo, el pedido te lo pide: tenés 24 horas para subirlo o las entradas vuelven a la venta."
+    : "Una persona revisa tu comprobante. Mientras tanto tu pedido figura «En revisión» y te avisamos el resultado por correo." },
   { q: "¿Cómo entro al evento?", a: "Mostrás el QR de «Mis entradas» en la puerta. Cada QR se escanea una sola vez. Abrí tus entradas antes de llegar al salón: una vez cargadas, el QR se ve aunque pierdas señal." },
   { q: "¿Se pueden devolver las entradas?", a: "No hay devoluciones: cada entrada corresponde a una fecha determinada. Si tenés un problema con tu compra o con tu pago, escribinos por WhatsApp o Instagram y lo resolvemos." },
   { q: "¿Y si se agota?", a: "La ficha muestra «Agotado». Si se libera algún cupo, lo vas a ver ahí." },
 ];
 
 export function Faq() {
+  const items = faqItems(mercadoPago() !== null);
   return (
     <section className="lp-band lp-band--alt" id="preguntas" aria-labelledby="t-faq">
       <div className="page faq-wrap">
@@ -206,7 +228,7 @@ export function Faq() {
           <Sr as="p" className="lead" delay={0.2}>Lo que más nos preguntan antes de comprar. Si te queda una duda, escribinos por Instagram.</Sr>
         </div>
         <Stagger gap={0.07} className="faq">
-          {FAQ.map((f, i) => (
+          {items.map((f, i) => (
             <Sr inherit key={f.q}>
               <details name="faq" open={i === 0}>
                 <summary>{f.q}<span className="faq__icon" aria-hidden="true" /></summary>
@@ -226,7 +248,7 @@ export function FinalCta({ event: e, settings }: { event: PublicEvent | null; se
   return (
     <section className="finale lp-finale" aria-labelledby="t-final">
       <Parallax from={-70} to={70} className="lp-finale__bg">
-        <Image className="finale__bg" src="/img-footer.png" alt="" fill unoptimized sizes="100vw" style={{ objectPosition: "50% 55%" }} />
+        <Image className="finale__bg" src="/img-footer.webp" alt="" fill unoptimized sizes="100vw" style={{ objectPosition: "50% 55%" }} />
       </Parallax>
       <div className="finale__inner">
         <Words id="t-final" className="display d-xl" text="El próximo Cachorros te espera" />

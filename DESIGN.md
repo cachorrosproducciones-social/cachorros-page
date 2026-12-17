@@ -82,6 +82,8 @@ Enlace «Ir al contenido», foco visible de 3 px + separación (`--focus`), foco
 - El pedido es la pantalla central de la compra: cuenta regresiva (texto, no animación), datos de pago con copiado, carga con progreso real y una línea de tiempo de cuatro pasos. Cada estado (reservado, en revisión, observado, confirmado, vencido, rechazado) tiene ícono, palabra y un aviso con la acción siguiente.
 - El panel de producción reutiliza el sistema (listas de filas, píldoras de estado, campos con error nombrado). La navegación lateral pasa a un menú hamburguesa en móvil; las grillas de dos columnas colapsan a una por debajo de 640 px.
 
+**Elegir cantidad (`/comprar/[slug]`, `.checkout`, 2026-12-14).** Desde 900 px, dos columnas: a la izquierda la fecha que se compra (foto, nombre, cuándo y dónde) y debajo «Cómo sigue» (cuatro pasos numerados entre filetes, el último en tinta directa); a la derecha el pedido, fijo al desplazar, con filete `--hot` arriba, tanda y precio, cantidad con su máximo, total con el desglose y el botón de compra en `--hot`. En el teléfono va en una columna: la foto pasa a miniatura para que total y botón entren en la primera pantalla. Con 10 entradas o menos, estado «Quedan pocas» (forma y palabra).
+
 ## Entradas y puerta (F05)
 
 - La entrada es una tarjeta blanca troquelada con el QR en un recuadro blanco puro de alto contraste (PNG generado en el servidor). Anulada: borde punteado, ícono de cuadrado tachado y sin QR.
@@ -89,13 +91,13 @@ Enlace «Ir al contenido», foco visible de 3 px + separación (`--focus`), foco
 
 ## Auditoría de accesibilidad (F06)
 
-El texto sobre fotos se mide contra el fondo real (`npm run contrast:photos`): los pies de foto llevan un velo de 97 %→85 % y texto en el color de lectura principal; el héroe usa un velo de 68 % bajo el titular. A 320 px nada se desborda: los títulos de portada y cierre escalan con `clamp(1.8rem, 8.6vw, …)`, las píldoras de estado pasan a varias líneas y ningún hijo de una grilla impone su ancho mínimo.
+El texto sobre fotos se mide contra el fondo real (`npm run contrast:photos`): los pies de foto llevan un velo de 97 %→85 % y texto en el color de lectura principal; el héroe usa un velo de 68 % bajo el titular. A 320 px nada se desborda: el título de portada escala con `clamp(1.5rem, 7.2vw, …)` (con aire amplio, ligado al alto de pantalla, respecto del logo y del botón) y el de cierre con `clamp(1.8rem, 8.6vw, …)`, las píldoras de estado pasan a varias líneas y ningún hijo de una grilla impone su ancho mínimo.
 
 ## Portada con video
 
 La portada muestra video MP4 en silencio, huella grande y fija, frase editable y un botón **Tickets** con troquel y perforado que abre la agenda. Motion para React levanta brevemente el boleto, acompaña el impulso con un avance de la flecha y un reflejo tenue, y hace una pausa de 1,35 segundos antes de repetir. El ciclo se detiene fuera de pantalla y al interactuar con el enlace. Con movimiento reducido el boleto queda quieto. El fotograma se carga primero y queda visible con movimiento reducido o ante un fallo de reproducción. Antes del primer video se usa la primera foto de respaldo.
 
-El video y su fotograma se reemplazan en `/admin/sitio/portada`. El MP4 tiene un tope de 4 MB. Se recomienda un fragmento corto a 720 px de ancho, sin audio y preparado para arranque progresivo. El fotograma y el clip usan el mismo encuadre. El cierre («El próximo Cachorros te espera») tiene foto propia fija, `public/img-footer.png` (la gente del salón), con un velo de 70 %; ya no depende de las fotos de respaldo.
+El video y su fotograma se reemplazan en `/admin/sitio/portada`. El MP4 tiene un tope de 4 MB. Se recomienda un fragmento corto a 720 px de ancho, sin audio y preparado para arranque progresivo. El fotograma y el clip usan el mismo encuadre. El cierre («El próximo Cachorros te espera») tiene foto propia fija, `public/img-footer.webp` (la gente del salón), con un velo de 70 %; ya no depende de las fotos de respaldo.
 
 ## Portada: animaciones de scroll (Motion)
 
@@ -226,3 +228,15 @@ La portada cuenta **la noche en el orden en que se vive** (contrato en `.impecca
 ## Pendientes de marca (no resolubles desde el diseño)
 
 Logo vectorial (los derivados actuales salen de un JPEG), fotos y videos propios (las dos actuales son CC BY 2.0 de terceros: el crédito de la licencia está en el pie del sitio; ya no llevan rótulo sobre la foto), datos reales de fechas, salones, precios y alias.
+
+## Verificación del pago (2026-12-14)
+
+En el pedido, con Mercado Pago configurado, `ReceiptVerifier` usa las mismas piezas de la carga (`.drop`, `.facts`, `.field`, `.progress`, `.alert`): muestra lo leído para que la persona lo controle antes de enviar. En una excepción manda la carga del archivo y el reintento queda plegado (`.disclosure`). El panel agrega los estados «Verificando», «Pago encontrado» y «Sin verificar», el botón «Verificar ahora en Mercado Pago» y «Confirmar con este pago» dentro de la ventana del pedido.
+
+## Avisos de resultado del panel (2026-12-15)
+
+Toasts abajo a la izquierda (`src/components/toast.tsx`; clases `.toast*` en `globals.css`). Es la **única** excepción al panel monocromo: el significado se refuerza con color semántico (verde `#4ade80` hecho, rojo `#f87171` error, ámbar `#fbbf24` atención, azul `#60a5fa` aviso) **más** ícono y título propio, así que no depende solo del color. Uso: `useToast()` (`success|error|warning|info`) o `<Announce msg>` para estados `{ ok, text, title }`; `<FlashToast>` para resultados que llegan por redirección (`?ok=`/`?error=`). Título = la acción («Tanda borrada»), texto = el efecto o el motivo.
+
+## Sin imágenes de ejemplo (2026-12-16)
+
+La portada usa solo el video cargado en el panel y los eventos solo su foto. Cuando falta alguno se pinta `.iris` (`globals.css`): negro, gris y blanco tornasolados, quieto. No se usan fotos de ejemplo como respaldo.

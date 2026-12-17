@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { EventStatus } from "@/components/event-row";
 import { Icon } from "@/components/icons";
 import { LinkButton } from "@/components/ui";
+import { VenueLink } from "@/components/venue-link";
 import { getEventBySlug, getEventVenueAddress } from "@/lib/catalog";
 import { eventLong, formatArs } from "@/lib/format";
 
@@ -28,14 +29,6 @@ export default async function EventPage({ params }: Props) {
   const { slug } = await params;
   const [e, address] = await Promise.all([getEventBySlug(slug), getEventVenueAddress(slug)]);
   if (!e) notFound();
-  const venueLabel = [e.venue, e.city].join(", ");
-  const destination = (address ?? venueLabel).split(",").map((part) => part.trim()).filter(Boolean);
-  for (const part of [e.city, "Argentina"]) {
-    if (!destination.some((value) => value.localeCompare(part, "es", { sensitivity: "base" }) === 0)) destination.push(part);
-  }
-  const directions = new URL("https://www.google.com/maps/dir/");
-  directions.searchParams.set("api", "1");
-  directions.searchParams.set("destination", destination.join(", "));
   const selling = e.saleStatus === "a_la_venta";
   return (
     <>
@@ -46,19 +39,14 @@ export default async function EventPage({ params }: Props) {
         <div className="stack-lg">
           <h1 className="display d-xl">{e.title}</h1>
           <div className="cover" style={{ borderRadius: 24, position: "relative" }}>
-            <Image src={e.photo} alt={e.photoAlt} fill priority unoptimized sizes="(min-width:900px) 60vw, 100vw" style={{ objectFit: "cover", objectPosition: e.photoPosition }} />
+            {e.photo ? <Image src={e.photo} alt={e.photoAlt} fill priority unoptimized sizes="(min-width:900px) 60vw, 100vw" style={{ objectFit: "cover", objectPosition: e.photoPosition }} /> : <span className="iris" aria-hidden="true" />}
           </div>
           {e.summary ? <p className="lead">{e.summary}</p> : null}
           <dl className="facts" style={{ margin: 0 }}>
             <div><dt>Cuándo</dt><dd>{eventLong(e.startsAt)}</dd></div>
             <div>
               <dt>Dónde</dt>
-              <dd>
-                {venueLabel}<br />
-                <a href={directions.href} target="_blank" rel="noopener noreferrer">
-                  {address && address !== venueLabel ? `${address} · ` : ""}Cómo llegar
-                </a>
-              </dd>
+              <dd><VenueLink venue={e.venue} city={e.city} address={address} /></dd>
             </div>
             {e.priceCents !== null ? <div><dt>Entrada</dt><dd className="num">{formatArs(e.priceCents)} · General</dd></div> : null}
             <div><dt>Condiciones</dt><dd>Un QR por entrada. <Link href="/condiciones">Ver condiciones</Link></dd></div>

@@ -17,7 +17,6 @@ export interface SiteSettings {
   tiktokUrl: string | null;
   youtubeUrl: string | null;
   heroVideoId: string | null;
-  heroImage: string;
   heroAlt: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -40,8 +39,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   tiktokUrl: null,
   youtubeUrl: null,
   heroVideoId: null,
-  heroImage: "/media/pista-02.jpg",
-  heroAlt: "Pareja bailando en una pista (foto ilustrativa)",
+  heroAlt: "",
   heroTitle: "La unión hace la fiesta",
   heroSubtitle: "",
   accentColor: DEFAULT_ACCENT,
@@ -49,7 +47,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 };
 
 async function readSettings(): Promise<SiteSettings> {
-  const { data, error } = await createPublicClient().from("site_settings").select("whatsapp_number, whatsapp_message, contact_email, contact_phone, contact_address, footer_tagline, instagram_url, facebook_url, tiktok_url, youtube_url, hero_video_id, hero_image, hero_alt, hero_title, hero_subtitle, accent_color, accent_opacity, updated_at").maybeSingle();
+  const { data, error } = await createPublicClient().from("site_settings").select("whatsapp_number, whatsapp_message, contact_email, contact_phone, contact_address, footer_tagline, instagram_url, facebook_url, tiktok_url, youtube_url, hero_video_id, hero_alt, hero_title, hero_subtitle, accent_color, accent_opacity, updated_at").maybeSingle();
   if (error || !data) return DEFAULT_SETTINGS;
   return {
     whatsappNumber: data.whatsapp_number,
@@ -63,7 +61,6 @@ async function readSettings(): Promise<SiteSettings> {
     tiktokUrl: data.tiktok_url,
     youtubeUrl: data.youtube_url,
     heroVideoId: data.hero_video_id,
-    heroImage: data.hero_image,
     heroAlt: data.hero_alt,
     heroTitle: data.hero_title,
     heroSubtitle: data.hero_subtitle,
@@ -74,21 +71,6 @@ async function readSettings(): Promise<SiteSettings> {
 
 /** Caché corta compartida; el panel la invalida al instante al guardar (updateTag). Ante un error devuelve los valores de respaldo. */
 export const getSiteSettings = unstable_cache(async () => readSettings().catch(() => DEFAULT_SETTINGS), ["site-settings"], { revalidate: 30, tags: [SITE_TAG] });
-
-/** Una imagen del carrusel de la portada, ya resuelta a su dirección pública. */
-export interface HeroSlide { position: number; src: string; alt: string }
-
-const FALLBACK_SLIDES = (s: SiteSettings): HeroSlide[] => [{ position: 1, src: mediaUrl(s.heroImage), alt: s.heroAlt }];
-
-/** Imágenes del carrusel (hasta 3, en orden). Sin base o sin filas, usa la imagen de portada de los ajustes: la portada nunca queda vacía. */
-async function readHeroSlides(): Promise<HeroSlide[]> {
-  const { data, error } = await createPublicClient().from("hero_slides").select("position, image_path, alt").order("position").limit(3);
-  if (error || !data?.length) return FALLBACK_SLIDES(await readSettings().catch(() => DEFAULT_SETTINGS));
-  return data.map((r) => ({ position: r.position, src: mediaUrl(r.image_path), alt: r.alt }));
-}
-
-/** Misma caché e invalidación que los ajustes (SITE_TAG): el panel la refresca al instante al cambiar una imagen. */
-export const getHeroSlides = unstable_cache(async () => readHeroSlides().catch(() => FALLBACK_SLIDES(DEFAULT_SETTINGS)), ["hero-slides"], { revalidate: 30, tags: [SITE_TAG] });
 
 /** Dirección pública de una imagen: las incluidas en el sitio empiezan con «/», el resto son objetos del bucket público «site-media». */
 export function mediaUrl(path: string): string {

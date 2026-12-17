@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 
 const PATHS = {
   ok: <><circle cx="12" cy="12" r="9.5" /><path d="m7.5 12.5 3 3 6-7" /></>,
+  info: <><circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5M12 7.8v.2" /></>,
   wait: <><circle cx="12" cy="12" r="9.5" /><path d="M12 6.5V12l3.5 2" /></>,
   warn: <><path d="M12 3 22 20.5H2z" /><path d="M12 10v5M12 17.8v.2" /></>,
   no: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="m8.5 8.5 7 7M15.5 8.5l-7 7" /></>,

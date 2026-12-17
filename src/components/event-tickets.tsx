@@ -5,6 +5,7 @@ import { soldTicketsAction, ticketQrAction } from "@/app/(staff)/admin/eventos/a
 import { formatArs } from "@/lib/format";
 import { TICKETS_PAGE_SIZE } from "@/lib/batches";
 import { Modal } from "./modal";
+import { useToast } from "./toast";
 import { Button } from "./ui";
 
 const fecha = (iso: string) => new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Cordoba", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
@@ -23,14 +24,14 @@ type QrView = { qr: string; label: string };
 
 /** Ventana con el QR de una entrada: para mostrarlo, descargarlo o compartirlo de nuevo con quien compró. */
 function QrModal({ ticket, onClose }: { ticket: SoldTicket; onClose: () => void }) {
+  const toast = useToast();
   const [view, setView] = useState<QrView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    ticketQrAction(ticket.ticket_id).then((r) => { if (!alive) return; if (r.ok) setView(r); else setError(r.error); });
+    ticketQrAction(ticket.ticket_id).then((r) => { if (!alive) return; if (r.ok) setView(r); else { setError(r.error); toast.error(r.error, { title: "No se pudo generar el QR" }); } });
     return () => { alive = false; };
-  }, [ticket.ticket_id]);
+  }, [ticket.ticket_id, toast]);
   const holder = ticket.holder_name ?? "Sin nombre";
   const file = `entrada-${ticket.order_code}-${ticket.seq}.png`;
   async function share() {
@@ -38,7 +39,7 @@ function QrModal({ ticket, onClose }: { ticket: SoldTicket; onClose: () => void 
     const blob = await (await fetch(view.qr)).blob();
     const f = new File([blob], file, { type: "image/png" });
     if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: view.label }); } catch { /* cerró el selector */ } return; }
-    setNote("Este navegador no puede compartir imágenes: descargala y mandala por el medio que prefieras.");
+    toast.info("Este navegador no puede compartir imágenes: descargala y mandala por el medio que prefieras.", { title: "Compartir no disponible" });
   }
   return (
     <Modal title="QR de la entrada" lead={view ? view.label : "Cargando…"} onClose={onClose} size="sm"
@@ -52,7 +53,6 @@ function QrModal({ ticket, onClose }: { ticket: SoldTicket; onClose: () => void 
           <img src={view.qr} alt={`QR de la entrada ${ticket.seq} de ${holder}`} width={280} height={280} style={{ background: "#fff", borderRadius: ".75rem", maxWidth: "100%", height: "auto" }} />
           <p style={{ margin: 0 }}><b>{holder}</b><br /><small className="mute">Pedido #{ticket.order_code} · …{ticket.code_tail}</small></p>
           {ticket.entered_at ? <p className="mute small" role="status">Esta entrada ya ingresó: si se escanea de nuevo, la puerta la va a marcar como usada.</p> : null}
-          {note ? <p className="mute small" role="status">{note}</p> : null}
         </div>
       )}
     </Modal>
@@ -60,6 +60,7 @@ function QrModal({ ticket, onClose }: { ticket: SoldTicket; onClose: () => void 
 }
 
 export function EventTickets({ eventId, initialRows, initialTotal }: { eventId: string; initialRows: SoldTicket[]; initialTotal: number }) {
+  const toast = useToast();
   const [rows, setRows] = useState(initialRows);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(1);
@@ -77,7 +78,7 @@ export function EventTickets({ eventId, initialRows, initialTotal }: { eventId: 
     start(async () => {
       const res = await soldTicketsAction({ eventId, estado: next.estado, q: next.q, page: p });
       if (mine !== seq.current) return; // llegó una respuesta vieja
-      if (!res.ok) { setError(res.error); return; }
+      if (!res.ok) { setError(res.error); toast.error(res.error, { title: "No se pudo cargar la lista" }); return; }
       setRows(res.rows as SoldTicket[]); setTotal(res.total); setPage(p); setApplied(next);
       top.current?.scrollIntoView({ block: "nearest" });
     });

@@ -19,6 +19,7 @@ test("registro completo: casillas vacías → correo → confirmación → sesi�
   await page.getByLabel("Nombre y apellido").fill(name);
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña").fill(PASSWORD);
+  await page.getByLabel("Celular / WhatsApp").fill("0351 15 123-4567");
   await privacy.check();
   await terms.check();
   await page.getByRole("button", { name: "Crear cuenta" }).click();

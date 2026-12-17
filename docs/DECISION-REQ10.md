@@ -1,5 +1,11 @@
 # Decisión: conciliación asistida con Mercado Pago (REQ-10)
 
+> **Actualización 2026-12-15 (vigente, decisión del propietario):** con bancos de número interno se confirma por importe cuando hay un único pago candidato. Se implementó con condiciones para que no se lo lleve otro pedido (ver `SDD.md` REQ-05b y `src/lib/mercadopago/match.ts`). Riesgo aceptado: una reserva sin pagar puede quedarse con un ingreso ajeno del mismo importe (por ejemplo, un movimiento que no es una entrada) que llegue mientras dura, si presenta un comprobante con ese importe y día.
+>
+> **Actualización 2026-12-15 (primera prueba con la API real, solo lectura):** `GET /v1/payments/search` devuelve las transferencias recibidas desde el 2025-12-11 (458 por CVU) con `e2e_id`, `bank_transfer_id` e `id`; **no** informa quién envía (ni nombre, ni CUIT, ni banco). El «Número de transacción» de BNA+ es idéntico a `e2e_id`; el «N.° comprobante» de Santander es interno y no está en la API (se resuelve a mano con el pago sugerido); la API da la hora en `-04:00`, igual instante que Argentina `-03:00`. Detalle y límites de lo probado en `ENTREGA-Y-CONTINUIDAD.md` (2026-12-15).
+>
+> **Actualización 2026-12-14 (vigente):** el propietario pidió verificar las transferencias sin revisión manual. Se implementó contra la **API de pagos** (`GET /v1/payments/search`), no contra reportes, con lectura del comprobante en el dispositivo (tesseract.js y unpdf, sin IA). La confirmación automática queda **apagada por defecto** (`MERCADOPAGO_AUTO_CONFIRM=off`, «modo sombra»: sugiere y confirma una persona). Antes de encenderla: token real, transferencias de prueba desde distintos bancos para comprobar **qué número del comprobante aparece en la API** (no está verificado; las transferencias desde bancos pueden llegar sin datos del remitente y algunos números ser internos del banco) y un evento completo en modo sombra sin coincidencias equivocadas.
+>
 > **Actualización 2026-12-06:** el propietario decidió no usar la carga de reportes. Se retiró del panel (`/admin/mercadopago` ahora redirige a `/admin`, y se borraron la herramienta, `src/lib/mercadopago/` y sus pruebas). La conciliación es solo manual en «Pedidos». Lo de abajo queda como historia de la evaluación.
 
 Fecha: 2026-11-22 · Estado: **la automatización queda DESACTIVADA; la conciliación manual es la vía oficial.**

@@ -8,9 +8,10 @@ import { Icon } from "./icons";
  * Video de la galería: sin sonido, y SOLO mientras está en pantalla (ahorra datos y batería; fuera de pantalla se pausa).
  * Muestra únicamente los primeros PREVIEW_SECONDS segundos, en bucle; el video completo se ve en Drive (`fullUrl`).
  * Antes de reproducir se ve el cuadro fijo (`poster`) y el video no se descarga (`preload="none"`).
- * Siempre hay un botón visible para pausar o reproducir. Con «reducir movimiento» no arranca solo: se reproduce con el botón.
+ * Tiene botón para pausar o reproducir, salvo con `bare` (portada): ahí va solo el video, en bucle, sin nada encima.
+ * Con «reducir movimiento» no arranca solo: se reproduce con el botón o, en la portada, queda el cuadro fijo.
  */
-export function GalleryVideo({ src, poster, label, fullUrl }: { src: string; poster: string | null; label: string; fullUrl?: string }) {
+export function GalleryVideo({ src, poster, label, fullUrl, bare = false }: { src: string; poster: string | null; label: string; fullUrl?: string; bare?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -75,10 +76,10 @@ export function GalleryVideo({ src, poster, label, fullUrl }: { src: string; pos
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      {failed ? null : <button type="button" className="pin__play" onClick={toggle} aria-pressed={playing} aria-label={playing ? `Pausar: ${label}` : `Reproducir: ${label}`}>
+      {failed || bare ? null : <button type="button" className="pin__play" onClick={toggle} aria-pressed={playing} aria-label={playing ? `Pausar: ${label}` : `Reproducir: ${label}`}>
         <Icon name={playing ? "pause" : "play"} />
       </button>}
-      {fullUrl ? <a className="pin__full" href={fullUrl} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">Ver en Drive</span><span className="sr-only">Ver completo en Drive (se abre en una pestaña nueva)</span></a> : null}
+      {fullUrl && !bare ? <a className="pin__full" href={fullUrl} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">Ver en Drive</span><span className="sr-only">Ver completo en Drive (se abre en una pestaña nueva)</span></a> : null}
     </>
   );
 }

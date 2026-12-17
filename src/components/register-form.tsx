@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { normalizePhone, PHONE_HINT } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/browser";
 import { Check, Field } from "./field";
 import { Icon } from "./icons";
 import { Button } from "./ui";
 
-type Errors = Partial<Record<"name" | "email" | "password" | "form", string>>;
+type Errors = Partial<Record<"name" | "email" | "password" | "phone" | "form", string>>;
 
 /**
  * Registro (REQ-02). Las casillas empiezan vacías. Las versiones aceptadas viajan en el alta y las valida
@@ -28,10 +29,12 @@ export function RegisterForm({ versions, next }: { versions: { privacy: string; 
     const name = String(f.get("name") ?? "").trim();
     const email = String(f.get("email") ?? "").trim();
     const password = String(f.get("password") ?? "");
+    const phone = normalizePhone(String(f.get("phone") ?? ""));
     const next_: Errors = {};
     if (name.length < 2) next_.name = "Escribí tu nombre y apellido.";
     if (!/^\S+@\S+\.\S+$/.test(email)) next_.email = "Revisá el correo: falta el @ o el dominio.";
     if (password.length < 8) next_.password = "Usá al menos 8 caracteres.";
+    if (!phone) next_.phone = "Revisá el número: falta el código de área o sobra algún dígito.";
     setErrors(next_);
     if (Object.keys(next_).length) return;
 
@@ -40,7 +43,7 @@ export function RegisterForm({ versions, next }: { versions: { privacy: string; 
       email,
       password,
       options: {
-        data: { full_name: name, accepted_privacy_version: versions.privacy, accepted_terms_version: versions.terms },
+        data: { full_name: name, phone, accepted_privacy_version: versions.privacy, accepted_terms_version: versions.terms },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     });
@@ -73,6 +76,7 @@ export function RegisterForm({ versions, next }: { versions: { privacy: string; 
       <Field label="Nombre y apellido" name="name" autoComplete="name" error={errors.name} />
       <Field label="Correo electrónico" name="email" type="email" autoComplete="email" error={errors.email} />
       <Field label="Contraseña" name="password" type="password" autoComplete="new-password" hint="Mínimo 8 caracteres." error={errors.password} />
+      <Field label="Celular / WhatsApp" name="phone" type="tel" inputMode="tel" autoComplete="tel" hint={PHONE_HINT} error={errors.phone} />
       <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: ".9rem" }}>
         <legend className="label" style={{ padding: "0 0 .6rem" }}>Para continuar, aceptá:</legend>
         <Check checked={privacy} onChange={(e) => setPrivacy(e.target.checked)}>Leí la <Link href="/privacidad">Política de privacidad</Link> y acepto el tratamiento de mis datos.</Check>

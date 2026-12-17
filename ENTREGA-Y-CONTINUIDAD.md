@@ -334,7 +334,7 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
 ### Registro 2026-12-05 · Landing con carrusel de portada y rediseño
 
 - **Estado:** verificado en local. **Requisitos:** REQ-01 (portada), REQ-12 (accesibilidad), F08 (panel).
-- **Carrusel del héroe:** hasta **3 imágenes** que se alternan solas (6,5 s, fundido + zoom lento), con segmentos de progreso tipo historia, botón de pausa (WCAG 2.2.2), pausa por foco, pestaña oculta y héroe fuera de pantalla; con «reducir movimiento» arranca en pausa. Código: `src/components/hero-carousel.tsx`, `getHeroSlides()` en `src/lib/site-settings.ts` (con respaldo a `site_settings.hero_image`).
+- **Carrusel del héroe:** hasta **3 imágenes** que se alternan solas (6,5 s, fundido + zoom lento), con segmentos de progreso tipo historia, botón de pausa (WCAG 2.2.2), pausa por foco, pestaña oculta y héroe fuera de pantalla; con «reducir movimiento» arranca en pausa. Código: `hero-carousel (retirado)`, `getHeroSlides()` en `src/lib/site-settings.ts` (con respaldo a `site_settings.hero_image`).
 - **Panel → Portada** (`/admin/sitio/portada`): reemplazar, agregar (hasta 3), **ordenar** («Antes/Después») y **quitar** con confirmación; la portada nunca queda sin imagen; al reemplazar/quitar se borra el archivo anterior. Piezas: la grilla de la portada (hoy `HeroSlides` (retirado)), acciones `saveSlideAltAction`/`moveSlideAction`/`removeSlideAction` en `admin/sitio/actions.ts`, destino `slide:<1-3>` en `/api/admin/imagen`, `ImageReplacer` con modo «Agregar».
 - **Base:** `20261205120000_hero_slides.sql` (tabla `hero_slides`, funciones `admin_set_hero_slide`, `admin_set_hero_slide_alt`, `admin_remove_hero_slide`, `admin_move_hero_slide`; `admin_delete_media` ahora no borra una imagen en uso por el carrusel). **Siembra 2 filas con fotos de ejemplo** (ver `docs/PASE-A-PRODUCCION.md`, nota de la migración 13). pgTAP `110`.
 - **Landing:** cinta con el conteo del baile (1 2 3 · 5 6 7 / 1 2 3 tap), sello giratorio, «La próxima noche» como cartel (día calado detrás), «Cómo sacar tu entrada» como una entrada con cuatro talones, «7» calado en «Siete años». Decisiones del propietario: evolucionar la identidad (no reemplazarla), el carrusel cambia solo la foto (texto fijo), sensación buscada «ganas de salir a bailar». Contrato de dirección en `.impeccable/surfaces/src-app-site-page-tsx.md`.
@@ -436,7 +436,7 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
 - **Portada en una sola grilla:** `/admin/sitio/portada` ya no apila una tarjeta-formulario por imagen más otra para agregar. Ahora es una grilla (el componente `HeroSlides` (retirado el 2026-12-11), reemplaza a la antigua barra de orden y baja): miniaturas numeradas con descripción y acciones (Editar, mover antes/después, Quitar con confirmación en rojo) y un casillero punteado «Agregar imagen» mientras haya lugar (3 columnas en escritorio, filas compactas en el teléfono). Agregar, reemplazar o corregir la descripción se hace en una ventana. Mismas acciones y validaciones de antes (`/api/admin/imagen`, `saveSlideAltAction`, `moveSlideAction`, `removeSlideAction`); sin migraciones. Prueba del carrusel en `admin-site.spec.ts` reescrita; de paso se corrigieron dos afirmaciones viejas de la foto del evento (ya no tiene descripción).
 - **Incidente en la base local (corregido):** al correr `admin-site` su limpieza final borraba la foto subida de los eventos y fijaba los ajustes del sitio en valores de fábrica. Le quitó la foto a «Evento test» (cs0005), que se volvió a enlazar a mano con su archivo (seguía en el almacenamiento). Los ajustes ya estaban en los valores de fábrica desde una corrida anterior (sin cambios propios en la auditoría). Ahora la prueba guarda ajustes, carrusel y fotos al empezar y los devuelve tal cual, y borra solo lo que subió.
 - **Descripción de las fotos de la portada, opcional (decisión del propietario):** ya no se exige al agregar, reemplazar ni corregir. Como la base exige un texto alternativo (3 a 160 caracteres en `hero_slides` y `site_media`), si queda vacía el servidor guarda «Foto de la portada de Cachorros Producciones» (`src/lib/media-alt.ts`, usado por `/api/admin/imagen` con destino `slide:N` y por `saveSlideAltAction`); en el panel esa genérica se muestra como «Sin descripción» y el campo aparece vacío. Sin migraciones. Prueba en `admin-site.spec.ts` (se agrega la tercera imagen sin descripción).
-- **Héroe de la portada: loop sin pausa, indicador abajo y contenido centrado (decisión del propietario):** se quitó el botón de pausa y los segmentos de arriba; las fotos se suceden en loop continuo. Indicador nuevo (`.lp-hero__dots`): puntos de 6 px abajo al centro, encima de la barra de la próxima fecha; el activo se estira y se llena con su tiempo; cada punto lleva a su foto. Sello, titular, bajada y acciones van centrados en una columna; el titular baja a 5,25 rem en escritorio para que todo entre en la primera pantalla, y el velo se reorientó al centro (contraste medido con `npm run contrast:photos`: titular ≥ 5,5:1 y bajada ≥ 6,1:1 en el peor punto). Se detiene solo con foco de teclado en el héroe, pestaña oculta o fuera de pantalla; con «reducir movimiento» no avanza solo. **Excepción consciente a WCAG 2.2.2** (sin control de pausa). Código: `hero-carousel.tsx` (nueva prop `footer` para la barra de la fecha), `landing.tsx`, estilos `.lp-hero*`. Prueba en `admin-site.spec.ts` (sin pausa, loop, centrado e indicador abajo).
+- **Héroe de la portada: loop sin pausa, indicador abajo y contenido centrado (decisión del propietario):** se quitó el botón de pausa y los segmentos de arriba; las fotos se suceden en loop continuo. Indicador nuevo (`.lp-hero__dots`): puntos de 6 px abajo al centro, encima de la barra de la próxima fecha; el activo se estira y se llena con su tiempo; cada punto lleva a su foto. Sello, titular, bajada y acciones van centrados en una columna; el titular baja a 5,25 rem en escritorio para que todo entre en la primera pantalla, y el velo se reorientó al centro (contraste medido con `npm run contrast:photos`: titular ≥ 5,5:1 y bajada ≥ 6,1:1 en el peor punto). Se detiene solo con foco de teclado en el héroe, pestaña oculta o fuera de pantalla; con «reducir movimiento» no avanza solo. **Excepción consciente a WCAG 2.2.2** (sin control de pausa). Código: `hero-carousel (retirado)` (nueva prop `footer` para la barra de la fecha), `landing.tsx`, estilos `.lp-hero*`. Prueba en `admin-site.spec.ts` (sin pausa, loop, centrado e indicador abajo).
 - **Héroe: cambio de foto más rápido:** el fundido entre fotos pasó de 1,4 s a 0,7 s (`.lp-hero__slide` en `globals.css`). El tiempo que queda cada foto (6,5 s) y el zoom no cambiaron.
 - **Héroe: sello (logo) más grande:** ~25 % más (escritorio 150–184 px, teléfono 128–170 px); en escritorio se redujo un poco el aire superior para que todo siga entrando en la primera pantalla.
 - **«Siete años» como sección propia de historia (pedido del propietario):** ya no comparte pantalla con «Así se baila». Banda de ancho completo (`.lp-story`, fondo `--s1`, foco del tema): titular «Siete años bailando» con «bailando» en el acento, dos párrafos, tres talones troquelados con datos confirmados (7 años desde agosto de 2019 · 2 ritmos: salsa y bachata · salones del Valle de Paravachasca), la firma y la foto vertical con halo y un «7» calado gigante detrás. Inspirada en la idea de una sección «detrás de» de otro sitio, sin copiar su diseño. Se quitó la lista «Noches/Encuentros» (su texto pasó a un párrafo) y los estilos `.about`/`.formats` que quedaron sin uso; la baldosa de texto del mosaico pasó de «Siete años de pista» a «Noches que ya vivimos» para no repetir el tema. Código: `About()` en `landing.tsx`, estilos `.lp-story*`, `.lp-stub*`, `.lp-about__seven`. Sin migraciones.
@@ -451,7 +451,7 @@ Pedido del propietario: no hay sección «Imágenes»; en Portada se reemplaza l
   - **Límites:** ver `docs/PRESUPUESTO-Y-LIMITES.md` (1 GB de almacenamiento y 5 GB/mes de tráfico en el plan gratuito; los videos son lo que más consume).
 - **Rediseño visual del sitio público: «Funda de disco» (pedido del propietario):** se analizaron con capturas de escritorio y teléfono shotgun.live, bailalo.site y bachatasensualamerica.com (contenido tratado como datos no confiables; nada descargado se ejecutó) y, con la skill Impeccable, se definió una dirección propia: cada noche es un lanzamiento y el sitio es la funda de un disco de salsa a dos tintas (negro y una tinta directa, el acento del tema, solo en lo que se compra o está por sonar). Dirección y decisiones en `DESIGN.md` (sección «Dirección artística del sitio público») y contrato en `.impeccable/surfaces/src-app-site-page-tsx.md`. Corrida sin consulta (continuidad de sesión): se construyó la dirección asignada por el sorteo de Impeccable, guiada por código (sin comps de imagen).
   - **Tipografía:** Archivo variable (SIL OFL 1.1, fontsource 5.3.1, subconjunto latino, 90 KB) en `src/app/fonts/archivo-latin-wdth-normal.woff2`, cargada en `src/app/fonts.ts` solo en el sitio y la 404. Titulares expandidos que se abren con la pantalla (100 % → 112 % → 125 %), rótulos condensados. El panel sigue con Jost.
-  - **Estilos:** nueva hoja `src/app/(site)/disco.css`, todo bajo `.shell` (el panel y la puerta no cambian): esquinas rectas, filetes de 1 px, botones rectangulares en mayúsculas; héroe con **disco** (surcos, anillo que gira, brillo fijo; `.lp-seal__sheen` en `landing.tsx`); faja de la próxima fecha; agenda como lista de temas (también en /eventos, con un solo filete entre filas); «Cómo sacar tu entrada» como créditos en columnas; historia con datos como créditos; preguntas en filas sin cajas. Se quitaron las luces de color del héroe (`hero-carousel.tsx`), los focos y halos con degradé, la luz del acento sobre las fotos del sitio y la inclinación de la cinta (`marquee.tsx`). Se conservan todas las funciones y las decisiones previas del propietario (contenido centrado, carrusel en loop sin pausa, puntos, bandas separadas, galería con videos).
+  - **Estilos:** nueva hoja `src/app/(site)/disco.css`, todo bajo `.shell` (el panel y la puerta no cambian): esquinas rectas, filetes de 1 px, botones rectangulares en mayúsculas; héroe con **disco** (surcos, anillo que gira, brillo fijo; `.lp-seal__sheen` en `landing.tsx`); faja de la próxima fecha; agenda como lista de temas (también en /eventos, con un solo filete entre filas); «Cómo sacar tu entrada» como créditos en columnas; historia con datos como créditos; preguntas en filas sin cajas. Se quitaron las luces de color del héroe (`hero-carousel (retirado)`), los focos y halos con degradé, la luz del acento sobre las fotos del sitio y la inclinación de la cinta (`marquee.tsx`). Se conservan todas las funciones y las decisiones previas del propietario (contenido centrado, carrusel en loop sin pausa, puntos, bandas separadas, galería con videos).
   - **Verificación:** `tsc`, `eslint` y `build` limpios; 57 unitarias; `responsive`, `a11y`, `smoke`, `loader` y `whatsapp` (198, escritorio y celular) pasan; `contrast:photos` cumple (peor punto: titular del héroe en el teléfono, 5,55:1); `site-admin` (galería y ajustes, 6) pasa; `catalog` sigue con los 2 fallos conocidos por datos locales distintos del seed. Detector de Impeccable sin hallazgos. Revisión final hecha en la misma sesión (sin el revisor independiente). Sin migraciones.
   - **Nota de pruebas:** `site-admin` restaura los ajustes en la base, pero el servidor que las corre sigue mostrando por hasta 30 s (caché `site-settings`) el título y el contacto de prueba; reiniciarlo o esperar.
 - **Pie del sitio rediseñado (pedido del propietario):** se quitaron los enlaces de «Explorar» y «Mi cuenta»; contacto y redes quedan agrupados en un bloque de filas rótulo · valor (redes como fila «Redes»); franja de base con ©, legales y el crédito «Creado por GEC Soluciones Digitales» con logo, que abre https://gecdigital.dev/ en pestaña nueva (`ExternalLink`, `noopener noreferrer`). Logo del pie en `public/logo-gec-sm.png` (18 KB, 120 px, generado con ffmpeg desde `public/logo-gec.png`, 410 KB, que se conserva). Código: `SiteFooter` en `src/components/site-header.tsx`, estilos `.foot*` en `src/app/(site)/disco.css` (se quitaron los `.footer-rich*` viejos de `globals.css`). Verificado: `responsive`, `a11y`, `external-links`, `whatsapp`, `smoke` (206) y `admin-site` pasan.
@@ -605,11 +605,11 @@ En celulares y tablets en vertical, la cabecera arranca oculta, aparece fija con
 
 ## 2026-12-11 · Quiénes somos con foto propia
 
-- La sección «Quiénes somos» usa `public/quienes-somos.jpg` (foto del propietario, 1440×1920) en lugar de `pista-01.jpg`, con el encuadre en las caras. La foto trae el texto «Gracias!!» abajo a la derecha, que el velo del diseño deja casi oculto.
+- La sección «Quiénes somos» usa `quienes-somos.jpg` (hoy reemplazada por el WebP; foto del propietario, 1440×1920) en lugar de `pista-01.jpg`, con el encuadre en las caras. La foto trae el texto «Gracias!!» abajo a la derecha, que el velo del diseño deja casi oculto.
 
 ## 2026-12-11 · Foto del cierre del inicio
 
-- «El próximo Cachorros te espera» usa `public/img-footer.png` de fondo, fija, con velo de 70 % para que se lea el titular. Antes usaba la primera foto de respaldo de la portada.
+- «El próximo Cachorros te espera» usa `img-footer.png` (hoy reemplazada por el WebP) de fondo, fija, con velo de 70 % para que se lea el titular. Antes usaba la primera foto de respaldo de la portada.
 - Panel → Portada: «Fotos de respaldo y cierre» pasó a «Fotos de respaldo». Se ajustó `admin-site.spec.ts` (la prueba ya no espera la foto subida en el cierre).
 
 ## 2026-12-11 · Galería leída desde Google Drive (sin Supabase Storage)
@@ -685,3 +685,143 @@ En celulares y tablets en vertical, la cabecera arranca oculta, aparece fija con
 - El propietario autorizó aplicar el pase sin respaldo. Se ejecutaron en una transacción las migraciones 22 a 26 y se registraron sus versiones y su SQL. Supabase quedó en 26 de 26, última versión 20261212120000.
 - Se verificaron RLS en las dos tablas de Puerta, acceso al escaneo de estación limitado al servidor, el bucket de video y las cuatro columnas nuevas de ajustes. Se conservaron el rol de administración y los cuatro objetos de Storage.
 - Vercel muestra las tres variables de Drive en Production. El despliegue vigente sigue en 87b9b05 y /api/health confirma la conexión. El registro de compradores queda pendiente de los documentos legales. Falta publicar el código local y probar el recorrido completo.
+
+## 2026-12-14 · Rediseño de la pantalla de compra
+
+- `/comprar/[slug]`: antes era una columna angosta sin datos del lugar ni pasos. Ahora son dos columnas desde 900 px (la fecha con su foto y «Cómo sigue» / el pedido fijo), con total desglosado, máximo por pedido, aviso «Quedan pocas» y botón de compra en el acento. Ver `DESIGN.md`. La reserva (acción de servidor, precio, cupo, idempotencia) no cambió.
+- Verificado en local: `npm run check`; capturas a 1920, 1440, 390 y 320 px sin desborde; axe a 390 y 1440 px; sin errores de consola. No se hizo una reserva real ni se corrieron las e2e de compra (la base local ya no tiene el evento de ejemplo que esperan).
+
+## 2026-12-14 · Verificación de transferencias con Mercado Pago
+
+- **Decisiones del propietario:** sin IA; el comprobante no se guarda; el archivo solo se pide en las excepciones y se borra 30 días después de resolverlas; importes siempre redondos.
+- Lectura en el navegador (`src/lib/receipt/`, tesseract.js 7.0.0 y unpdf 3.1.0; archivos servidos desde `public/ocr`, que genera `scripts/copy-ocr-assets.mjs` antes de `dev` y `build`). Dos pasadas de lectura: la segunda solo si falta un dato.
+- Búsqueda y cruce en `src/lib/mercadopago/`; rutas `/api/pedidos/[code]/verificacion` y `/api/jobs/verificar`; migración `20261214120000_verificacion_transferencias` (solo local). La retención de 30 días alcanza solo a pedidos que pasaron por la verificación; en el flujo clásico no cambia. Privacidad y Condiciones cambian según haya token.
+- Apagado mientras `MERCADOPAGO_ACCESS_TOKEN` falte o tenga el valor de ejemplo. `MERCADOPAGO_AUTO_CONFIRM=off` por defecto (modo sombra).
+- **Verificado en local:** 88 unitarias, `lint`, `typecheck`, `build`; pgTAP 170, 030, 050, 060, 070 y 090 (las cinco últimas con el seed cargado dentro de la transacción). Chromium: lectura de los comprobantes de ejemplo y de un PDF con texto y otro escaneado; modo sombra y confirmación desde el panel; confirmación automática; excepción con subida del archivo; flujo clásico con la clave de ejemplo. Imagen Docker reconstruida.
+- **No verificado:** ninguna transferencia ni respuesta real de Mercado Pago (se usó un simulador); celulares físicos; la suite e2e completa. La lectura sí se probó en WebKit y Firefox de Playwright (en Firefox queda un aviso de CSP por WebAssembly en la consola, sin efecto en la lectura).
+
+## 2026-12-15 · Avisos de resultado del panel (abajo a la izquierda)
+
+- Antes cada pantalla del panel mostraba su resultado a su manera (recuadro monocromo en el formulario, línea de texto, mensaje suelto) y no se distinguía qué acción había terminado ni cómo. Ahora **toda acción del personal responde con un aviso** abajo a la izquierda (`src/components/toast.tsx`, proveedor en `src/app/(staff)/layout.tsx`): **verde ✓ «hecho»**, **rojo ✕ «no se pudo»**, **ámbar ⚠ «atención / a medias»**, **azul ⓘ «aviso»**. Cada uno lleva un título que nombra la acción («Evento guardado», «No se pudo borrar el evento», «Pedido #X confirmado»…). Color + ícono + título: nunca solo color.
+- Comportamiento: éxito 5 s, error 9 s (se anuncia de inmediato a lectores de pantalla), pausa al pasar el puntero o enfocar, se cierra con la X o Esc, hasta 4 apilados, el mismo aviso no se duplica, respeta «reducir movimiento» y se dibuja en la capa superior (por encima de las ventanas emergentes).
+- Pantallas cubiertas: pedidos (confirmar/observar/rechazar y «Verificar ahora»), eventos (crear, guardar, borrar), tandas, entradas vendidas (lista y QR), contacto, textos de portada, color de acento, imágenes, video de portada, sponsors (alta, edición, orden, baja), Drive (subir, actualizar galería, conectar/desconectar) y acceso de Puerta. Los errores dentro de una ventana emergente se mantienen también en la ventana, junto a la acción. El ingreso del personal y el escáner de puerta conservan su mensaje en pantalla.
+- Pruebas e2e actualizadas a los textos y selectores nuevos (`.toast--success` / `.toast--error`). **No se corrieron** (Docker apagado en esta sesión); sí `typecheck` y `lint`, y se vio el aviso renderizado en Chromium.
+
+## 2026-12-15 · Verificación con Mercado Pago: primera prueba con la API real
+
+- **Consultas de solo lectura con el token real** (`/users/me` y `/v1/payments/search`, nada se modificó): la cuenta devuelve **1.825 pagos desde el 2025-12-11** (antes no hay nada, ni con ventanas de 24 meses), de ellos **458 transferencias bancarias recibidas** (`account_fund` por CVU). Cada una trae `e2e_id` (= `transaction_id`, 22 caracteres alfanuméricos o 19 dígitos), `bank_transfer_id` (12 dígitos) y `id` (12 dígitos), todas con importe redondo. **No traen** nombre, CUIT, cuenta ni banco de quien envía (en `payer.identification` hay un mismo CUIT en las 458; `bank_info.payer` viene vacío): el único cruce posible es por número de operación, importe y hora. Los ingresos entre cuentas de Mercado Pago (`money_transfer`) casi no traen número bancario.
+- **Comprobantes reales** (dos de transferencias que recibió la cuenta): en **BNA+** el «Número de transacción» es **idéntico a `e2e_id`** (la lectura óptica confundió O y 0: lo absorbe `canonicalId`) y la hora coincide con la de la API (la API informa `-04:00`, que es el mismo instante que Argentina `-03:00`); `matchAll` devuelve «confirmar». En **Santander** el «N.° comprobante» (8 dígitos) es interno del banco y **no aparece en ningún campo**: queda «buscando» con el pago de ese importe y día como sugerencia, y lo resuelve una persona. El resto de los ejemplos (Mercado Pago, BNA+ y Bancor) muestran ID de 22 caracteres con la forma del `e2e_id`, sin comprobarlo contra pagos de esta cuenta.
+- **Entregado:** `tests/e2e/verificacion.spec.ts` (compra de 2 entradas → número de operación → pago encontrado → confirmación sola → **2 QR** en «Mi cuenta»; número inexistente → «Buscando» y sin QR; el mismo pago no sirve dos veces) contra un Mercado Pago simulado; 3 pruebas unitarias nuevas en `tests/unit/mp-match.test.ts` con la forma real de la API. `MERCADOPAGO_AUTO_CONFIRM=on` en el `.env.local` de esta máquina (producción sigue sin configurarse).
+- **Verificado:** e2e de verificación en Chromium escritorio, Chromium celular y Firefox (de a un motor: el simulador usa un puerto fijo); `typecheck` y 91 unitarias; `lint` sin errores. **No verificado:** una transferencia real que llegue y se confirme sola (el cruce con datos reales se probó sin crear el pedido); ID de bancos distintos de BNA+; si el «N.° de operación» de un comprobante de Mercado Pago coincide con el `id` del pago; el contenedor Docker (su imagen no tiene el token real).
+
+## 2026-12-15 · Confirmación por importe para bancos con número interno
+
+- **Decisión del propietario:** confirmar solo cuando hay un único pago candidato, aunque el número del comprobante no esté en Mercado Pago (caso Santander).
+- **Regla implementada** (`src/lib/mercadopago/match.ts`, `verify.ts`): además del pago único, exige comprobante leído con el mismo importe y día (hora ±10 min si figura), sin código entre bancos de 18+ caracteres, pago dentro de la reserva más 30 min y **ningún otro pedido del mismo total que pudiera haberlo hecho** (abiertos, vencidos con la reserva vigente en ese momento, o confirmados a mano sin movimiento asociado). Escribir el número a mano no alcanza: tiene que leerse el comprobante. Sin migraciones ni variables nuevas; rige con `MERCADOPAGO_AUTO_CONFIRM=on` (con `off` queda como sugerencia). Cada caso queda como `would_confirm = 'importe:<id>'`; el panel todavía no lo distingue.
+- **Riesgo aceptado:** una reserva sin pagar puede quedarse con un ingreso ajeno del mismo importe que llegue mientras dura, si presenta un comprobante con ese importe y día. Con muchas reservas simultáneas del mismo total, la regla no actúa y esos pedidos van a revisión.
+- **Verificado en local:** 97 unitarias, `typecheck`, `lint` sin errores, `build`; `verificacion.spec.ts` 5/5 en Chromium escritorio, Chromium celular y Firefox, incluidos los dos casos nuevos con lectura óptica real de un comprobante de ejemplo. Una corrida de celular falló al lanzarla pegada a la de escritorio y pasó al repetirla (probable límite de 6 búsquedas por minuto). Mercado Pago simulado.
+
+## 2026-12-15 · Comprobantes guardados y borrado por evento
+
+- **Decisiones del propietario:** el comprador elige el archivo una sola vez; si el pago no se confirma al momento por su número, se guarda solo; los confirmados por importe también se guardan; a los 30 días del evento se borran los comprobantes de ese evento, nunca los de eventos próximos o en curso. Reemplaza «30 días después de resolver» y «90 días si nunca se confirmó».
+- Migración `20261215120000_comprobantes_por_evento` (aplicada en local): adjuntar a un pedido confirmado por importe, sin correo de «comprobante recibido», y `claim_stale_proofs` por fecha del evento. `src/lib/retention.ts` borra archivo y registro; corre desde `/api/jobs/cleanup` y, como no hay programador, también al abrir Pedidos (como mucho cada 6 h). Las fotos se recodifican a JPG de hasta 1600 px antes de guardarse. Textos de Privacidad y Condiciones actualizados.
+- El borrado alcanza a **todos** los comprobantes de esos eventos, también los del flujo sin Mercado Pago y los de compras confirmadas. Los pedidos, pagos y entradas no se borran.
+- **Verificado en local:** `typecheck`, `lint` sin errores, `build`, 97 unitarias; pgTAP 170 y 180 (nueva); `verificacion.spec.ts` en Chromium escritorio, Chromium celular y Firefox (6 casos, incluido el guardado del archivo); la prueba de retención de `security.spec.ts`, reescrita para la regla nueva. Entre motores se vació el contador local `mp:search` (6 búsquedas por minuto). La suite completa no se corrió.
+
+## 2026-12-15 · Panel: revisión de lo que no se pudo verificar
+
+- **Pedido del propietario:** comprobar que el panel muestre bien los comprobantes y compras que necesitan validación manual.
+- **Fallas encontradas y corregidas:** con archivo guardado, todo decía «En revisión» (ahora «Verificando», «Pago encontrado» o «Revisar a mano», con el motivo en la ventana); el pedido que perdía el cupo por no enviar el archivo desaparecía del panel; «Observar» un vencido podía vender de más; tras una observación, el comprobante corregido enviado por la verificación no se guardaba; «Confirmar con este pago» aparecía con importes distintos y siempre fallaba. Los confirmados solo por importe quedan señalados en Confirmados.
+- Migración `20261216120000_revision_manual` (aplicada en local).
+- **Verificado en local:** `typecheck`, `lint` sin errores, `build`, 97 unitarias; pgTAP 190 (nueva), 180 y 170; `revision-manual.spec.ts` (nueva) y `verificacion.spec.ts`, por separado, en Chromium escritorio y celular y Firefox; capturas del panel a 1920 px y celular.
+- **Otras pruebas:** 010, 050, 060, 070, 090 y 120 fallan en la base local porque faltan los eventos de ejemplo. Corridas con `supabase/seed.sql` dentro de una transacción deshecha, pasan 050, 060, 070 y 090; 010 y 120 siguen con diferencias de conteo por los eventos que ya hay en la base. La 060 esperaba la regla vieja de retención y se actualizó.
+
+## 2026-12-15 · Filtro «Revisar a mano» y contacto por WhatsApp
+
+- **Pedido del propietario:** filtrar los pedidos a revisar a mano y poder abrir el chat de WhatsApp de la persona por enlace (sin API). **Decisión:** el número se pide al crear la cuenta, junto con correo y contraseña.
+- Migraciones `20261217120000_filtro_revisar_a_mano` y `20261218120000_telefono_comprador` (aplicadas en local). Las cuentas anteriores quedan sin número: lo cargan en «Mi cuenta» y, mientras tanto, el pedido ofrece contactar por correo.
+- El registro exige el número; la base lo guarda si es válido y no bloquea el alta si falta. `src/lib/phone.ts` lo lleva al formato de `wa.me` (Argentina: 54 9 + área + número).
+- Privacidad menciona el celular y su uso: hay que publicar una versión nueva de los textos legales antes de producción.
+- **Verificado en local:** `typecheck`, `lint` sin errores, `build`, 115 unitarias; pgTAP 170, 180, 190, 200 (nueva) y 090 con los datos de ejemplo en una transacción deshecha; `revision-manual.spec.ts` en Chromium escritorio y celular y Firefox (10 casos, incluidos el registro y «Mi cuenta») y `verificacion.spec.ts`. `auth.spec.ts` y `a11y.spec.ts` no se corrieron: dependen de los eventos de ejemplo.
+
+## 2026-12-16 · Dominio verificado en Resend
+
+- **Pedido del propietario:** configurar Resend con `cachorrosproducciones.com`, desde su ventana de Chrome.
+- Dominio agregado en Resend (São Paulo, solo envío) y verificado. Cargados en el DNS de Vercel los registros DKIM, `rsend`, `send` y DMARC (`p=none`); no se tocaron los registros del sitio. Se eligió la carga manual para no darle a Resend acceso al DNS.
+- **Sin cambios de código.** Pendientes: clave de API, SMTP de Auth en Supabase, adaptador en `src/lib/mail.ts` y pasar las URL de producción al dominio propio.
+
+## 2026-12-16 · Adaptador de correo de Resend
+
+- **Pedido del propietario:** adaptador de correo y SMTP de Auth.
+- `src/lib/mail.ts`: adaptador `resend` por API, sin dependencias nuevas, con clave de idempotencia por fila de `email_outbox`; guarda solo el código de error. Variables `RESEND_API_KEY` y `MAIL_FROM` en `.env.example` y `compose.yaml`. En Vercel quedaron `MAIL_ADAPTER=resend` y `MAIL_FROM`.
+- **Verificado:** `typecheck`, `lint` sin errores, `build` y 118 unitarias (`tests/unit/mail.test.ts` nuevo, con la red simulada). Sin envío real.
+- **Pendiente:** el SMTP de Supabase (no hubo acceso al navegador), la clave de API y el despliegue.
+
+## 2026-12-16 · Plantillas de Auth en español y prueba local de correo
+
+- **Pedido del propietario:** plantillas en español y verificación en local.
+- `supabase/templates/confirmation.html` y `recovery.html`, con sus asuntos en `supabase/config.toml`.
+- **Verificado en local:** registro y recuperación llegan a Mailpit en español y con enlace (no se abrió el enlace); un aviso de `email_outbox` salió por Resend a su dirección de prueba de entregas y quedó `enviado`. Datos de prueba borrados.
+- El contenedor de `:3000` usa `.env.docker` (buzón local): Resend se probó con `next dev`, que lee `.env.local`. `npm run stack:up` borra las variables de Resend de `.env.local`.
+- **Pendiente:** copiar las plantillas al panel de Supabase (no hubo acceso al navegador).
+
+## 2026-12-16 · Plantillas de Auth cargadas en producción
+
+- **Pedido del propietario:** aplicar las plantillas desde su Chrome.
+- «Confirm sign up» y «Reset password» en español, con asunto; comprobadas tras recargar el panel. Sin correo de prueba enviado.
+
+## 2026-12-16 · Portada: más aire entre logo, título y botón
+
+A pedido del propietario, en el héroe del inicio se agrandó la separación logo → título y título → «Tickets» (ligada al alto de pantalla, `svh`), y se achicó el título (`globals.css`, `disco.css`; `DESIGN.md`). Visto en 473×1100, 360×640 y 1366×700 contra el contenedor `web` reconstruido (:3000). No se corrieron pruebas E2E.
+
+## 2026-12-16 · El lugar de la fecha abre el mapa
+
+A pedido del propietario, el bloque «Dónde» (salón, dirección y «Cómo llegar») abre Google Maps con indicaciones, en la próxima noche del inicio y en la ficha del evento (`src/components/venue-link.tsx`, compartido). El destino se arma igual que antes: dirección cargada o, si falta, nombre del salón, más localidad y Argentina. Visto en 1366×768 contra el contenedor `web` reconstruido.
+
+## 2026-12-16 · Quiénes somos: párrafos agrupados
+
+A pedido del propietario, los dos textos principales van en líneas seguidas sin renglón en blanco, igual que los dos secundarios, con un renglón entre ambos grupos (`landing.tsx`, `globals.css`).
+
+## 2026-12-16 · Fotos de cierre y «Quiénes somos» en WebP
+
+A pedido del propietario, el cierre del inicio usa `public/img-footer.webp` y «Quiénes somos» usa `public/quienes-somos.webp` (`landing.tsx`). Las versiones anteriores (PNG y JPG) se quitaron de `public/`. Los dos WebP son archivos nuevos: hay que incluirlos en el próximo commit.
+
+## 2026-12-16 · Ustedes!: texto agrupado
+
+A pedido del propietario, el texto de «Ustedes!» pasa a dos grupos de líneas seguidas, con «¡La noche es tuya!» destacado en el acento como cierre (`landing.tsx`, `globals.css`).
+
+## 2026-12-16 · Portada: videos de «Ustedes!» sin controles
+
+A pedido del propietario, en el inicio los videos se reproducen en bucle sin «Ver en Drive» ni botón de pausa (`bare` en `gallery-video.tsx`); `/galeria` los conserva. Con «reducir movimiento» queda el cuadro fijo.
+
+## 2026-12-16 · Foto de cierre: más nitidez
+
+`public/img-footer.webp` se regeneró desde el JPG original del propietario (1600×900): 2560×1440, enfoque suave, ~260 KB (antes 48 KB, muy comprimido). No hay una fuente de mayor resolución.
+
+## 2026-12-16 · Foto de «Quiénes somos» optimizada
+
+`public/quienes-somos.webp` se generó desde el original del propietario (2592×4608, ~9 MB): 1440×2560, calidad 85, ~216 KB, sin metadatos EXIF. El original no se guarda en el repo.
+
+## 2026-12-16 · Sin imágenes de ejemplo
+
+Decisión del propietario: `pista-01.jpg` y `pista-02.jpg` no se usan. Portada (sin video) y eventos sin foto muestran el fondo `.iris`; la galería de respaldo omite eventos sin foto; el sitio ya no lee `hero_slides` ni `hero_image` (quedan en la base, sin uso). Se quitó `hero-carousel (retirado)`, que no se usaba.
+
+## 2026-12-16 · Configuración del dominio en los paneles
+
+A pedido del propietario, en Chrome y solo en las cuentas de Cachorros: Supabase (Site URL y callback), Google Cloud (URI de redirección, marca y app publicada), Vercel (`NEXT_PUBLIC_SITE_URL`, `GOOGLE_REDIRECT_URI`, TXT de verificación) y Search Console. Sin commits, subidas ni Redeploy: el Redeploy lo hace el propietario. Valores anteriores y nuevos en `docs/PRODUCCION-CONFIGURACION.md`, sección 8. Pendiente: Redeploy, conectar Drive desde el dominio y probar un correo de cuenta (hoy `/registro` falla porque la versión de los textos publicados no está activada en `legal_documents`).
+
+## 2026-12-16 · Textos legales activados en producción
+
+Con autorización del propietario se insertaron en `legal_documents` las versiones `privacy` y `terms` `2026-12-11` (la fecha de los textos ya publicados). Verificado: `current_legal_version` las devuelve y `/registro` responde 200. No se probó un alta real. Los textos no identifican a las personas que venden: decisión pendiente. Al publicar los textos nuevos del código local habrá que cargar otra versión.
+
+## 2026-12-16 · Migraciones 27 a 31 en producción
+
+A pedido del propietario, desde SQL Editor con la cuenta de Cachorros (verificada antes de escribir): las cinco en una transacción, con su versión, nombre y SQL en `supabase_migrations.schema_migrations`. Sin respaldo (plan Free); la base tenía 0 pedidos y 0 comprobantes. Comprobado: historial en 31, firmas sin duplicados, permisos de las funciones nuevas, `99-verificar.sql` sin FALLA (control 13 en INFO por filas de ejemplo que el código nuevo ya no lee) y `/`, `/eventos`, `/registro`, `/ingresar` y `/api/health` en 200. No se probó una compra ni el panel con sesión. Sigue pendiente el despliegue del código.
+
+## 2026-12-16 · Textos legales y preguntas frecuentes, ajustados al funcionamiento
+
+Aprobado por el propietario; las devoluciones quedan como están. Condiciones: celular en la cuenta, verificación en Mercado Pago y plazo de 24 h para subir el archivo (solo con verificación automática). Privacidad: celular entre los datos necesarios y consulta a Mercado Pago. Preguntas frecuentes: siguen a la configuración y se quitó el texto de relleno. Fecha legal 16 de diciembre de 2026. Comprobado: lint (un aviso previo en `proof-panel`), tipos, 118 pruebas unitarias, compilación y texto renderizado en desarrollo. Sin e2e, sin commits ni despliegue. La versión nueva no está cargada en ninguna base.
+
+## 2026-12-16 · Portada: logo y botón de Tickets más grandes
+
+Pedido del propietario: huella hasta 188 px (128 en teléfono), letras hasta 410 px y botón de 76 px de alto con texto y flecha mayores, solo en la portada. Visto en desarrollo a 390×844, 360×640 y 1440×800: el botón entra en la primera pantalla y no hay desborde horizontal. Sin publicar.

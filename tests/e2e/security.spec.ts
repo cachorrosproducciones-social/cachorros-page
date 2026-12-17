@@ -111,27 +111,32 @@ test.describe("orígenes y límites de frecuencia", () => {
 });
 
 test.describe("mantenimiento programado", () => {
-  test("la retención borra comprobantes de pedidos nunca confirmados y conserva los de los confirmados", async ({ request }) => {
-    const { adminClient, clientAs, confirmedOrder, jobsSecret } = await import("../helpers/local");
-    const [buyer, payer, buyer2] = await Promise.all([createUser(), createUser({ role: "payments" }), createUser()]);
+  test("la retención borra los comprobantes de eventos terminados hace más de 30 días y ninguno de los próximos", async ({ request }) => {
+    const { adminClient, clientAs, confirmedOrder, createTestEvent, dropTestEvent, jobsSecret } = await import("../helpers/local");
+    const [buyer, payer] = await Promise.all([createUser(), createUser({ role: "payments" })]);
+    const [past, upcoming] = await Promise.all([createTestEvent({ quota: 5 }), createTestEvent({ quota: 5 })]);
     try {
-      // Pedido rechazado con comprobante viejo + pedido confirmado con comprobante viejo.
-      const rejected = await reserveAs(buyer);
-      const db = await clientAs(buyer);
-      await db.rpc("attach_payment_proof", { p_order_id: rejected.id, p_storage_path: `${rejected.id}/viejo.png`, p_mime_type: "image/png", p_size_bytes: 10 });
-      expect((await (await clientAs(payer)).rpc("reconcile_order", { p_order_id: rejected.id, p_decision: "rechazar", p_reason: "No coincide con ningún movimiento" })).error).toBeNull();
-      const kept = await confirmedOrder(buyer2, payer);
-      await adminClient().from("payment_proofs").update({ created_at: new Date(Date.now() - 200 * 86400_000).toISOString() }).in("order_id", [rejected.id, kept.id]);
+      // En cada evento un pedido confirmado con comprobante viejo: lo que decide es la fecha del EVENTO.
+      const proofOf = async (slug: string) => {
+        const order = await confirmedOrder(buyer, payer, { slug });
+        const { data } = await adminClient().from("payment_proofs").update({ created_at: new Date(Date.now() - 200 * 86400_000).toISOString() }).eq("order_id", order.id).select("id");
+        expect(data).toHaveLength(1);
+        return order.id;
+      };
+      const finished = await proofOf(past.slug);
+      const pending = await reserveAs(buyer, upcoming.slug);
+      await (await clientAs(buyer)).rpc("attach_payment_proof", { p_order_id: pending.id, p_storage_path: `${pending.id}/proximo.png`, p_mime_type: "image/png", p_size_bytes: 10 });
+      await adminClient().from("events").update({ starts_at: new Date(Date.now() - 31 * 86400_000).toISOString() }).eq("id", past.eventId);
 
       const res = await request.post("/api/jobs/cleanup", { headers: { Authorization: `Bearer ${jobsSecret()}` } });
       expect(res.status()).toBe(200);
-      const body = await res.json();
-      expect(body.proofsDeleted).toBeGreaterThanOrEqual(1);
-      expect((await adminClient().from("payment_proofs").select("id").eq("order_id", rejected.id)).data).toHaveLength(0);
-      expect((await adminClient().from("payment_proofs").select("id").eq("order_id", kept.id)).data).toHaveLength(1); // confirmado: se conserva
+      expect((await res.json()).proofsDeleted).toBeGreaterThanOrEqual(1);
+      expect((await adminClient().from("payment_proofs").select("id").eq("order_id", finished)).data).toHaveLength(0);
+      expect((await adminClient().from("payment_proofs").select("id").eq("order_id", pending.id)).data).toHaveLength(1); // evento próximo: se conserva
       expect((await adminClient().from("audit_log").select("id").eq("action", "comprobante_eliminado_por_retencion")).data!.length).toBeGreaterThanOrEqual(1);
     } finally {
-      await Promise.all([deleteUser(buyer.id), deleteUser(payer.id), deleteUser(buyer2.id)]);
+      await Promise.all([dropTestEvent(past.eventId), dropTestEvent(upcoming.eventId)]);
+      await Promise.all([deleteUser(buyer.id), deleteUser(payer.id)]);
     }
   });
 

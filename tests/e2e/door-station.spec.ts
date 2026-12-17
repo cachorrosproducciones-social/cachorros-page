@@ -25,7 +25,7 @@ test("puerta ingresa sin correo, escanea solo su evento y pierde la sesión al d
     await page.getByLabel("Fecha habilitada").selectOption(own.eventId);
     await page.getByLabel("Nueva clave de Puerta").fill(password);
     await page.getByRole("button", { name: "Guardar acceso" }).click();
-    await expect(page.getByText("Acceso de Puerta habilitado.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Acceso de Puerta habilitado", { exact: true })).toBeVisible();
     configured = true;
 
     const context = await browser.newContext();
@@ -73,7 +73,7 @@ test("puerta ingresa sin correo, escanea solo su evento y pierde la sesión al d
       await login(password);
       await expect(station.getByRole("button", { name: "Validar código" })).toBeVisible();
       await page.getByRole("button", { name: "Desactivar acceso" }).click();
-      await expect(page.getByText("Acceso de Puerta desactivado.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Acceso de Puerta desactivado", { exact: true })).toBeVisible();
       await scan(order.tickets[0]!.code, "No se pudo validar");
       await station.reload();
       await expect(station.getByLabel("Usuario o correo electrónico")).toBeVisible();

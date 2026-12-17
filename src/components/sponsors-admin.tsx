@@ -7,10 +7,10 @@ import { MAX_SPONSOR_NAME, MAX_SPONSOR_URL, normalizeSponsorName, normalizeSpons
 import { Check, Field } from "./field";
 import { Icon } from "./icons";
 import { ConfirmDialog, Modal } from "./modal";
+import { useToast } from "./toast";
 import { Button } from "./ui";
 
 export interface AdminSponsor { id: string; position: number; src: string | null; name: string | null; showName: boolean; url: string | null }
-type Msg = { text: string } | null;
 type Editing = { sponsor: AdminSponsor | null } | null;
 
 const HINT = "Se muestra sobre fondo oscuro: usá la versión clara o a color del logo (uno negro no se ve), en PNG transparente, de al menos 400 px de ancho. JPG, PNG o WebP, hasta 5 MB.";
@@ -27,22 +27,22 @@ export function SponsorsAdmin({ sponsors, max }: { sponsors: AdminSponsor[]; max
   const router = useRouter();
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<AdminSponsor | null>(null);
-  const [msg, setMsg] = useState<Msg>(null);
+  const toast = useToast();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const count = sponsors.length;
 
-  function run(fn: () => Promise<{ ok: boolean; error?: string }>, done?: string) {
-    setError(null); setMsg(null);
+  function run(fn: () => Promise<{ ok: boolean; error?: string }>, doneTitle: string, doneText: string, failTitle: string) {
+    setError(null);
     start(async () => {
       const res = await fn();
-      if (!res.ok) { setError(res.error ?? "No pudimos completar el cambio. Probá de nuevo."); return; }
+      if (!res.ok) { const m = res.error ?? "No pudimos completar el cambio. Probá de nuevo."; setError(m); toast.error(m, { title: failTitle }); return; }
       setRemoving(null);
-      if (done) setMsg({ text: done });
+      toast.success(doneText, { title: doneTitle });
       router.refresh();
     });
   }
-  const open = (sponsor: AdminSponsor | null) => { setMsg(null); setError(null); setEditing({ sponsor }); };
+  const open = (sponsor: AdminSponsor | null) => { setError(null); setEditing({ sponsor }); };
 
   return (
     <section className="stack" aria-labelledby="t-sponsors">
@@ -50,8 +50,6 @@ export function SponsorsAdmin({ sponsors, max }: { sponsors: AdminSponsor[]; max
         <h2 id="t-sponsors" className="h-ui">Sponsors <span className="mute">· {count} de {max}</span></h2>
         <p className="small mute">{HINT}</p>
       </div>
-      {msg ? <div role="status" className="alert"><Icon name="ok" width={26} height={26} /><div>{msg.text}</div></div> : null}
-      {error && !removing ? <p role="alert" className="err"><Icon name="warn" />{error}</p> : null}
 
       <ul className="slides slides--logos" aria-label="Sponsors, en el orden en que aparecen">
         {sponsors.map((s) => (
@@ -78,14 +76,14 @@ export function SponsorsAdmin({ sponsors, max }: { sponsors: AdminSponsor[]; max
                 <button type="button" className="iconbtn" disabled={pending} aria-haspopup="dialog" aria-label={`Editar ${label(s)}`} title="Editar" onClick={() => open(s)}><Icon name="edit" /></button>
                 {s.position > 1 ? (
                   <button type="button" className="iconbtn" disabled={pending} aria-label={`Mover ${label(s)} antes`} title="Mover antes"
-                    onClick={() => run(() => moveSponsorAction(s.id, -1))}><Icon name="back" /></button>
+                    onClick={() => run(() => moveSponsorAction(s.id, -1), "Orden actualizado", `${label(s)} sube un lugar en la tira.`, "No se pudo mover el sponsor")}><Icon name="back" /></button>
                 ) : <span className="slot" aria-hidden="true" />}
                 {s.position < count ? (
                   <button type="button" className="iconbtn" disabled={pending} aria-label={`Mover ${label(s)} después`} title="Mover después"
-                    onClick={() => run(() => moveSponsorAction(s.id, 1))}><Icon name="arrow" /></button>
+                    onClick={() => run(() => moveSponsorAction(s.id, 1), "Orden actualizado", `${label(s)} baja un lugar en la tira.`, "No se pudo mover el sponsor")}><Icon name="arrow" /></button>
                 ) : <span className="slot" aria-hidden="true" />}
                 <button type="button" className="iconbtn" disabled={pending} aria-haspopup="dialog" aria-label={`Quitar ${label(s)}`} title="Quitar"
-                  onClick={() => { setMsg(null); setError(null); setRemoving(s); }}><Icon name="trash" /></button>
+                  onClick={() => { setError(null); setRemoving(s); }}><Icon name="trash" /></button>
               </div>
             </div>
           </li>
@@ -105,11 +103,11 @@ export function SponsorsAdmin({ sponsors, max }: { sponsors: AdminSponsor[]; max
       {editing ? (
         <SponsorEditor key={editing.sponsor?.id ?? "nuevo"} sponsor={editing.sponsor} next={count + 1}
           onClose={() => setEditing(null)}
-          onDone={(text) => { setEditing(null); setMsg({ text }); router.refresh(); }} />
+          onDone={(title, text) => { setEditing(null); toast.success(text, { title }); router.refresh(); }} />
       ) : null}
       {removing ? (
         <ConfirmDialog danger title={`¿Quitar ${label(removing)}?`} confirmLabel="Quitar sponsor"
-          onConfirm={() => run(() => removeSponsorAction(removing.id), `${label(removing)} quitado.`)}
+          onConfirm={() => run(() => removeSponsorAction(removing.id), "Sponsor quitado", `${label(removing)} ya no aparece en el sitio.`, "No se pudo quitar el sponsor")}
           onClose={() => { if (!pending) { setRemoving(null); setError(null); } }} busy={pending} error={error}>
           <p>Deja de verse en la página de inicio y su logo se borra. No se puede deshacer. Los demás se reordenan solos.</p>
         </ConfirmDialog>
@@ -120,7 +118,7 @@ export function SponsorsAdmin({ sponsors, max }: { sponsors: AdminSponsor[]; max
 
 /** Ventana para agregar un sponsor o editar uno: logo y nombre (al menos uno de los dos), si el nombre se muestra y un único enlace. */
 function SponsorEditor({ sponsor, next, onClose, onDone }: {
-  sponsor: AdminSponsor | null; next: number; onClose: () => void; onDone: (text: string) => void;
+  sponsor: AdminSponsor | null; next: number; onClose: () => void; onDone: (title: string, text: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -130,6 +128,7 @@ function SponsorEditor({ sponsor, next, onClose, onDone }: {
   const [showName, setShowName] = useState(sponsor?.showName ?? true);
   const [url, setUrl] = useState(sponsor?.url ?? "");
   const [errors, setErrors] = useState<{ file?: string; name?: string; url?: string }>({});
+  const toast = useToast();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const urlRef = useRef<string | null>(null);
@@ -162,7 +161,7 @@ function SponsorEditor({ sponsor, next, onClose, onDone }: {
     else if (!keepsLogo && !n.name) { next.name = NEEDS_ONE; next.file = NEEDS_ONE; }
     if (!u.ok) next.url = u.error;
     setErrors(next);
-    if (next.file || next.name || next.url) return;
+    if (next.file || next.name || next.url) { toast.warning(next.name ?? next.file ?? next.url ?? "Revisá los campos marcados.", { title: "Revisá el formulario" }); return; }
 
     setBusy(true);
     try {
@@ -175,10 +174,10 @@ function SponsorEditor({ sponsor, next, onClose, onDone }: {
       body.set("url", u.ok ? u.url ?? "" : "");
       const res = await fetch("/api/admin/sponsor", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) { setError(data.error ?? "No pudimos guardar el sponsor. Probá de nuevo."); return; }
-      onDone(sponsor ? "Sponsor actualizado. El sitio ya muestra los cambios." : "Sponsor agregado. Ya aparece en la página de inicio.");
+      if (!res.ok) { const m = data.error ?? "No pudimos guardar el sponsor. Probá de nuevo."; setError(m); toast.error(m, { title: "No se pudo guardar el sponsor" }); return; }
+      if (sponsor) onDone("Sponsor actualizado", "El sitio ya muestra los cambios."); else onDone("Sponsor agregado", "Ya aparece en la página de inicio.");
     } catch {
-      setError("No hay conexión. Probá de nuevo cuando vuelva la señal.");
+      setError("No hay conexión. Probá de nuevo cuando vuelva la señal."); toast.error("No hay conexión. Probá de nuevo cuando vuelva la señal.", { title: "Sin conexión" });
     } finally { setBusy(false); }
   }
 

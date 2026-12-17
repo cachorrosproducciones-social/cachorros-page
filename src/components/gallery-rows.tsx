@@ -33,7 +33,7 @@ export function GalleryRows({ items, label, sizes = "(min-width:900px) 30vw, 60v
             return (
               <div key={it.id} role="listitem" className={`pin__item pin__item--${it.kind}`} style={style}>
                 {it.kind === "video" ? (
-                  <GalleryVideo src={it.src} poster={it.poster} label={it.alt} fullUrl={it.fullUrl} />
+                  <GalleryVideo src={it.src} poster={it.poster} label={it.alt} bare />
                 ) : (
                   <Image className="pin__media" src={it.src} alt={it.alt} fill unoptimized sizes={sizes} style={{ objectFit: "cover" }} />
                 )}
