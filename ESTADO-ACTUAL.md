@@ -2,7 +2,7 @@
 
 > **Si llegás acá desde otro chat u otra IA: leé este archivo primero, entero.** Es una *foto* de cómo está el proyecto hoy. El *historial* (qué se hizo y cuándo) está en [`ENTREGA-Y-CONTINUIDAD.md`](ENTREGA-Y-CONTINUIDAD.md).
 >
-> **Última actualización:** 2026-12-18 · **Última verificación contra el código y las pruebas:** 2026-12-14 (sección 6).
+> **Última actualización:** 2026-12-22 · **Última verificación contra el código y las pruebas:** 2026-12-14 (sección 6).
 
 ## ⚠ Esta documentación está VIVA: actualizala a medida que trabajes
 
@@ -199,6 +199,8 @@ docker compose --env-file .env.docker up -d --build web
 
 **Compartir cada entrada (2026-12-19, pedido del propietario):** en «Mi cuenta» cada entrada ya era un QR propio (un ticket por unidad, un solo uso); ahora cada una tiene su botón «Compartir esta entrada» (`src/components/share-ticket.tsx`, dentro de `TicketCard`). Arma una imagen con evento, fecha, el QR y «Entrada N de M · Sirve para un solo ingreso» y la manda con la Web Share API (menú nativo: WhatsApp, Instagram, Mensajes…); si el navegador no puede compartir archivos (computadora) la descarga. Sin cambios en la base ni en el servidor. Verificado con Playwright en Chromium escritorio y celular (`tests/e2e/tickets.spec.ts`, 2 pruebas nuevas, con el menú de compartir simulado) y a ojo con una captura de la imagen generada. **No probado en un teléfono real** (WhatsApp/Instagram reales, Safari en iPhone): el menú lo dibuja el sistema operativo.
 
+**Respuesta a clics y esperas (2026-12-22):** barra de progreso global, enlace marcado y contenido atenuado (`nav-feedback.tsx`, todo del lado del navegador; **no** usar el archivo loading de Next en `/admin` ni `/puerta`: rompe redirecciones y 404) y botones con `aria-busy`. Primer cambio visible: ~630 ms → <15 ms. Sin e2e ni WebKit/Firefox todavía; pendiente la parte de servidor (dos `getUser()` por pedido). Detalle en `ENTREGA-Y-CONTINUIDAD.md`. **Auditoría de producción (2026-12-22):** causa principal de la espera = función en Virginia y base en Oregón; se movió la función a `pdx1` (`vercel.json` y panel de Vercel), el proxy usa `getClaims()` y `requireStaff`/Pedidos paralelizan consultas. Ver `docs/AUDITORIA-PRODUCCION-2026-12-22.md`.
+
 ## 7. Cuentas y datos locales
 
 - **Desde 2026-12-18 la cuenta de administración local es la cuenta REAL de producción** (la misma persona/correo; contraseña propia de local, independiente de producción). `admin@cachorros.test` y los compradores de prueba se borraron. Los roles del equipo **no se asignan desde el panel** (no hay pantalla): se otorgan por SQL con `supabase/prod/02-primer-admin.sql` sobre una cuenta ya registrada y confirmada. `DEV_ADMIN_*` en `.env.local` ya no corresponde a una cuenta existente: **no corras `npm run dev:users`** (volvería a crear las cuentas demo). `npm run dev:clean-buyers` borra todo lo que no sea admin, incluida cualquier cuenta de comprador de prueba que hayas registrado.
@@ -229,6 +231,7 @@ docker compose --env-file .env.docker up -d --build web
 | [`CALIDAD-Y-DESPLIEGUE.md`](CALIDAD-Y-DESPLIEGUE.md) | Matriz de pruebas, seguridad, Docker y criterios de lanzamiento. |
 | [`README-LOCAL.md`](README-LOCAL.md) | Entorno local paso a paso. |
 | [`docs/SEGURIDAD-CHECKLIST.md`](docs/SEGURIDAD-CHECKLIST.md) | Controles de seguridad: estado y pendientes. |
+| [`docs/AUDITORIA-PRODUCCION-2026-12-22.md`](docs/AUDITORIA-PRODUCCION-2026-12-22.md) | Auditoría de rendimiento y UX de producción (mediciones, hallazgos y plan por pasos). |
 | [`docs/DECISION-REQ10.md`](docs/DECISION-REQ10.md) · [`docs/PRESUPUESTO-Y-LIMITES.md`](docs/PRESUPUESTO-Y-LIMITES.md) · [`docs/ANALISIS-LANDING.md`](docs/ANALISIS-LANDING.md) | Decisiones y mediciones puntuales. |
 | [`design/`](design/DISENO.md) | Propuesta de diseño F01 (prototipo, capturas, licencias). |
 | `AGENTS.md` / `CLAUDE.md` | Instrucciones para agentes de IA (apuntan a este archivo). |

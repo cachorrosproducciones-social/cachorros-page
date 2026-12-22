@@ -5,7 +5,7 @@ import { cookieNameFor, publishableKey, serverUrl, STAFF_PATHS } from "@/lib/sup
 /**
  * Dos tareas por pedido (Next 16: `proxy` reemplaza a `middleware`):
  *  1. Política de seguridad de contenido (CSP) con un nonce NUEVO por pedido: ningún script en línea corre sin él.
- *  2. En las rutas con sesión, refrescar la sesión de Supabase y reescribir las cookies.
+ *  2. En las rutas con sesión, refrescar la sesión de Supabase (getClaims: sin viaje a Auth cuando la firma es asimétrica) y reescribir las cookies.
  * No decide acceso: eso lo hace cada ruta con getUser().
  */
 
@@ -65,7 +65,9 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    await supabase.auth.getUser(); // valida y, si hace falta, refresca el token
+    // Refresca el token si está por vencer (getSession interno) y verifica la firma. Con claves de firma asimétricas (ES256, el caso
+    // de producción) es local y sin red; con clave simétrica cae a getUser. El proxy no decide acceso: cada pantalla valida con getUser().
+    await supabase.auth.getClaims();
   }
 
   response.headers.set("Content-Security-Policy", csp);

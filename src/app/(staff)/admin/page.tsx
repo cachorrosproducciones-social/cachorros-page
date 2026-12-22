@@ -6,6 +6,7 @@ import { OrdersWorkspace, type CheckRow, type OrderRow, type Section } from "@/c
 import { StaffSide } from "@/components/staff-side";
 import { Pager } from "@/components/pager";
 import { requireStaff } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { PAGE_SIZE as PAGE } from "@/lib/paging";
 import { allow } from "@/lib/rate-limit";
 import { purgeOldProofs } from "@/lib/retention";
@@ -53,9 +54,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const page = Math.max(1, Number.parseInt(sp.p ?? "1", 10) || 1);
 
   // Administración y pagos. Sin sesión → ingreso del personal; con sesión sin rol → 404.
+  // La limpieza de pedidos vencidos corre EN PARALELO con la validación de sesión y roles (un viaje menos); las lecturas esperan a las dos.
+  const expiring = createClient("staff").then((c) => c.rpc("expire_stale_orders")).catch(() => undefined);
   const { supabase, roles } = await requireStaff("/admin", ["admin", "payments"]);
   after(async () => { if (await allow("proofs:purge", 1, 6 * 3_600_000)) await purgeOldProofs(); });
-  await supabase.rpc("expire_stale_orders");
+  await expiring;
   const common = { p_search: q || undefined, p_event: evento || undefined, p_from: desde || undefined, p_to: hasta || undefined };
   const [list, counts, events] = await Promise.all([
     supabase.rpc("staff_orders", { p_section: seccion, ...common, p_status: estado || undefined, p_sort: orden || undefined, p_limit: PAGE, p_offset: (page - 1) * PAGE }),

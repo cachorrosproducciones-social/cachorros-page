@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import type { Database } from "./database.types";
-import { getStaffUser, getUser } from "./supabase/server";
+import { createClient, getStaffUser, getUser } from "./supabase/server";
 
 /** Solo rutas internas relativas: evita redirecciones abiertas (`//evil.com`, `https://…`, `\\evil`). */
 export function safeNext(next: string | null | undefined, fallback = "/cuenta"): string {
@@ -38,9 +38,14 @@ type StaffRole = Database["public"]["Enums"]["staff_role"];
  * Sin sesión → ingreso del personal (/admin/ingresar); con sesión pero sin permiso → 404 (no se revela que la superficie existe).
  */
 export async function requireStaff(nextPath: string, roles: StaffRole[], eventId?: string) {
-  const { supabase, user } = await getStaffUser();
+  // La validación de la sesión (Auth) y la lectura de roles (base, con RLS) van EN PARALELO: son dos viajes independientes y antes se
+  // hacían uno tras otro. Cliente aparte para los roles: el cliente de Auth toma un cerrojo mientras valida y serializaría la consulta.
+  // La decisión sigue siendo la misma: sin usuario validado se redirige, ignorando lo que haya devuelto la lectura de roles.
+  const [{ supabase, user }, { data, error }] = await Promise.all([
+    getStaffUser(),
+    createClient("staff").then((c) => c.from("staff_roles").select("role, event_id")),
+  ]);
   if (!user) redirect(staffLoginUrl(nextPath));
-  const { data, error } = await supabase.from("staff_roles").select("role, event_id");
   if (error) throw new Error(`No se pudieron leer los roles: ${error.message}`);
   const allowed = (data ?? []).some((r) => roles.includes(r.role) && (r.event_id === null || eventId === undefined || r.event_id === eventId));
   // Quien solo tiene la puerta no tiene panel: su lugar de trabajo es /puerta.

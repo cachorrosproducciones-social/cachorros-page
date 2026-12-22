@@ -1,6 +1,6 @@
 # Producción · configuración de referencia (Supabase, Vercel, Google y demás)
 
-> **Última actualización:** 2026-12-16 (dominio y correo). El 2026-12-12 se verificaron despliegue, historial de migraciones, URLs de Auth y variables de Vercel desde Chrome.
+> **Última actualización:** 2026-12-22 (región de las funciones); 2026-12-16 (dominio y correo). El 2026-12-12 se verificaron despliegue, historial de migraciones, URLs de Auth y variables de Vercel desde Chrome.
 > **DOCUMENTO VIVO.** Es la *foto* de cómo está configurado producción. Cada vez que cambies algo en un panel (Supabase, Vercel, Google Cloud, correo, dominio), anotalo acá en el mismo momento.
 > - Qué falta hacer: [`PENDIENTES-PRODUCCION.md`](PENDIENTES-PRODUCCION.md).
 > - Cómo se hace un pase (migraciones, respaldo, verificación): [`PASE-A-PRODUCCION.md`](PASE-A-PRODUCCION.md).
@@ -87,6 +87,7 @@ El callback está acotado a los enlaces con `next` que usa el código para confi
 | Framework | Next.js (detectado) |
 | Repositorio | `cachorrosproducciones-social/cachorros-page`, rama de producción `main`: **cada push a `main` despliega solo** |
 | Dominios | `www.cachorrosproducciones.com` (principal; `cachorrosproducciones.com` redirige con 308), `cachorros-page.vercel.app`, `cachorros-page-cachorrosproducciones-social.vercel.app`, `cachorros-page-git-main-cachorrosproducciones-social.vercel.app` |
+| Región de las funciones | **`pdx1` (Portland, `us-west-2`)** desde el 2026-12-22: la misma región que la base de Supabase (`us-west-2`). Antes `iad1` (Virginia): cada consulta cruzaba el continente. Fijada en el panel (Settings → Functions → Function Region; Hobby permite una sola) **y** en `vercel.json` (`regions`). Si se cambia la región de la base, cambiar también esta. |
 | Protección de acceso (Vercel Authentication) | **Desactivada** el 2026-12-07 a pedido del propietario: la web es pública. Sin protección con contraseña ni por IP. |
 | Último despliegue verificado | Visto el 2026-12-16: commit `831fc05` («Modificaciones diseño», 2026-12-12), Production. **Todavía no toma las variables cambiadas el 2026-12-16**: falta el Redeploy (lo hace el propietario). |
 
