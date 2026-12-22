@@ -80,6 +80,7 @@ async function readDriveGallery(): Promise<DriveGallery> {
         event: live ? { title: live.title, slug: live.slug, startsAt: live.startsAt } : null,
         folder: g.folder?.name ?? null,
         driveId: f.id,
+        folderUrl: folderUrl(g.folder?.id ?? cfg.folderId),
         fullUrl: fileUrl(f.id),
       });
     }

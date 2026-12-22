@@ -24,7 +24,7 @@ type Props = {
 
 /** Selección y reserva. El precio, el cupo y el vencimiento los fija el servidor (Postgres): acá solo se propone una cantidad. */
 export function CheckoutFlow({ event, eventId, batchId, batchLabel, unitCents, maxQty, available }: Props) {
-  const [qty, setQty] = useState(Math.min(2, maxQty));
+  const [qty, setQty] = useState(Math.min(1, maxQty));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const key = useRef(newKey());

@@ -48,10 +48,27 @@ export default async function OrderPage({ params }: Props) {
     : null;
 
   return (
-    <div className="page" style={{ maxWidth: 640 }}>
-      <h1 className="display d-l">Pedido #{order.code}</h1>
-      <OrderStatusBadge status={status} late={order.late} />
+    <div className="page order">
+      <header className="order__head">
+        <div>
+          <p className="order__eyebrow">Pedido</p>
+          <h1 className="order__code">#{order.code}</h1>
+        </div>
+        <OrderStatusBadge status={status} late={order.late} />
+      </header>
 
+      <aside className="order__summary" aria-label="Resumen del pedido">
+        <p className="order__eyebrow">Tu evento</p>
+        <h2 className="order__event">{ev?.title ?? "—"}</h2>
+        {ev ? <p className="order__when"><Icon name="cal" width={18} height={18} />{eventLong(ev.starts_at)}</p> : null}
+        <dl className="order__lines">
+          <div><dt>Entradas</dt><dd>{qty} × {items[0] ? formatArs(items[0].unit_price_cents) : ""}</dd></div>
+          <div className="order__total"><dt>Total</dt><dd className="num">{formatArs(order.total_cents)}</dd></div>
+        </dl>
+        {anyProof ? <a className="link order__proof" href={`/api/admin/comprobante/${order.code}`} target="_blank" rel="noopener noreferrer"><Icon name="receipt" width={18} height={18} />Ver el comprobante que subiste</a> : null}
+      </aside>
+
+      <div className="order__main">
       {status === "reservado" ? (
         <>
           <ReservationTimer expiresAt={order.expires_at} />
@@ -66,22 +83,22 @@ export default async function OrderPage({ params }: Props) {
 
       {verifying && check?.state === "buscando" ? (
         <>
-          <div role="status" className="alert"><Icon name="wait" width={26} height={26} /><div><b>Buscando tu transferencia.</b> {hasProof ? "Guardamos tu comprobante. " : ""}Puede tardar unos minutos. Podés cerrar la página: tu cupo queda reservado. Todavía no hay QR.</div></div>
+          <div role="status" className="alert alert--live"><span className="spinner" aria-hidden="true" /><div><b>Buscando tu transferencia.</b> {hasProof ? "Guardamos tu comprobante. " : ""}Puede tardar unos minutos. Podés cerrar la página: tu cupo queda reservado. Todavía no hay QR.</div></div>
           <VerificationWatcher code={order.code} state={check.state} />
         </>
       ) : null}
       {verifying && check?.state === "sugerido" ? (
-        <div role="status" className="alert"><Icon name="wait" width={26} height={26} /><div><b>Encontramos tu transferencia.</b> Producción la está confirmando. Todavía no hay QR.</div></div>
+        <div role="status" className="alert alert--live"><span className="spinner" aria-hidden="true" /><div><b>Encontramos tu transferencia.</b> Producción la está confirmando. Todavía no hay QR.</div></div>
       ) : null}
       {verifying && check?.state === "excepcion" && hasProof ? (
-        <div role="status" className="alert"><Icon name="wait" width={26} height={26} /><div><b>Lo revisa una persona.</b> Guardamos tu comprobante y tu cupo queda reservado. Te avisamos por correo. Todavía no hay QR.</div></div>
+        <div role="status" className="alert alert--live"><span className="spinner" aria-hidden="true" /><div><b>Lo revisa una persona.</b> Guardamos tu comprobante y tu cupo queda reservado. Te avisamos por correo. Todavía no hay QR.</div></div>
       ) : null}
       {needsFile ? (
         <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div><b>No pudimos verificar el pago automáticamente.</b> Subí el archivo del comprobante{deadline && status === "en_revision" ? ` antes del ${deadline} h: si no llega, las entradas vuelven a la venta` : ""}. Lo revisa una persona.</div></div>
       ) : null}
 
       {status === "en_revision" && !verifying ? (
-        <div role="status" className="alert"><Icon name="wait" width={26} height={26} /><div><b>Comprobante recibido.</b> Estamos verificando tu transferencia. {order.late ? "Lo recibimos después del vencimiento y todavía había cupo: lo estamos revisando. " : ""}Te avisamos por correo apenas esté listo. Todavía no hay QR.</div></div>
+        <div role="status" className="alert alert--live"><span className="spinner" aria-hidden="true" /><div><b>Comprobante recibido.</b> Estamos verificando tu transferencia. {order.late ? "Lo recibimos después del vencimiento y todavía había cupo: lo estamos revisando. " : ""}Te avisamos por correo apenas esté listo. Todavía no hay QR.</div></div>
       ) : null}
 
       {status === "observado" ? (
@@ -96,7 +113,7 @@ export default async function OrderPage({ params }: Props) {
         <div role="alert" className="alert"><Icon name="no" width={26} height={26} /><div><b>{status === "rechazado" ? "No pudimos confirmar el pago." : status === "cancelado" ? "Este pedido se canceló." : "Este pedido se devolvió."}</b> {lastDecision?.reason ?? ""}</div></div>
       ) : null}
 
-      <OrderTimeline status={status} hasProof={anyProof || (automatic && check !== null)} automatic={automatic} />
+      <OrderTimeline status={status} hasProof={anyProof || (automatic && check !== null)} automatic={automatic} live={status === "en_revision"} />
 
       {canRead && !needsFile ? <ReceiptVerifier code={order.code} totalCents={order.total_cents} retry={check !== null} /> : null}
       {canUpload ? <ProofUploader code={order.code} retry={status === "observado" || hasProof} /> : null}
@@ -108,16 +125,10 @@ export default async function OrderPage({ params }: Props) {
         </details>
       ) : null}
 
-      <dl className="facts" style={{ margin: 0 }}>
-        <div><dt>Evento</dt><dd>{ev?.title ?? "—"}</dd></div>
-        {ev ? <div><dt>Cuándo</dt><dd>{eventLong(ev.starts_at)}</dd></div> : null}
-        <div><dt>Entradas</dt><dd>{qty} × {items[0] ? formatArs(items[0].unit_price_cents) : ""}</dd></div>
-        <div><dt>Total</dt><dd className="num">{formatArs(order.total_cents)}</dd></div>
-      </dl>
-      {anyProof ? <p className="small"><a className="link" href={`/api/admin/comprobante/${order.code}`} target="_blank" rel="noopener noreferrer">Ver el comprobante que subiste</a></p> : null}
       {status === "confirmado" ? <LinkButton href="/cuenta/entradas" block icon="tix" prefetch={false}>Ver mis entradas</LinkButton> : null}
       {status === "reservado" || status === "vencido" ? <CancelOrder orderId={order.id} code={order.code} /> : null}
       <LinkButton href="/cuenta" variant="ghost" block>Volver a mi cuenta</LinkButton>
+      </div>
     </div>
   );
 }

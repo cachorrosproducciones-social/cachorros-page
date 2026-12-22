@@ -1,12 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatArs } from "@/lib/format";
 import type { ReceiptData } from "@/lib/receipt/parse";
 import { Icon } from "./icons";
 import { keepReceipt } from "./keep-receipt";
-import { Button } from "./ui";
 import { useReceiptReader } from "./use-receipt-reader";
 
 /** Resumen de lo leído, para que la persona lo controle antes de enviar. */
@@ -33,31 +32,49 @@ function ReceiptSummary({ data, totalCents }: { data: ReceiptData; totalCents: n
 export function ReceiptVerifier({ code, totalCents, retry = false }: { code: string; totalCents: number; retry?: boolean }) {
   const router = useRouter();
   const { data, reading, progress, failed, read } = useReceiptReader();
-  const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const number = typed.trim();
+  const [auto, setAuto] = useState(false);
+  const [unread, setUnread] = useState(false);
+  const busy = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function send() {
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  /** Elegido el archivo: se lee y, si se obtuvo algo, se verifica solo unos segundos después (sin que la persona toque nada). */
+  async function pick(f: File) {
+    if (timer.current) clearTimeout(timer.current);
+    setError(null);
+    setUnread(false);
+    const result = await read(f);
+    if (!result || !(result.operationIds.length || result.amountCents)) { setUnread(true); return; }
+    setAuto(true);
+    timer.current = setTimeout(() => { void send(result, f); }, 2500);
+  }
+
+  async function send(d: ReceiptData, f: File) {
+    if (busy.current) return;
+    busy.current = true;
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    setAuto(false);
     setError(null);
     setSending(true);
-    // Si la persona corrigió el número, va primero; los leídos acompañan.
-    const operationIds = [...new Set([number, ...(data?.operationIds ?? [])].filter(Boolean))].slice(0, 6);
+    const operationIds = [...new Set(d.operationIds.filter(Boolean))].slice(0, 6);
     try {
       const res = await fetch(`/api/pedidos/${code}/verificacion`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ operationIds, amountCents: data?.amountCents ?? null, date: data?.date ?? null, source: data ? "lectura" : "manual" }),
+        body: JSON.stringify({ operationIds, amountCents: d.amountCents ?? null, date: d.date ?? null, source: "lectura" }),
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string; keepFile?: boolean };
       if (!res.ok) { setError(body.error ?? "No pudimos verificar el pago. Probá de nuevo."); return; }
       // Si la subida falla, la pantalla del pedido ofrece adjuntarlo a mano.
-      if (file && body.keepFile) await keepReceipt(code, file, operationIds[0]);
+      if (body.keepFile) await keepReceipt(code, f, operationIds[0]);
       router.refresh();
     } catch {
       setError("No hay conexión. Probá de nuevo cuando vuelva la señal.");
     } finally {
+      busy.current = false;
       setSending(false);
     }
   }
@@ -69,7 +86,7 @@ export function ReceiptVerifier({ code, totalCents, retry = false }: { code: str
       <div className="drop">
         <Icon name="up" width={32} height={32} />
         <label htmlFor="lectura" className="btn btn--sm" style={{ cursor: "pointer" }}>Elegir comprobante</label>
-        <input id="lectura" className="sr" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={reading || sending} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); void read(f); } e.target.value = ""; }} />
+        <input id="lectura" className="sr" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={reading || sending} onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ""; }} />
         <span className="small mute">La primera lectura puede tardar unos segundos.</span>
       </div>
       {reading ? (
@@ -78,15 +95,12 @@ export function ReceiptVerifier({ code, totalCents, retry = false }: { code: str
           <div className="progress" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
         </div>
       ) : null}
-      {failed ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>No pudimos leer ese archivo. Escribí el número de operación acá abajo.</div></div> : null}
+      {failed || unread ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>No pudimos leer ese archivo. Probá con otra foto o con el PDF del comprobante, bien enfocado y completo.</div></div> : null}
       {data ? <ReceiptSummary data={data} totalCents={totalCents} /> : null}
-      <div className="field">
-        <label htmlFor="numero">Número de operación {data?.operationIds.length ? <span className="mute">(completalo solo si se leyó mal)</span> : null}</label>
-        <input id="numero" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={sending} autoComplete="off" spellCheck={false} maxLength={40} aria-describedby="numero-h" />
-        <span id="numero-h" className="hint">Figura en tu comprobante como «número de operación», «COELSA ID» o «número de transacción».</span>
-      </div>
       {error ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{error}</div></div> : null}
-      <Button block disabled={reading || sending || (!data && !number)} onClick={send}>{sending ? "Verificando…" : "Verificar mi pago"}</Button>
+      {sending || auto ? (
+        <div role="status" className="verifying"><span className="spinner" aria-hidden="true" /><span>{sending ? "Verificando tu pago… no cierres esta pantalla." : "Comprobante leído. Verificando tu pago automáticamente…"}</span></div>
+      ) : null}
     </div>
   );
 }

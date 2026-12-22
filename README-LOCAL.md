@@ -73,6 +73,8 @@ Desde F03 `supabase/seed.sql` carga un catálogo ficticio (3 fechas publicadas, 
 npm run dev:users   # crea el comprador («Mis entradas») y el admin (panel de producción), solo local
 ```
 
+**Nota (2026-12-18):** en esta máquina la cuenta de administración local ya es la cuenta real y las demo se borraron; `DEV_*` quedó sin cuenta asociada y no conviene correr `dev:users`. Roles del equipo: por SQL, `supabase/prod/02-primer-admin.sql` (no hay pantalla).
+
 **Credenciales:** el script las guarda en `.env.local` (git-ignorado, fuera de la imagen de Docker, solo tu máquina) como `DEV_BUYER_EMAIL` / `DEV_BUYER_PASSWORD` y `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`. Las contraseñas se generan al azar la primera vez y **no se imprimen**; `stack:up` conserva las variables `DEV_*` al regenerar el archivo. Las cuentas se pierden con `stack:reset-db` (se vuelven a crear con `dev:users`, con las mismas credenciales). Nada de esto se promueve a remoto: en producción las cuentas de producción se crean a nombre de Cachorros.
 
 ```bash
@@ -106,7 +108,7 @@ La cámara del navegador exige HTTPS fuera de `localhost`. Para probar el escane
 
 ## Correo y límites locales
 
-Todo el correo de Auth llega a Mailpit (<http://127.0.0.1:59324>). En `supabase/config.toml` los límites de envío y de intentos están **muy altos solo para pruebas**; en producción se definen en el panel y con SMTP propio (F07).
+El correo de Auth sale por Resend (real); con `npm run stack:mail -- mailpit` llega a Mailpit (<http://127.0.0.1:59324>). En `supabase/config.toml` los límites de envío y de intentos están **muy altos solo para pruebas**; en producción se definen en el panel y con SMTP propio (F07).
 
 ## Pagos, comprobantes y panel (F04)
 
@@ -117,9 +119,10 @@ Todo el correo de Auth llega a Mailpit (<http://127.0.0.1:59324>). En `supabase/
 ## Entradas, puerta y correo (F05)
 
 - Recorrido manual completo: `npm run dev:users`; **comprador@cachorros.test** reserva y sube un comprobante; el **admin** (`DEV_ADMIN_*`) concilia en `/admin` (y devuelve en `/admin/pedidos`); el comprador ve sus QR en `/cuenta/entradas`; **puerta@cachorros.test** valida en `/puerta/noche-de-salsa-y-bachata` (copiá el código desde la base o usá la cámara de otro dispositivo).
-- Todos los correos (Auth y avisos de compra) llegan a Mailpit: <http://127.0.0.1:59324>. Los avisos usan `MAIL_ADAPTER=mailpit`; sin proveedor real (`none`) fallan de forma explícita y quedan como `fallido` en la tabla `email_outbox` (el panel ya no tiene sección «Correos»).
+- **Desde 2026-12-18 el correo es real** (como producción): Auth sale por Resend (`[auth.email.smtp]` de `supabase/config.toml`, con `RESEND_API_KEY` de `.env.local`) y los avisos usan `MAIL_ADAPTER=resend`. Para volver al buzón local (pruebas automáticas): `npm run stack:mail -- mailpit` (Mailpit: <http://127.0.0.1:59324>) y `npm run stack:mail -- resend` para volver. Con `MAIL_ADAPTER=mailpit`/`none`: sin proveedor real (`none`) fallan de forma explícita y quedan como `fallido` en la tabla `email_outbox` (el panel ya no tiene sección «Correos»).
+- Cuenta de puerta local: `npm run dev:door` crea **puerta@cachorros.test** (clave aleatoria en `.env.local`, `DEV_DOOR_PASSWORD`) con el rol Puerta global. Ingresa por <http://127.0.0.1:3000/puerta>: inicio, escáner a pantalla completa (`/puerta/escanear`) y lista de entradas (`/puerta/lista`). Para ver la lista hace falta un evento con entradas emitidas.
 - Cámara: el navegador exige HTTPS fuera de `localhost`/`127.0.0.1`. Para probar con un celular físico hace falta un túnel o certificado local de confianza (no configurado). `BarcodeDetector` existe en Chrome/Android; en Safari y Firefox queda la entrada manual.
-- Programador de correo: `POST /api/jobs/emails` con `Authorization: Bearer $JOBS_SECRET` (el valor local está en `.env.local`).
+- Programador de correo: `POST /api/jobs/emails` con `Authorization: Bearer $JOBS_SECRET` (el valor local está en `.env.local`). Para probar que un pago se verifica con la pantalla cerrada: `npm run jobs:tick` (cada minuto pregunta con `GET /api/jobs/verificar` si hay algo pendiente y solo entonces llama a `verificar` y `emails`; `-- --once` hace una sola pasada; requiere reconstruir el contenedor web tras cambiar código).
 
 ## Panel de administración (F08)
 
@@ -130,7 +133,7 @@ Entrá como admin (`DEV_ADMIN_*` en `.env.local`) por <http://127.0.0.1:3000/adm
 `/admin/drive` (solo administración): crear carpetas dentro de «Cachorros Producciones», subir fotos y videos (hasta 5 GB, directo del navegador a Google) y abrirlos en Drive.
 
 1. En `.env.local`, guardá el archivo con `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REDIRECT_URI=http://localhost:3000/api/admin/drive/callback` (la misma dirección que figura en el cliente OAuth de Google).
-2. `npm run stack:up`. Conserva las líneas `DEV_*`, `GOOGLE_*` y `MP_*`, genera `GOOGLE_TOKEN_KEY` si falta y las pasa al contenedor.
+2. `npm run stack:up`. Conserva las líneas `DEV_*`, `GOOGLE_*`, `MP_*`/`MERCADOPAGO_*`, `PAYMENT_*`, `MAIL_*` y `RESEND_*` de `.env.local`, genera `GOOGLE_TOKEN_KEY` si falta y deriva `.env.docker` de `.env.local` (el contenedor ve lo mismo que el host). Si solo cambiaste `.env.local`: `npm run stack:sync-env` y reconstruí con `docker compose --env-file .env.docker up -d --build web`.
 3. Entrá como admin por <http://localhost:3000/admin/ingresar> (**localhost**, no 127.0.0.1: la sesión es por dirección) y en «Archivos en Drive» tocá **Conectar Drive**.
 
 **«Acceso bloqueado: … no completó el proceso de verificación de Google» (Error 403: access_denied).** No es un fallo del código: la app de Google Cloud está en modo **Prueba** y la cuenta con la que se conecta no figura como usuario de prueba. En [Google Cloud Console](https://console.cloud.google.com/) → el proyecto del cliente OAuth → **Google Auth Platform → Público** (antes «Pantalla de consentimiento de OAuth»): o se agrega la cuenta en **Usuarios de prueba**, o se toca **Publicar app** para pasarla a **En producción**. Como `drive.file` no es un permiso sensible, publicarla no exige la verificación de Google. Ojo: en modo Prueba la autorización vence a los 7 días y hay que volver a conectar; para el uso real, publicarla.

@@ -23,7 +23,7 @@ export function GalleryGrid({ items, label, sizes = "(min-width:1200px) 25vw, (m
       {items.map((it, i) => (
         <li key={it.id} className={`pin__item pin__item--${it.kind}`} style={{ aspectRatio: String(ratio(it.width, it.height)) } as CSSProperties}>
           {it.kind === "video" ? (
-            <GalleryVideo src={it.src} poster={it.poster} label={it.alt} fullUrl={it.fullUrl} />
+            <GalleryVideo src={it.src} poster={it.poster} label={it.alt} />
           ) : (
             <Image className="pin__media" src={it.src} alt={it.alt} fill unoptimized sizes={sizes} style={{ objectFit: "cover" }} />
           )}

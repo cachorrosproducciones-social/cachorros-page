@@ -51,27 +51,39 @@ test("puerta ingresa sin correo, escanea solo su evento y pierde la sesión al d
       await station.goto("/admin");
       await expect(station).toHaveURL(/\/admin\/ingresar/);
       await station.goto("/puerta");
+      // la estación solo escanea: ve el acceso al escáner y no la lista de compradores
+      await expect(station.getByRole("link", { name: /Escanear entradas/ })).toBeVisible();
+      await expect(station.getByRole("link", { name: /Lista de entradas/ })).toHaveCount(0);
+      await station.goto("/puerta/lista");
+      await expect(station).toHaveURL(/\/puerta$/);
+      await station.getByRole("link", { name: /Escanear entradas/ }).click();
+      await expect(station).toHaveURL(/\/puerta\/escanear/);
 
       const scan = async (code: string, outcome: string) => {
-        await station.getByLabel("O ingresá el código a mano").fill(code);
-        await station.getByRole("button", { name: "Validar código" }).click();
-        await expect(station.getByRole("heading", { name: outcome })).toBeVisible();
+        const field = station.getByLabel("Código de la entrada");
+        if (!(await field.isVisible())) await station.getByRole("button", { name: "Escribir código a mano" }).click();
+        await field.fill(code);
+        await station.getByRole("button", { name: "Validar", exact: true }).click();
+        await expect(station.getByRole("heading", { level: 1, name: outcome })).toBeVisible();
       };
-      await scan(outside.tickets[0]!.code, "Es de otra fecha");
-      await station.getByRole("button", { name: "Entendido" }).click();
-      await scan(order.tickets[0]!.code, "Entrada válida");
+      await scan(outside.tickets[0]!.code, "No puede pasar");
       await station.getByRole("button", { name: "Siguiente" }).click();
-      await expect(station.getByText(/Ingresaron 1 de 1/)).toBeVisible();
-      await scan(order.tickets[0]!.code, "QR ya usado");
+      await scan(order.tickets[0]!.code, "Puede pasar");
+      await station.getByRole("button", { name: "Siguiente" }).click();
+      await expect(station.getByRole("status", { name: "Ingresaron 1 de 1" })).toBeVisible();
+      await scan(order.tickets[0]!.code, "Entrada ya usada");
       const { data: scans } = await adminClient().from("scans").select("station_username, operator_id").eq("event_id", own.eventId);
       expect(scans).toHaveLength(3);
       expect(scans?.every((row) => row.station_username === "puerta" && !row.operator_id)).toBe(true);
 
+      await station.getByRole("button", { name: "Siguiente" }).click();
+      await station.getByRole("link", { name: "Salir" }).click();
       await station.getByRole("button", { name: "Cerrar sesión" }).click();
       await expect(station.getByLabel("Usuario o correo electrónico")).toBeVisible();
       expect((await context.cookies()).some((entry) => entry.name === "cachorros-door-session")).toBe(false);
       await login(password);
-      await expect(station.getByRole("button", { name: "Validar código" })).toBeVisible();
+      await station.getByRole("link", { name: /Escanear entradas/ }).click();
+      await expect(station.getByRole("region", { name: "Escáner de entradas" })).toBeVisible();
       await page.getByRole("button", { name: "Desactivar acceso" }).click();
       await expect(page.getByText("Acceso de Puerta desactivado", { exact: true })).toBeVisible();
       await scan(order.tickets[0]!.code, "No se pudo validar");

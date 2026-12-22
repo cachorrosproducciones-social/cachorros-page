@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Orquesta el stack local: Supabase (CLI) + Next.js (Compose). Funciona en Windows, macOS y Linux.
-// Uso: node scripts/stack.mjs <up|down|status|health|reset-db [--yes]>
+// Uso: node scripts/stack.mjs <up|down|status|health|sync-env|mail <resend|mailpit>|reset-db [--yes]>
 // Solo local: no toca ningún proyecto remoto. Nunca imprime claves.
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { envExtras } from "./env-keep.mjs";
+import { dockerEnv, envExtras, envValue, withoutOverridden } from "./env-keep.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const ENV_LOCAL = path.join(root, ".env.local"); // Next.js en el host (npm run dev)
@@ -14,7 +14,7 @@ const ENV_DOCKER = path.join(root, ".env.docker"); // Compose (Next en contenedo
 const DB_CONTAINER = "supabase_db_cachorros-local";
 const WEB_PORT = process.env.WEB_PORT ?? "3000";
 const sh = (cmd, args, opts = {}) => spawnSync(cmd, args, { cwd: root, shell: true, encoding: "utf8", ...opts });
-const run = (cmd, args) => { const r = sh(cmd, args, { stdio: "inherit" }); if (r.status !== 0) fail(`falló: ${cmd} ${args.join(" ")}`); };
+const run = (cmd, args, opts = {}) => { const r = sh(cmd, args, { stdio: "inherit", ...opts }); if (r.status !== 0) fail(`falló: ${cmd} ${args.join(" ")}`); };
 const fail = (m) => { console.error(`✗ ${m}`); process.exit(1); };
 const ok = (m) => console.log(`✓ ${m}`);
 
@@ -36,7 +36,6 @@ function supabaseEnv() {
 }
 
 function writeEnvFiles(s) {
-  const api = new URL(s.API_URL);
   const key = s.PUBLISHABLE_KEY ?? s.ANON_KEY;
   const common = [
     `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:${WEB_PORT}`,
@@ -44,7 +43,8 @@ function writeEnvFiles(s) {
     `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${key}`,
     `WEB_PORT=${WEB_PORT}`,
   ];
-  // Solo servidor: clave de servicio local (subida de comprobantes y URLs firmadas) y datos de pago de EJEMPLO.
+  // Solo servidor: clave de servicio local (subida de comprobantes y URLs firmadas) y valores de EJEMPLO que la persona pisa en
+  // .env.local (datos de pago reales, correo por Resend): lo que ya esté cargado a mano manda y no se vuelve a generar.
   const serverOnly = [
     `SUPABASE_SECRET_KEY=${s.SECRET_KEY ?? s.SERVICE_ROLE_KEY ?? ""}`,
     "PAYMENT_HOLDER=Titular de ejemplo",
@@ -52,16 +52,34 @@ function writeEnvFiles(s) {
     "MAIL_ADAPTER=mailpit",
     `JOBS_SECRET=${randomBytes(24).toString("hex")}`,
   ];
-  const mailpit = s.MAILPIT_URL ? new URL(s.MAILPIT_URL) : null;
   const head = "# Generado por scripts/stack.mjs. Valores LOCALES de desarrollo. No versionar.";
-  // Next en el host alcanza Supabase por 127.0.0.1; el contenedor, por la puerta de enlace del host.
-  const lines = (extra, mail) => [head, ...common, extra, ...serverOnly, `MAILPIT_URL=${mail}`].join("\n") + "\n";
-  // Lo que carga la persona (DEV_*, GOOGLE_*, MP_*) vive en .env.local: regenerar el resto no debe borrarlo.
+  // Lo que carga la persona (DEV_*, GOOGLE_*, MP_*, PAYMENT_*, MAIL_*, RESEND_*) vive en .env.local: regenerar el resto no debe borrarlo.
   const extras = envExtras(existsSync(ENV_LOCAL) ? readFileSync(ENV_LOCAL, "utf8") : "", () => randomBytes(32).toString("hex"));
-  const append = (txt, more) => txt + more.map((line) => `${line}\n`).join("");
-  writeFileSync(ENV_LOCAL, append(lines(`SUPABASE_URL_INTERNAL=${s.API_URL}`, s.MAILPIT_URL), extras.local));
-  writeFileSync(ENV_DOCKER, append(lines(`SUPABASE_URL_INTERNAL=http://host.docker.internal:${api.port}`, `http://host.docker.internal:${mailpit?.port ?? 59324}`), extras.docker));
-  ok(".env.local (host) y .env.docker (contenedor) generados, sin claves de servicio");
+  const local = [head, ...common, `SUPABASE_URL_INTERNAL=${s.API_URL}`, ...withoutOverridden(serverOnly, extras.local), `MAILPIT_URL=${s.MAILPIT_URL}`, ...extras.local].join("\n") + "\n";
+  writeFileSync(ENV_LOCAL, local);
+  // El contenedor se deriva de .env.local: ve exactamente lo mismo que el host (solo cambian las direcciones al host).
+  writeFileSync(ENV_DOCKER, dockerEnv(local));
+  ok(".env.local (host) y .env.docker (contenedor, derivado de .env.local) generados");
+}
+
+/** Solo reescribe .env.docker a partir de .env.local (que no se toca). */
+function syncDockerEnv() {
+  if (!existsSync(ENV_LOCAL)) fail("Falta .env.local. Ejecutá: npm run stack:up");
+  writeFileSync(ENV_DOCKER, dockerEnv(readFileSync(ENV_LOCAL, "utf8")));
+  ok(".env.docker regenerado desde .env.local (el contenedor ve lo mismo que el host)");
+}
+
+/**
+ * Arranca Supabase local. Los correos de Auth (confirmación, recuperación) salen por Resend (`[auth.email.smtp]` de config.toml,
+ * igual que producción); la clave se toma de .env.local y viaja solo en el entorno del proceso. Con `mailpit` se apaga ese SMTP
+ * (para las pruebas automáticas, que leen el correo de Mailpit) con SUPABASE_AUTH_EMAIL_SMTP_ENABLED.
+ */
+function startSupabase(mode = "resend") {
+  const local = existsSync(ENV_LOCAL) ? readFileSync(ENV_LOCAL, "utf8") : "";
+  const key = envValue(local, "RESEND_API_KEY");
+  if (mode === "resend" && !key) fail("Falta RESEND_API_KEY en .env.local: sin ella Auth no puede enviar correos reales. Para usar Mailpit: npm run stack:mail -- mailpit");
+  const env = { ...process.env, ...(key ? { RESEND_API_KEY: key } : {}), ...(mode === "mailpit" ? { SUPABASE_AUTH_EMAIL_SMTP_ENABLED: "false" } : {}) };
+  run("npx", ["supabase", "start"], { env });
 }
 
 async function get(url, headers = {}) {
@@ -100,7 +118,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 switch (cmd) {
   case "up": {
     requireDocker();
-    if (!supabaseEnv()) run("npx", ["supabase", "start"]); else ok("Supabase ya estaba corriendo");
+    if (!supabaseEnv()) startSupabase(); else ok("Supabase ya estaba corriendo (para cambiar el correo de Auth: npm run stack:mail -- resend|mailpit)");
     const s = supabaseEnv(); if (!s) fail("No pude leer el estado de Supabase.");
     writeEnvFiles(s);
     run("docker", ["compose", "--env-file", ".env.docker", "up", "-d", "--build", "web"]);
@@ -114,6 +132,17 @@ switch (cmd) {
     ok("Stack detenido (los datos locales se conservan).");
     break;
   }
+  case "sync-env": syncDockerEnv(); break;
+  case "mail": {
+    // Cambia cómo salen los correos de Auth reiniciando Supabase (los datos se conservan): resend = reales, mailpit = buzón local.
+    const mode = rest[0];
+    if (mode !== "resend" && mode !== "mailpit") fail("Uso: node scripts/stack.mjs mail <resend|mailpit>");
+    requireDocker();
+    run("npx", ["supabase", "stop"]);
+    startSupabase(mode);
+    ok(mode === "resend" ? "Correos de Auth por Resend (reales)." : "Correos de Auth a Mailpit (http://127.0.0.1:59324). Para volver a lo real: npm run stack:mail -- resend");
+    break;
+  }
   case "status": run("npx", ["supabase", "status"]); sh("docker", ["compose", "--env-file", ".env.docker", "ps"], { stdio: "inherit" }); break;
   case "health": await health(); break;
   case "reset-db": {
@@ -122,5 +151,5 @@ switch (cmd) {
     run("npx", ["supabase", "db", "reset", "--local"]);
     break;
   }
-  default: fail("Uso: node scripts/stack.mjs <up|down|status|health|reset-db>");
+  default: fail("Uso: node scripts/stack.mjs <up|down|status|health|sync-env|mail|reset-db>");
 }

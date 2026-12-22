@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { PREVIEW_SECONDS } from "@/lib/gallery-drive-rules";
-import { Icon } from "./icons";
 
 /**
  * Video de la galería: sin sonido, y SOLO mientras está en pantalla (ahorra datos y batería; fuera de pantalla se pausa).
- * Muestra únicamente los primeros PREVIEW_SECONDS segundos, en bucle; el video completo se ve en Drive (`fullUrl`).
+ * Muestra únicamente los primeros PREVIEW_SECONDS segundos, en bucle; el video completo se ve en Drive (desde el botón del álbum).
  * Antes de reproducir se ve el cuadro fijo (`poster`) y el video no se descarga (`preload="none"`).
- * Tiene botón para pausar o reproducir, salvo con `bare` (portada): ahí va solo el video, en bucle, sin nada encima.
- * Con «reducir movimiento» no arranca solo: se reproduce con el botón o, en la portada, queda el cuadro fijo.
+ * Sin botones encima (ni «Ver en Drive» ni pausa). Con «reducir movimiento» no arranca solo y queda el cuadro fijo.
  */
-export function GalleryVideo({ src, poster, label, fullUrl, bare = false }: { src: string; poster: string | null; label: string; fullUrl?: string; bare?: boolean }) {
+export function GalleryVideo({ src, poster, label }: { src: string; poster: string | null; label: string }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  // Pausa elegida por la persona: el video no vuelve a arrancar solo al reaparecer.
+  // Con «reducir movimiento» el video no arranca solo.
   const userPaused = useRef(false);
 
   useEffect(() => {
@@ -52,13 +48,6 @@ export function GalleryVideo({ src, poster, label, fullUrl, bare = false }: { sr
     return () => window.clearInterval(id);
   }, []);
 
-  function toggle() {
-    const v = ref.current;
-    if (!v) return;
-    if (v.paused) { userPaused.current = false; void v.play().catch(() => {}); }
-    else { userPaused.current = true; v.pause(); }
-  }
-
   return (
     <>
       <video
@@ -72,14 +61,7 @@ export function GalleryVideo({ src, poster, label, fullUrl, bare = false }: { sr
         playsInline
         preload="none"
         aria-label={label}
-        onError={() => setFailed(true)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
       />
-      {failed || bare ? null : <button type="button" className="pin__play" onClick={toggle} aria-pressed={playing} aria-label={playing ? `Pausar: ${label}` : `Reproducir: ${label}`}>
-        <Icon name={playing ? "pause" : "play"} />
-      </button>}
-      {fullUrl && !bare ? <a className="pin__full" href={fullUrl} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">Ver en Drive</span><span className="sr-only">Ver completo en Drive (se abre en una pestaña nueva)</span></a> : null}
     </>
   );
 }

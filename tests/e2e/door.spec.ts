@@ -1,15 +1,21 @@
 import { expect, test } from "@playwright/test";
-import { createUser, deleteUser, type TestUser } from "../helpers/local";
+import { adminClient, createTestEvent, createUser, deleteUser, dropTestEvent, type TestUser } from "../helpers/local";
 import { expectHealthyPage, openPanelMenu } from "./helpers";
 
 // Puerta: /puerta tiene su propio ingreso. El rol «Puerta» solo elige un evento activo y escanea; administración usa el
 // panel completo, con la sección «Puerta» (/admin/puerta). El botón «Puerta» ya no está en el detalle del evento.
 
 let admin: TestUser, door: TestUser, doorAll: TestUser;
+let evA: Awaited<ReturnType<typeof createTestEvent>>, evB: Awaited<ReturnType<typeof createTestEvent>>;
 test.beforeAll(async () => {
-  [admin, door, doorAll] = await Promise.all([createUser({ role: "admin" }), createUser({ role: "door", eventSlug: "noche-de-salsa-y-bachata" }), createUser({ role: "door" })]);
+  [evA, evB] = await Promise.all([createTestEvent({ quota: 2 }), createTestEvent({ quota: 2 })]);
+  await adminClient().from("events").update({ starts_at: new Date(Date.now() + 3600_000).toISOString() }).in("id", [evA.eventId, evB.eventId]);
+  [admin, door, doorAll] = await Promise.all([createUser({ role: "admin" }), createUser({ role: "door", eventSlug: evA.slug }), createUser({ role: "door" })]);
 });
-test.afterAll(async () => { await Promise.all([admin, door, doorAll].map((u) => deleteUser(u.id))); });
+test.afterAll(async () => {
+  await Promise.all([admin, door, doorAll].map((u) => deleteUser(u.id)));
+  await Promise.all([evA, evB].map((e) => dropTestEvent(e.eventId)));
+});
 
 async function loginAtDoor(page: import("@playwright/test").Page, user: TestUser) {
   await page.goto("/puerta");
@@ -20,11 +26,11 @@ async function loginAtDoor(page: import("@playwright/test").Page, user: TestUser
 
 test("el rol Puerta ingresa por /puerta y solo ve el selector de sus eventos y el escáner", async ({ page }) => {
   await loginAtDoor(page, door);
-  await expect(page.getByRole("heading", { level: 1, name: /^Puerta · Noche de Salsa y Bachata/ })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("heading", { level: 1, name: `Puerta · Evento de prueba ${evA.slug}` })).toBeVisible({ timeout: 15000 });
   const select = page.getByLabel("Evento");
   await expect(select.locator("option")).toHaveCount(1); // solo el evento asignado
-  await expect(page.getByRole("button", { name: "Activar cámara y escanear" })).toBeVisible();
-  await expect(page.getByLabel("O ingresá el código a mano")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Escanear entradas/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Lista de entradas/ })).toBeVisible();
   await expect(page.locator(".side, .dash")).toHaveCount(0); // sin panel
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/puerta$/);

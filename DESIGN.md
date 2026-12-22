@@ -87,7 +87,7 @@ Enlace «Ir al contenido», foco visible de 3 px + separación (`--focus`), foco
 ## Entradas y puerta (F05)
 
 - La entrada es una tarjeta blanca troquelada con el QR en un recuadro blanco puro de alto contraste (PNG generado en el servidor). Anulada: borde punteado, ícono de cuadrado tachado y sin QR.
-- La puerta responde en pantalla completa con ícono, frase en Jost 900 y datos mínimos; el foco va al resultado. «Ya usado» muestra la hora del primer ingreso; «Sin conexión» nunca simula una admisión.
+- La puerta responde en pantalla completa con ícono, frase en Jost 900 y datos mínimos; el foco va al resultado. **Excepción funcional a la paleta monocroma:** el veredicto es **verde `#0a7d3c`** (puede pasar) o **rojo `#b42318`** (no puede pasar), con texto blanco (contraste 5,2:1 y 6,5:1), porque en la puerta se lee a un metro y de reojo; siempre acompañado de ícono y frase, nunca solo color. «Ya usado» muestra la hora del primer ingreso; «Sin conexión» nunca simula una admisión.
 
 ## Auditoría de accesibilidad (F06)
 
@@ -151,7 +151,7 @@ Tres niveles: **quién está adentro** (bloque «Panel · Administración/Pagos�
 
 ## Puerta
 
-Puesto de una sola columna (máx. 560 px): selector «Evento» (solo los activos por fecha) arriba y el escáner debajo. En `/puerta` (rol Puerta) va con la barra superior mínima (logo y «Cerrar sesión») y sin panel lateral; en `/admin/puerta` va dentro del panel, con los títulos un nivel más abajo. El ingreso de `/puerta` reutiliza la pantalla del ingreso del personal (`StaffLoginScreen`) con su propio rótulo.
+**Inicio** (`/puerta`): selector «Evento» (solo los activos por fecha), contadores (ingresaron / faltan / total) y dos botones grandes: «Escanear entradas» (principal) y «Lista de entradas». **Escáner** (`/puerta/escanear`): `.scanfs`, **pantalla completa** (cámara de fondo, barra superior con «Salir», evento y contador; el veredicto cubre toda la pantalla; verde se cierra solo, rojo espera «Siguiente» o un toque). **Lista** (`/puerta/lista`): filas `.att` con nombre, «Entrada N de M · tipo · Pedido #código» y estado (Ingresó HH:MM / Falta / Anulada), búsqueda y filtros en chips. En `/puerta` (rol Puerta) va con la barra superior mínima (logo y «Cerrar sesión») y sin panel lateral; en `/admin/puerta` va dentro del panel, con los títulos un nivel más abajo. El ingreso de `/puerta` reutiliza la pantalla del ingreso del personal (`StaffLoginScreen`) con su propio rótulo.
 
 ## Filtros de listas (Pedidos)
 

@@ -3,7 +3,7 @@
  * Estructura esperada en Drive: una carpeta raíz pública («Galeria») con una subcarpeta por evento. Cada subcarpeta aporta sus piezas
  * más recientes; la raíz también aporta las que estén sueltas.
  */
-export const PER_FOLDER = 12;          // piezas que muestra la web por carpeta (las más nuevas)
+export const PER_FOLDER = 6;         // piezas que muestra la web por carpeta (las más nuevas)
 export const MAX_FOLDERS = 40;         // subcarpetas leídas (las más nuevas)
 export const MAX_TOTAL = 120;          // tope de la galería completa
 export const PREVIEW_SECONDS = 10;     // los videos se ven solo este tramo; completos, en Drive

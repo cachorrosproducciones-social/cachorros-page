@@ -95,9 +95,10 @@ select is((select outcome::text from public.validate_ticket('10000000-0000-4000-
 reset role;
 
 -- ================================================================ correo: bandeja persistente
-select is((select count(*)::int from public.email_outbox where to_email = 'a@example.test'), 2, 'se encolan dos avisos para A: comprobante recibido y pago confirmado');
-select is((select string_agg(template, ',' order by template) from public.email_outbox where to_email = 'a@example.test'), 'comprobante_recibido,pago_confirmado', 'plantillas correctas');
+select is((select count(*)::int from public.email_outbox where to_email = 'a@example.test'), 1, 'se encola un solo aviso para A: el de pago confirmado (ya no hay correo de «comprobante recibido»)');
+select is((select string_agg(template, ',' order by template) from public.email_outbox where to_email = 'a@example.test'), 'pago_confirmado', 'plantilla correcta');
 select is((select (payload ->> 'code') = (select code from public.orders where id = (select id from k where name = 'oa')) from public.email_outbox where template = 'pago_confirmado' and to_email = 'a@example.test'), true, 'el aviso enlaza al pedido por su código');
+select private.enqueue_email('rec:reintento', 'aaaaaaaa-0000-4000-8000-00000000000a', 'comprobante_recibido', '{}'); -- plantilla ya sin uso: solo ejercita los reintentos
 select private.enqueue_email('rec:duplicado', 'aaaaaaaa-0000-4000-8000-00000000000a', 'x', '{}');
 select private.enqueue_email('rec:duplicado', 'aaaaaaaa-0000-4000-8000-00000000000a', 'x', '{}');
 select is((select count(*)::int from public.email_outbox where dedupe_key = 'rec:duplicado'), 1, 'la misma clave nunca genera dos correos');

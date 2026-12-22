@@ -634,6 +634,11 @@ isOneToOne: false
 "cancel_my_order":
 { Args: { "p_order_id": string }; Returns: Database["public"]['Enums']["order_status"]
                            },
+"my_ticket_entries":
+{ Args: never; Returns: {
+              "entered_at": string,"ticket_id": string
+            }[]
+                           },
 "claim_emails":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,
@@ -675,6 +680,11 @@ isOneToOne: false
                            },
 "delete_stale_proof":
 { Args: { "p_proof_id": string }; Returns: undefined
+                           },
+"door_attendees":
+{ Args: { "p_event_id": string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_state"?: string }; Returns: {
+              "entered_at": string,"holder_name": string,"order_code": string,"seq": number,"ticket_status": string,"total": number,"total_count": number,"type_name": string
+            }[]
                            },
 "door_station_assignment":
 { Args: Record<PropertyKey, never>; Returns: string

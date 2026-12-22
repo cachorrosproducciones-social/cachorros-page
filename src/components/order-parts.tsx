@@ -17,7 +17,7 @@ export function OrderStatusBadge({ status, late }: { status: OrderStatus; late?:
 type Step = "done" | "now" | "next";
 
 /** Línea de tiempo del pedido: círculos llenos/vacíos y palabras (no depende del color). */
-export function OrderTimeline({ status, hasProof, automatic = false }: { status: OrderStatus; hasProof: boolean; automatic?: boolean }) {
+export function OrderTimeline({ status, hasProof, automatic = false, live = false }: { status: OrderStatus; hasProof: boolean; automatic?: boolean; live?: boolean }) {
   const reviewed = status === "confirmado";
   const steps: { t: string; d: string; s: Step }[] = [
     { t: "Reservado", d: "Guardamos tus entradas con el precio congelado.", s: "done" },
@@ -28,7 +28,7 @@ export function OrderTimeline({ status, hasProof, automatic = false }: { status:
   return (
     <ol className="steps" aria-label="Avance del pedido">
       {steps.map((x) => (
-        <li key={x.t} data-s={x.s}><div><b>{x.t}</b><span className="small mute">{x.d}</span></div></li>
+        <li key={x.t} data-s={x.s} data-live={live && x.s === "now" ? "" : undefined} aria-current={x.s === "now" ? "step" : undefined}><div><b>{x.t}</b><span className="small mute">{x.d}</span></div></li>
       ))}
     </ol>
   );

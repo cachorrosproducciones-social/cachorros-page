@@ -28,6 +28,7 @@ Se pueden pegar en el editor SQL de Supabase o correr con `psql`. No dependen de
 - `00-aplicar-migraciones-06-a-21.sql` conserva el lote preparado originalmente. **Producción ya tiene las 21 migraciones desde el 2026-12-08.** Para esa aplicación se usó el mismo cuerpo de migraciones con una revisión que alineó las cinco versiones existentes y preservó su SQL. El lote de arranque queda como referencia histórica.
 - `01-referencia.sql`: versiones legales + salón(es). **Los textos legales reales los define Cachorros**; este script solo registra *qué versión rige y desde cuándo* (el texto está en `src/app/(site)/privacidad` y `condiciones`).
 - `02-primer-admin.sql`: da el rol `admin` a una cuenta **ya creada y con correo confirmado** (registrarse primero desde el sitio o crearla en Auth).
+- `03-usuario-puerta.sql`: da el rol `door` global a la cuenta de puerta (creada antes en Supabase → Authentication → Add user, con *Auto Confirm User*, correo ficticio). Rechaza cuentas con pedidos o con otros roles. Requiere la migración 34.
 - `99-verificar.sql`: controles de solo lectura. Cada fila dice `OK`, `FALLA` o `INFO`.
 
 ## Cómo se probaron (y qué NO se probó)

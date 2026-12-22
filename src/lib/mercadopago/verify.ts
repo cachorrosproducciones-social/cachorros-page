@@ -5,6 +5,7 @@ import { createAdminClient } from "../supabase/admin";
 import { accountId, searchPayments } from "./client";
 import { mercadoPago } from "./config";
 import { incoming, matchAll, type PendingCheck, type Rival } from "./match";
+import { isDue } from "./schedule";
 
 const WINDOW_MS = 72 * 3_600_000;
 const PROOF_WAIT_MS = 24 * 3_600_000;
@@ -13,6 +14,39 @@ const RIVAL_LIMIT = 1000;
 export interface VerifyResult { ran: boolean; confirmed: number; suggested: number; exceptions: number; error?: string }
 
 const skipped: VerifyResult = { ran: false, confirmed: 0, suggested: 0, exceptions: 0 };
+
+/** Un pedido se sigue buscando mientras espera su pago; el dinero puede llegar después del plazo (sin_coincidencia). */
+function retryable(c: { state: string; reason: string | null; operation_ids: string[]; orders: { status: string; late: boolean } }): boolean {
+  const retry = c.state === "buscando" || c.reason === "sin_coincidencia";
+  return retry && c.operation_ids.length > 0 && (c.orders.status === "en_revision" || (c.orders.status === "vencido" && c.orders.late));
+}
+
+export interface PendingWork { verification: { pending: number; due: number }; emails: number }
+
+/**
+ * Lectura barata para el programador: cuántos pedidos esperan su pago, cuántos están «a término» de buscarse otra vez y
+ * cuántos correos esperan salir. No llama a Mercado Pago ni cambia nada: si no hay nada, el programador no hace nada más.
+ */
+export async function pendingWork(): Promise<PendingWork> {
+  const db = createAdminClient();
+  const now = Date.now();
+  let pending = 0, due = 0;
+  if (mercadoPago()) {
+    const { data } = await db
+      .from("payment_checks")
+      .select("state, reason, operation_ids, created_at, last_checked_at, orders!inner(status, late)")
+      .in("state", ["buscando", "excepcion"])
+      .gte("created_at", new Date(now - WINDOW_MS).toISOString());
+    for (const c of (data ?? []).filter(retryable)) {
+      pending++;
+      if (isDue({ createdAt: c.created_at, lastCheckedAt: c.last_checked_at }, now)) due++;
+    }
+  }
+  const nowIso = new Date(now).toISOString(), stale = new Date(now - 5 * 60_000).toISOString();
+  const { count } = await db.from("email_outbox").select("id", { count: "exact", head: true })
+    .or(`and(status.eq.pendiente,next_attempt_at.lte.${nowIso}),and(status.eq.enviando,next_attempt_at.lt.${stale})`);
+  return { verification: { pending, due }, emails: count ?? 0 };
+}
 
 /**
  * Una pasada de verificación sobre TODOS los pedidos que esperan su pago. La disparan la pantalla del pedido, la tarea
@@ -31,10 +65,7 @@ export async function runVerification(): Promise<VerifyResult> {
     .gte("created_at", new Date(Date.now() - WINDOW_MS).toISOString());
   if (error) return { ...skipped, error: "No se pudieron leer los pedidos pendientes" };
 
-  const rows = (data ?? []).filter((c) => {
-    const retry = c.state === "buscando" || c.reason === "sin_coincidencia"; // el dinero puede llegar después del plazo
-    return retry && c.operation_ids.length > 0 && (c.orders.status === "en_revision" || (c.orders.status === "vencido" && c.orders.late));
-  });
+  const rows = (data ?? []).filter(retryable);
   if (!rows.length || !(await allow("mp:search", 6, 60_000))) return skipped;
 
   const pending: PendingCheck[] = rows.map((c) => ({

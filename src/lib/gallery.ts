@@ -21,6 +21,8 @@ export interface GalleryItem {
   folder?: string | null;
   /** Archivo de Drive del que sale la pieza (no existe en las portadas de reemplazo). */
   driveId?: string;
+  /** Carpeta de Drive con el álbum completo (la raíz, si la pieza está suelta). */
+  folderUrl?: string;
   /** Dónde ver el archivo completo en Drive. */
   fullUrl?: string;
 }

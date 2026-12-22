@@ -182,6 +182,13 @@ export async function waitForMailBySubject(to: string, subject: string, timeoutM
   throw new Error(`No llegó un correo a ${to} con asunto «${subject}»`);
 }
 
+/** Cuántos correos para `to` tienen un asunto que contiene `subject` (Mailpit local). No espera. */
+export async function countMailsBySubject(to: string, subject: string): Promise<number> {
+  const { mailpitUrl } = localEnv();
+  const list = (await (await fetch(`${mailpitUrl}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json()) as { messages?: { Subject: string }[] };
+  return (list.messages ?? []).filter((m) => m.Subject.includes(subject)).length;
+}
+
 /**
  * Compra completa por las funciones reales de la base (sin navegador): reserva → comprobante → conciliación por pagos.
  * Devuelve el pedido y los códigos de sus tickets (la puerta no puede leer tickets: se leen con la clave de servicio).

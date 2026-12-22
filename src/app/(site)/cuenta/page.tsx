@@ -42,7 +42,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             {tickets.map((t) => (
               <li key={t.id}>
                 <TicketCard title={t.eventTitle} when={eventLong(t.startsAt)} where={t.venue}
-                  holder={profile?.full_name ?? "Titular"} index={t.seq} total={t.total} qrSrc={t.qr} voidReason={t.voidReason} />
+                  holder={profile?.full_name ?? "Titular"} index={t.seq} total={t.total} qrSrc={t.qr} voidReason={t.voidReason} enteredAt={t.enteredAt} />
               </li>
             ))}
           </ul>

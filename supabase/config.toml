@@ -244,15 +244,18 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# Correo de Auth (confirmación, recuperación) por Resend, igual que producción (smtp.resend.com:465, usuario «resend»).
+# La clave no está acá: `npm run stack:up` / `npm run stack:mail -- resend` la toman de RESEND_API_KEY en .env.local y la pasan
+# solo al proceso de `supabase start`. Sin clave, `env(RESEND_API_KEY)` queda literal y el envío falla.
+# Para las pruebas automáticas (leen el correo de Mailpit): `npm run stack:mail -- mailpit` apaga este SMTP sin tocar el archivo.
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "no-reply@cachorrosproducciones.com"
+sender_name = "Cachorros Producciones"
 
 # Correos de cuenta en español. En producción se copian a mano en el panel (Authentication → Emails → Templates).
 [auth.email.template.confirmation]

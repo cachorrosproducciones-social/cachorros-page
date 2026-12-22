@@ -36,7 +36,12 @@ export default async function GalleryPage() {
       ) : (
         sections.map((s, i) => (
           <section key={s.name ?? "otras"} className="stack gal-sec" aria-labelledby={`t-gal-${i}`}>
-            {s.name || sections.length > 1 ? <h2 id={`t-gal-${i}`} className="display d-m gal-sec__t">{s.name ?? "Más fotos y videos"}</h2> : null}
+            {s.name || sections.length > 1 ? (
+              <div className="gal-sec__head">
+                <h2 id={`t-gal-${i}`} className="display d-m gal-sec__t">{s.name ?? "Más fotos y videos"}</h2>
+                {s.items[0]?.folderUrl ? <LinkButton href={s.items[0].folderUrl} target="_blank" rel="noopener noreferrer" variant="ghost" icon="arrow">Ver álbum completo<span className="sr-only"> de {s.name ?? "más fotos y videos"} (se abre en Google Drive, en otra pestaña)</span></LinkButton> : null}
+              </div>
+            ) : null}
             <GalleryGrid items={s.items} label={s.name ? `Fotos y videos de ${s.name}` : "Fotos y videos de las noches"} className="pin--page" />
           </section>
         ))

@@ -1,12 +1,13 @@
 -- supabase/prod/02-primer-admin.sql · primera cuenta ADMINISTRADORA de producción (manual, una sola vez por ambiente)
 -- ----------------------------------------------------------------------------------------------------------
--- POR QUÉ: la función public.admin_set_staff_role (y la pantalla /admin/usuarios) exigen que quien da el rol YA sea
---          admin. En una base nueva no hay ninguno: la primera cuenta hay que habilitarla desde afuera, con este script.
+-- POR QUÉ: la función public.admin_set_staff_role exige que quien da el rol YA sea admin, y hoy NINGUNA pantalla del panel la
+--          llama (/admin/usuarios es de solo lectura y lista solo compradores). Por eso los roles del equipo —la primera cuenta
+--          y las siguientes— se otorgan desde afuera, con este script (también sirve en la base local).
 -- ANTES:   la persona tiene que tener una cuenta CREADA Y CON EL CORREO CONFIRMADO (se registra en el sitio y confirma
 --          el correo, o se crea en Supabase → Authentication). Este script NO crea usuarios ni contraseñas.
 -- CÓMO:    editá v_email y ejecutá. DOS PASADAS: tal como está termina en `rollback` (ensayo). Si el resultado es el
 --          correcto, cambiá la ÚLTIMA línea por `commit;` y ejecutá de nuevo. Es idempotente.
--- DESPUÉS: el resto del equipo se gestiona desde /admin/usuarios (queda auditado). Activar MFA para administración
+-- DESPUÉS: para sumar a otra persona del equipo, repetí este script con su correo (cambiando `role` si no es admin). Activar MFA para administración
 --          (ver docs/SEGURIDAD-CHECKLIST.md): es un bloqueo para publicar.
 -- ----------------------------------------------------------------------------------------------------------
 begin;

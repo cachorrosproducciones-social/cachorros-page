@@ -31,7 +31,7 @@
 .shell .facts dt{font-size:.8125rem;color:var(--mute);padding-top:.15rem}
 
 /* ---------- Esquinas: cartulina cortada, no píldoras ---------- */
-.shell :is(.card,.timer,.alert,.drop,.receipt,.radio label,.ticket,.scan,.cover,.feature__photo,.about__photo,.feature__stamp,.buy,.nextbar,.nextbar__date,.nextbar__cta,.countdown,.chips li,.toast,.skip,.skel,.qr,.check input,.pin__item,.pin__more,.pin__play,.social a){border-radius:var(--r-box)}
+.shell :is(.card,.timer,.alert,.drop,.receipt,.radio label,.ticket,.scan,.cover,.feature__photo,.about__photo,.feature__stamp,.buy,.nextbar,.nextbar__date,.nextbar__cta,.countdown,.chips li,.toast,.skip,.skel,.qr,.check input,.pin__item,.pin__more,.social a){border-radius:var(--r-box)}
 .shell .sheet{border-radius:0}
 
 /* ---------- Controles ---------- */
@@ -172,7 +172,6 @@
 /* ---------- Ustedes! ---------- */
 .shell .pin__more{background:var(--s1);border:1px solid var(--line-strong)}
 .shell .pin__more .display{font-stretch:100%}
-.shell .pin__play{backdrop-filter:none;background:rgba(10,10,10,.78)}
 
 /* ---------- Preguntas: filas con filete, sin cajas ---------- */
 .shell .faq{gap:0;border-top:var(--sleeve-rule)}
@@ -292,8 +291,6 @@
 /* Galería: esquinas apenas redondeadas (la hoja de contactos de /galeria y de la portada) */
 .shell .pin .pin__item{border-radius:12px}
 .shell .pin .pin__item .pin__more{border-radius:12px}
-.shell .pin__full{border-radius:999px}
-.shell .pin__play{border-radius:50%}
 
 /* /galeria: el título y, al otro extremo, el acceso a la carpeta de Drive con todo para ver y descargar */
 .audience-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem}

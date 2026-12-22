@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { open, seal } from "@/lib/drive/crypto";
 import { authUrl, DRIVE_SCOPE, folderInside, startResumable } from "@/lib/drive/google";
 import { checkUpload, cleanName, isDriveId, MAX_UPLOAD_BYTES } from "@/lib/drive/rules";
-import { envExtras } from "../../scripts/env-keep.mjs";
+import { dockerEnv, envExtras, envValue, withoutOverridden } from "../../scripts/env-keep.mjs";
 
 const client = { clientId: "id-de-prueba", clientSecret: "secreto-de-prueba", redirectUri: "http://localhost:3000/api/admin/drive/callback" };
 afterEach(() => vi.unstubAllGlobals());
@@ -81,10 +81,35 @@ describe("solo se opera dentro de la carpeta de trabajo", () => {
 
 describe("stack:up conserva las credenciales", () => {
   const previous = "NEXT_PUBLIC_SITE_URL=x\r\nDEV_ADMIN_EMAIL=a@b.test\r\nGOOGLE_CLIENT_ID=abc\r\nGOOGLE_TOKEN_KEY=\r\nMP_ACCESS_TOKEN=zzz\r\nJOBS_SECRET=viejo\r\n";
-  it("mantiene DEV_, GOOGLE_ y MP_; genera la clave una sola vez; DEV_ no va al contenedor", () => {
+  it("mantiene DEV_, GOOGLE_ y MP_; genera la clave una sola vez; DEV_ y MP_ no van al contenedor", () => {
     const first = envExtras(previous, () => "clave-nueva");
     expect(first.local).toEqual(["DEV_ADMIN_EMAIL=a@b.test", "GOOGLE_CLIENT_ID=abc", "MP_ACCESS_TOKEN=zzz", "GOOGLE_TOKEN_KEY=clave-nueva"]);
-    expect(first.docker).toEqual(["GOOGLE_CLIENT_ID=abc", "MP_ACCESS_TOKEN=zzz", "GOOGLE_TOKEN_KEY=clave-nueva"]);
+    // MP_* se conserva en el host pero compose.yaml no lo pasa al contenedor (solo MERCADOPAGO_*).
+    expect(first.docker).toEqual(["GOOGLE_CLIENT_ID=abc", "GOOGLE_TOKEN_KEY=clave-nueva"]);
     expect(envExtras(first.local.join("\n"), () => "otra").local).toEqual(first.local);
+  });
+
+  it("conserva también los datos de pago reales y el correo (PAYMENT_, MAIL_, RESEND_), y la última aparición de cada clave manda", () => {
+    const text = "ADMIN_USER=privado\nMAIL_ADAPTER=mailpit\nPAYMENT_ALIAS=ejemplo\nMAILPIT_URL=http://127.0.0.1:59324\nMAIL_ADAPTER=resend\nMAIL_FROM=no-reply@x.test\nRESEND_API_KEY=re_x\nPAYMENT_ALIAS=real.alias\nGOOGLE_TOKEN_KEY=k\n";
+    const { local, docker } = envExtras(text, () => "nueva");
+    expect(local).toEqual(["ADMIN_USER=privado", "MAIL_ADAPTER=resend", "PAYMENT_ALIAS=real.alias", "MAIL_FROM=no-reply@x.test", "RESEND_API_KEY=re_x", "GOOGLE_TOKEN_KEY=k"]);
+    expect(docker).toEqual(local.filter((l) => !l.startsWith("ADMIN_")));
+    // Lo generado de ejemplo no pisa lo cargado a mano.
+    expect(withoutOverridden(["PAYMENT_ALIAS=cachorros.demo", "MAIL_ADAPTER=mailpit", "JOBS_SECRET=a"], local)).toEqual(["JOBS_SECRET=a"]);
+  });
+});
+
+describe("el contenedor ve lo mismo que el host (.env.docker derivado de .env.local)", () => {
+  const local = "# c\r\nSUPABASE_URL_INTERNAL=http://127.0.0.1:59321\r\nMAILPIT_URL=http://127.0.0.1:59324\r\nMAIL_ADAPTER=mailpit\r\nMAIL_ADAPTER=resend\r\nPAYMENT_ALIAS=real.alias\r\nDEV_ADMIN_PASSWORD=secreta\r\nADMIN_USER=privado\r\nADMIN_PASSWORD=privada\r\nOTRA_CLAVE_PRIVADA=x\r\nNEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000\r\nMERCADOPAGO_AUTO_CONFIRM=on\r\n";
+  it("solo cambian las direcciones al host; DEV_* se omite y las claves repetidas se resuelven igual que en el host", () => {
+    const docker = dockerEnv(local);
+    expect(docker).toContain("SUPABASE_URL_INTERNAL=http://host.docker.internal:59321\n");
+    expect(docker).toContain("MAILPIT_URL=http://host.docker.internal:59324\n");
+    expect(docker).toContain("MAIL_ADAPTER=resend\n");
+    expect(docker).not.toContain("MAIL_ADAPTER=mailpit");
+    expect(docker).not.toContain("DEV_");
+    for (const privada of ["ADMIN_USER", "ADMIN_PASSWORD", "OTRA_CLAVE_PRIVADA"]) expect(docker).not.toContain(privada);
+    expect(docker).toContain("NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000\n");
+    for (const k of ["PAYMENT_ALIAS", "MERCADOPAGO_AUTO_CONFIRM"]) expect(envValue(docker, k)).toBe(envValue(local, k));
   });
 });

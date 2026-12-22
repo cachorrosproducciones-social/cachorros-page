@@ -70,6 +70,7 @@ const MESSAGES: Record<string, string> = {
   movimiento_incompleto: "Cargá el ID del movimiento (4 caracteres o más), el monto y la fecha asentada.",
   movimiento_ya_usado: "Ese movimiento ya acreditó otro pedido. Un movimiento acredita como máximo un pedido.",
   sin_permiso: "No tenés permiso para esta acción.",
+  evento_finalizado: "Este evento ya finalizó: pasaron más de 48 horas desde su inicio y la puerta ya no valida entradas.",
   decision_invalida: "Elegí una decisión válida.",
   demasiados_intentos: "Ya intentaste muchas veces con este pedido. Subí el archivo del comprobante para que lo revise una persona.",
   cupo_menor_a_reservas: "El cupo no puede ser menor a las entradas que ya están reservadas o vendidas.",

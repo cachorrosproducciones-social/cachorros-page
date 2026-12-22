@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { mailAdapter } = await import("@/lib/mail");
+const { mailAdapter, render, OWNER_RECIPIENT } = await import("@/lib/mail");
 
 const mail = { to: "persona@example.test", subject: "Asunto", text: "Hola", html: "<p>Hola</p>", idempotencyKey: "outbox/1" };
 const useResend = () => {
@@ -34,5 +34,32 @@ describe("adaptador de Resend", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(mailAdapter().send(mail)).rejects.toThrow("Falta RESEND_API_KEY o MAIL_FROM");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("avisos a la dueña", () => {
+  const base = { code: "D5CCCCB8", event: "Noche de salsa", buyer: "Ana Pérez", total_cents: 600000 };
+
+  it("nueva reserva: dice quién, para qué evento y cuánto, y enlaza al panel", () => {
+    const m = render("owner_nueva_reserva", "dueña@example.test", base)!;
+    expect(m.subject).toBe("Nueva reserva · #D5CCCCB8 · Noche de salsa");
+    expect(m.text).toContain("Ana Pérez · reservó entradas para Noche de salsa");
+    expect(m.text).toContain("/admin");
+    expect(m.to).toBe("dueña@example.test");
+  });
+
+  it("validar a mano: explica el motivo según el caso", () => {
+    expect(render("owner_revisar_a_mano", "x@example.test", { ...base, mode: "excepcion", reason: "importe_distinto" })!.text).toContain("El número coincide con un pago de otro importe.");
+    expect(render("owner_revisar_a_mano", "x@example.test", { ...base, mode: "sugerido" })!.text).toContain("espera que lo confirmes vos");
+    expect(render("owner_revisar_a_mano", "x@example.test", { ...base, mode: "comprobante" })!.text).toContain("la verificación automática no está activa");
+  });
+
+  it("escapa el nombre del comprador en el HTML", () => {
+    const m = render("owner_nueva_reserva", "x@example.test", { ...base, buyer: "<script>alert(1)</script>" })!;
+    expect(m.html).not.toContain("<script>");
+  });
+
+  it("el destinatario «owner» es solo una marca: la dirección no está en el código", () => {
+    expect(OWNER_RECIPIENT).toBe("owner");
   });
 });
