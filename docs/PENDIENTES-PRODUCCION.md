@@ -82,7 +82,7 @@ Ninguna herramienta disponible permite cambiar esta configuración: se hace a ma
 - [x] 2026-12-07 · El propietario subió el código actual (commit `ca42f36` «Configuraciones») y Vercel lo desplegó. Cada push a `main` despliega solo.
 - [ ] Desplegar los cambios locales al aprobar su publicación. El despliegue vigente visto el 2026-12-16 es `831fc05`.
 - [ ] **Programar `/api/jobs/verificar` (cada 5 min) antes de encender la verificación con Mercado Pago:** MP tarda minutos en mostrar una transferencia y la persona no debe quedarse con la pantalla abierta. Listo en `.github/workflows/jobs.yml` (cron de GitHub Actions cada 5 min; primero pregunta con `GET /api/jobs/verificar` y solo llama a `verificar` y `emails` si hay pedidos «a término» o correos en cola): subirlo a `main` y cargar los secretos `SITE_URL` y `JOBS_SECRET` del repositorio (la de Vercel es *sensitive*: generar otra y reemplazar en ambos lados). Sin eso, solo se busca con la pantalla del pedido abierta.
-- [ ] (Preparado en local 2026-12-22: `.github/workflows/jobs.yml` suma `cleanup` diario a las 06:17 UTC; falta subir ese cambio.) Programar las tareas `/api/jobs/emails` (cada pocos minutos) y `/api/jobs/cleanup` (diaria). En Vercel Hobby los cron son como máximo diarios y llaman con GET y `CRON_SECRET`, mientras que el código espera POST con `JOBS_SECRET`: decidir un programador externo o adaptar el código.
+- [x] 2026-12-22 · Programadas con GitHub Actions (`.github/workflows/jobs.yml`, secretos `SITE_URL` y `JOBS_SECRET` cargados en el repositorio): `verificar` y `emails` cada 5 min solo si hay trabajo, y `cleanup` diario a las 06:17 UTC. Corridas verificadas en verde. Los horarios de GitHub son «mejor esfuerzo».
 
 ## 8. Antes de abrir la venta
 
