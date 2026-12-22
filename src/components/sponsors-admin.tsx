@@ -188,7 +188,7 @@ function SponsorEditor({ sponsor, next, onClose, onDone }: {
   const nameAlways = !shown; // sin logo, el nombre es lo que se ve: siempre visible
   return (
     <Modal title={sponsor ? `Editar ${sponsor.name ?? `sponsor ${sponsor.position}`}` : `Agregar sponsor ${next}`} onClose={onClose} busy={busy} dismissOnBackdrop={false}
-      footer={<><Button type="submit" form={formId} disabled={busy}>{busy ? "Guardando…" : sponsor ? "Guardar cambios" : "Agregar sponsor"}</Button><Button variant="ghost" disabled={busy} onClick={onClose}>Cancelar</Button></>}>
+      footer={<><Button type="submit" form={formId} disabled={busy} aria-busy={busy}>{busy ? "Guardando…" : sponsor ? "Guardar cambios" : "Agregar sponsor"}</Button><Button variant="ghost" disabled={busy} onClick={onClose}>Cancelar</Button></>}>
       <form id={formId} onSubmit={submit} className="stack" noValidate aria-label={sponsor ? "Editar sponsor" : "Agregar sponsor"}>
         {error ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{error}</div></div> : null}
 

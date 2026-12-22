@@ -50,7 +50,7 @@ export function DoorAccessForm({ events, eventId }: { events: DoorEvent[]; event
         </>
       ) : <p className="small mute">Publicá un evento para habilitar el usuario de Puerta.</p>}
       <div className="tools">
-        {events.length ? <Button type="submit" disabled={pending}>Guardar acceso</Button> : null}
+        {events.length ? <Button type="submit" disabled={pending} aria-busy={pending}>{pending ? "Guardando…" : "Guardar acceso"}</Button> : null}
         {eventId ? <Button type="submit" value="disable" formNoValidate variant="ghost" disabled={pending}>Desactivar acceso</Button> : null}
       </div>
     </form>

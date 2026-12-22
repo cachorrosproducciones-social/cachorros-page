@@ -123,7 +123,7 @@ export function ConfirmDialog({
       footer={(
         <>
           <Button data-autofocus onClick={onClose} disabled={busy}>{keepLabel}</Button>
-          <Button variant={danger ? "danger" : "ghost"} onClick={onConfirm} disabled={busy}>{busy ? "Procesando…" : confirmLabel}</Button>
+          <Button variant={danger ? "danger" : "ghost"} onClick={onConfirm} disabled={busy} aria-busy={busy}>{busy ? "Procesando…" : confirmLabel}</Button>
         </>
       )}
     >

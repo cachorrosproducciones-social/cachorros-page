@@ -61,7 +61,7 @@ export function LoginForm({ next, aviso }: { next: string; aviso?: string | unde
       {unverified ? (
         <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>Todavía no confirmaste tu correo. {resent ? <b>Te mandamos otro mensaje.</b> : <button type="button" className="link" style={{ background: "none", border: 0, padding: 0, textDecoration: "underline" }} onClick={resend}>Reenviar el mensaje de confirmación</button>}</div></div>
       ) : null}
-      <Button type="submit" block disabled={busy}>{busy ? "Ingresando…" : "Ingresar"}</Button>
+      <Button type="submit" block disabled={busy} aria-busy={busy}>{busy ? "Ingresando…" : "Ingresar"}</Button>
       <p className="small center"><Link className="link" href="/recuperar">Olvidé mi contraseña</Link></p>
     </form>
   );

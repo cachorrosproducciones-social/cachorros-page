@@ -1631,3 +1631,24 @@ span.iris{position:absolute;inset:0;display:block}
 .scanfs__detail{margin:0;max-width:30ch;font-weight:800;font-size:clamp(1.25rem,5vw,1.7rem)}
 .scanfs__next{min-height:64px;padding:0 2.4rem;border:3px solid #fff;border-radius:var(--r-pill);background:#fff;color:#000;font:900 1.2rem/1 var(--f-ui);cursor:pointer}
 .scanfs__tap{font-weight:700;opacity:.9}
+
+/* ---------- Respuesta a la navegación (NavFeedback, loading.tsx) ---------- */
+/* Barra fina arriba: aparece a los 120 ms (las navegaciones rápidas no parpadean) y avanza mientras se espera. */
+.navbar{position:fixed;inset:0 0 auto 0;z-index:2147483000;height:3px;pointer-events:none;background:linear-gradient(90deg,var(--hot),var(--hot-hi,var(--hot)));transform-origin:left;transform:scaleX(0);opacity:0}
+.navbar[data-active]{opacity:1;transform:scaleX(.82);animation:nav-trickle 9s cubic-bezier(.1,.7,.2,1) 120ms backwards}
+@keyframes nav-trickle{0%{opacity:0;transform:scaleX(0)}1%{opacity:1}100%{opacity:1;transform:scaleX(.82)}}
+/* Enlace o botón tocado: responde YA (tinte + cursor); el indicador aparece con el mismo retardo. */
+[data-nav-pending]{cursor:progress}
+a[data-nav-pending],button[data-nav-pending]{opacity:.78}
+.side__nav a[data-nav-pending]{opacity:1;background:color-mix(in srgb,var(--hot) 15%,var(--s1));color:var(--text)}
+.side__nav a[data-nav-pending]:not([aria-current])::after,.btn[data-nav-pending]::after,.btn[aria-busy="true"]::after,.side__logout[data-nav-pending]::after{content:"";flex:none;width:.95em;height:.95em;margin-left:auto;border-radius:50%;border:2.5px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:spin .8s linear 120ms infinite backwards}
+.btn[data-nav-pending]::after,.btn[aria-busy="true"]::after{margin-left:.15rem}
+.btn[aria-busy="true"]{cursor:progress}
+/* Contenido del panel atenuado con un indicador al centro mientras llega la pantalla nueva (también con retardo de 150 ms). */
+html[data-nav-busy] .dash > :not(.side){pointer-events:none;animation:nav-dim .25s ease 150ms forwards}
+@keyframes nav-dim{to{opacity:.4}}
+html[data-nav-busy] .dash::after{content:"";position:fixed;z-index:50;top:42%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid var(--s3);border-top-color:var(--paper);opacity:0;pointer-events:none;animation:nav-show 0s linear 150ms forwards,spin .8s linear infinite}
+@keyframes nav-show{to{opacity:1}}
+@media (min-width:900px){html[data-nav-busy] .dash::after{left:calc(50% + 120px)}}
+/* Sin movimiento: se ve igual, pero fijo (las animaciones se anulan). */
+@media (prefers-reduced-motion:reduce){.navbar[data-active]{animation:none}html[data-nav-busy] .dash > :not(.side){opacity:.4}html[data-nav-busy] .dash::after{opacity:1}}

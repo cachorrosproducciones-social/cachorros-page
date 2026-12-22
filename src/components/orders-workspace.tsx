@@ -159,7 +159,7 @@ export function OrdersWorkspace({ rows, section, filtered = false, checks = [], 
           busy={pending}
           footer={decide ? (
             <>
-              <Button type="submit" form="decision-form" disabled={pending}>{pending ? "Guardando…" : SUBMIT_LABEL[result]}</Button>
+              <Button type="submit" form="decision-form" disabled={pending} aria-busy={pending}>{pending ? "Guardando…" : SUBMIT_LABEL[result]}</Button>
               <Button variant="ghost" onClick={close} disabled={pending}>Cancelar</Button>
             </>
           ) : (

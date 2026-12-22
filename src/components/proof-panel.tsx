@@ -119,7 +119,7 @@ export function ProofUploader({ code, retry = false }: { code: string; retry?: b
       ) : null}
       {state.kind === "done" ? <div role="status" className="alert"><Icon name="ok" width={26} height={26} /><div><b>Comprobante recibido.</b> Estamos verificando tu transferencia.</div></div> : null}
       {state.kind === "error" ? <div role="alert" className="alert"><Icon name="warn" width={26} height={26} /><div>{state.message}</div></div> : null}
-      <Button block disabled={!file || busy} onClick={send}>{state.kind === "error" && file ? "Reintentar subida" : "Enviar comprobante"}</Button>
+      <Button block disabled={!file || busy} aria-busy={busy} onClick={send}>{busy ? "Enviando…" : state.kind === "error" && file ? "Reintentar subida" : "Enviar comprobante"}</Button>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
 import { requireUser, safeNext } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Aceptar condiciones" };
@@ -31,7 +31,7 @@ export default async function AcceptPage({ searchParams }: { searchParams: Promi
       <form action={accept} className="stack-lg">
         <input type="hidden" name="next" value={next} />
         <p>Al continuar aceptás la <Link href="/privacidad">Política de privacidad</Link> y las <Link href="/condiciones">Condiciones de compra</Link>. Guardamos la versión y la fecha.</p>
-        <Button type="submit" block>Acepto y continúo</Button>
+        <SubmitButton block pendingLabel="Registrando…">Acepto y continúo</SubmitButton>
       </form>
     </div>
   );

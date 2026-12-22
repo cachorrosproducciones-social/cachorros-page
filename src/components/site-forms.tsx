@@ -134,7 +134,7 @@ export function HeroForm({ initial }: { initial: HeroValues }) {
       <Notice msg={msg} />
       <Field label="Título" hint="Es el titular grande de la portada." value={v.heroTitle} maxLength={120} onChange={(e) => setV((p) => ({ ...p, heroTitle: e.target.value }))} />
       <Field label="Bajada" hint="Una línea debajo del título. Podés dejarla vacía." value={v.heroSubtitle} maxLength={200} onChange={(e) => setV((p) => ({ ...p, heroSubtitle: e.target.value }))} />
-      <div className="tools"><Button type="submit" disabled={pending}>{pending ? "Guardando…" : "Guardar textos"}</Button><a className="btn btn--ghost" href="/" target="_blank" rel="noopener noreferrer">Ver el sitio<span className="sr-only"> (se abre en una pestaña nueva)</span></a></div>
+      <div className="tools"><Button type="submit" disabled={pending} aria-busy={pending}>{pending ? "Guardando…" : "Guardar textos"}</Button><a className="btn btn--ghost" href="/" target="_blank" rel="noopener noreferrer">Ver el sitio<span className="sr-only"> (se abre en una pestaña nueva)</span></a></div>
     </form>
   );
 }

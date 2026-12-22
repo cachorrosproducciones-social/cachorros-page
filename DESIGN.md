@@ -69,6 +69,8 @@ Estrategia: neutros para la interfaz y un único acento (`--hot`, «brasa») par
 
 ## Movimiento
 
+- **Respuesta a la espera (2026-12-22):** todo clic de navegación responde en menos de 50 ms. `NavFeedback` dibuja una barra de 3 px con el acento arriba y marca el enlace o botón tocado (`data-nav-pending`: tinte, cursor `progress`, indicador giratorio); los indicadores esperan 120 ms para no parpadear. Mientras llega la pantalla nueva el contenido del panel se atenúa con un indicador al centro (`html[data-nav-busy]`); no hay el archivo loading de Next (ver el registro del 2026-12-22 en `ENTREGA-Y-CONTINUIDAD.md`: rompe redirecciones y 404). Un botón que espera al servidor lleva `aria-busy` (indicador giratorio y texto «Guardando…»). Con «reducir movimiento» la barra y el atenuado quedan fijos, sin animación.
+
 En la portada el movimiento viene del video de la pista. El logo y el texto quedan fijos.
 
 CSS para foco, hover, estados, esqueletos, cinta y hoja del menú (`<dialog>` nativo, 240 ms). **Motion para React** (`motion/react`, `MotionConfig reducedMotion="user"` en `motion-provider.tsx`) para: entrada de la tira de la galería (opacidad + 16 px), y pasos de compra (`AnimatePresence`, 220 ms, 14 px). Curva `cubic-bezier(.16,1,.3,1)`. Con `prefers-reduced-motion`: cinta y esqueleto detenidos, sin transformaciones, solo fundido. La cuenta regresiva y el resultado de puerta no se animan.

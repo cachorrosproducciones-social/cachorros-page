@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { NavFeedback } from "@/components/nav-feedback";
 import type { CSSProperties } from "react";
 import { getSiteSettings } from "@/lib/site-settings";
 import { deriveAccent } from "@/lib/themes";
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="es-AR" style={style} className={`${jost.variable} ${atkinson.variable}`}>
       <body>
         <a href="#contenido" className="skip">Ir al contenido</a>
+        <Suspense fallback={null}><NavFeedback /></Suspense>
         {children}
       </body>
     </html>

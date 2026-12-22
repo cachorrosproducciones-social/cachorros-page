@@ -78,7 +78,7 @@ export function StaffLoginForm({ next, cta = "Ingresar al panel", door = false }
           <Icon name={show ? "eyeoff" : "eye"} width={22} height={22} />
         </button>
       </div>
-      <Button type="submit" block disabled={busy}>{busy ? "Ingresando…" : cta}</Button>
+      <Button type="submit" block disabled={busy} aria-busy={busy}>{busy ? "Ingresando…" : cta}</Button>
     </form>
   );
 }

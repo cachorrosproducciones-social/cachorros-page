@@ -27,7 +27,7 @@ export function RecoverForm() {
   return (
     <form className="stack-lg" onSubmit={onSubmit} noValidate>
       <Field label="Correo electrónico" name="email" type="email" autoComplete="email" error={error} />
-      <Button type="submit" block disabled={busy}>{busy ? "Enviando…" : "Enviar enlace"}</Button>
+      <Button type="submit" block disabled={busy} aria-busy={busy}>{busy ? "Enviando…" : "Enviar enlace"}</Button>
     </form>
   );
 }
@@ -57,7 +57,7 @@ export function NewPasswordForm({ onDone, onCancel }: { onDone?: () => void; onC
     <form className="stack-lg" onSubmit={onSubmit} noValidate>
       <Field label="Contraseña nueva" name="password" type="password" autoComplete="new-password" hint="Mínimo 8 caracteres." />
       <Field label="Repetí la contraseña" name="again" type="password" autoComplete="new-password" error={error} />
-      <Button type="submit" block disabled={busy}>{busy ? "Guardando…" : "Guardar contraseña"}</Button>
+      <Button type="submit" block disabled={busy} aria-busy={busy}>{busy ? "Guardando…" : "Guardar contraseña"}</Button>
       {onCancel ? <Button variant="ghost" block onClick={onCancel} disabled={busy}>Cancelar</Button> : null}
     </form>
   );

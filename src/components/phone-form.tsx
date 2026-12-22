@@ -28,7 +28,7 @@ export function PhoneForm({ userId, phone, onDone, onCancel }: { userId: string;
     <form className="stack" onSubmit={onSubmit} noValidate aria-label="Celular de contacto">
       <Field label="Celular / WhatsApp" type="tel" inputMode="tel" autoComplete="tel" value={value} onChange={(e) => setValue(e.target.value)}
         hint={`Te escribimos solo si hay algo que resolver de tu compra. ${PHONE_HINT}`} error={error} data-autofocus />
-      <Button type="submit" block disabled={busy}>{busy ? "Guardando…" : "Guardar número"}</Button>
+      <Button type="submit" block disabled={busy} aria-busy={busy}>{busy ? "Guardando…" : "Guardar número"}</Button>
       <Button variant="ghost" block onClick={onCancel} disabled={busy}>Cancelar</Button>
     </form>
   );

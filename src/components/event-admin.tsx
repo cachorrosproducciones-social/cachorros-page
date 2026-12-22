@@ -124,7 +124,7 @@ function NewEventModal({ onClose, onCreated }: { onClose: () => void; onCreated:
       busy={pending}
       footer={(
         <>
-          <Button type="submit" form={formId} disabled={pending}>{pending ? "Creando…" : created ? "Ir al evento" : "Crear evento"}</Button>
+          <Button type="submit" form={formId} disabled={pending} aria-busy={pending}>{pending ? "Creando…" : created ? "Ir al evento" : "Crear evento"}</Button>
           <Button variant="ghost" onClick={onClose} disabled={pending}>Cancelar</Button>
         </>
       )}
@@ -222,7 +222,7 @@ export function EventForm({ event }: { event: AdminEvent }) {
         <VenueFields venue={event.venue} error={venueError} />
         <label className="check"><input type="checkbox" name="salesPaused" defaultChecked={event.sales_paused} /><span>Pausar la venta. Las entradas ya emitidas siguen funcionando.</span></label>
         <div className="tools">
-          <Button type="submit" disabled={pending}>{pending ? "Guardando…" : "Guardar cambios"}</Button>
+          <Button type="submit" disabled={pending} aria-busy={pending}>{pending ? "Guardando…" : "Guardar cambios"}</Button>
           <Link prefetch={false} className="btn btn--ghost" href={`/eventos/${event.slug}`} target="_blank">Ver ficha pública</Link>
         </div>
       </form>
@@ -391,7 +391,7 @@ function BatchModal({ eventId, batch, onClose, onSaved }: { eventId: string; bat
       busy={pending}
       footer={(
         <>
-          <Button type="submit" form={formId} disabled={pending}>{pending ? "Guardando…" : batch ? "Guardar tanda" : "Agregar tanda"}</Button>
+          <Button type="submit" form={formId} disabled={pending} aria-busy={pending}>{pending ? "Guardando…" : batch ? "Guardar tanda" : "Agregar tanda"}</Button>
           <Button variant="ghost" onClick={onClose} disabled={pending}>Cancelar</Button>
         </>
       )}

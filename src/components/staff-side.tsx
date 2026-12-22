@@ -37,6 +37,7 @@ const SITE: Group = {
  * de cada opción se ajusta al alto de la ventana); solo se mueve el contenido de la derecha. En el teléfono queda arriba el logo con un botón
  * «Menú» que abre un cajón con las mismas opciones. De arriba abajo: logo y rol → grupos (Administración: Eventos, Pedidos, Puerta y Usuarios;
  * y Sitio web; quien solo concilia pagos ve «Pagos») → «Ver el sitio» → «Cerrar sesión», siempre al final.
+ * Sin precarga (`prefetch={false}`): precargar una pantalla del panel correría la sesión y la base. La respuesta al clic la da `NavFeedback` (barra, enlace marcado y contenido atenuado) sin tocar al servidor.
  * La pantalla actual se reconoce por forma y peso, no solo por color (fondo teñido, trazo del acento, flecha, aria-current).
  */
 export function StaffSide({ current, isAdmin, pending }: { current: StaffSection; isAdmin: boolean; pending?: number }) {
