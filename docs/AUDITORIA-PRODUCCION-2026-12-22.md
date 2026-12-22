@@ -84,6 +84,21 @@ El orden es por impacto sobre lo que la persona siente. Cada paso se mide **ante
 
 Aplicados: Paso 0 (respuesta visible), Paso 1 (región `pdx1` en panel y `vercel.json`) y parte del Paso 2 (`getClaims()` en el proxy, roles en paralelo, limpieza de Pedidos en paralelo). Pendientes: resto del Paso 2 (consultas de Drive/Contacto/Portada), Paso 3 (cargador de marca, precarga de la fuente por `src/app/not-found.tsx`, imágenes) y Paso 4. Las mediciones posteriores al despliegue están al final del registro de `ENTREGA-Y-CONTINUIDAD.md`.
 
+## 5. Resultado después del despliegue (2026-12-22, mismo Chrome y método)
+
+Despliegue `dpl_Aqai9Pvx…` (commit `412fc1b`), estado READY. `x-vercel-id` pasó de `gru1::iad1` a **`gru1::pdx1`** (región confirmada).
+
+| Medida | Antes | Después |
+|---|---|---|
+| Primer cambio visible tras un clic en el panel | 1,7–3,3 s (= llegada del contenido) | **1–2 ms** |
+| Contenido listo tras un clic en el panel (10 recorridos) | 1,76–3,29 s, mediana ≈ 2,3 s | **0,48–1,45 s, mediana ≈ 0,76 s** |
+| `/admin`, primer pintado / carga | 2,84 s / 2,94 s | **0,82 s / 0,83 s** |
+| `/admin/puerta`, primer pintado / carga | 1,71 s / 1,81 s | **0,76 s / 0,80 s** |
+| `/cuenta`, primer pintado / carga | 2,06 s / 2,19 s | **0,95 s / 1,10 s** |
+| Consola (errores) | — | sin errores |
+
+Las pantallas más lentas siguen siendo Archivos en Drive (1,45 s) y Eventos (hasta 1,3 s en frío). La primera visita a una función fría suma ~1 s extra (se vio en `/cuenta`: 1,9 s en frío, 0,6 s después).
+
 ## 6. Qué no se hizo y limitaciones
 
 - No se probaron flujos que escriben (comprar, subir comprobante, confirmar pedidos, guardar ajustes) para no alterar datos reales: la latencia de esas acciones se infiere de las lecturas.

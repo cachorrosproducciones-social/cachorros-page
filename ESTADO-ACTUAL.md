@@ -126,7 +126,7 @@ docker compose --env-file .env.docker up -d --build web
 | Sesiones separadas sitio/panel | Verificado en local | Pruebas e2e dedicadas en `admin-access.spec.ts`. |
 | Google Drive | **Sin probar con cuenta real**; desde 2026-12-11 trabaja solo dentro de `GOOGLE_DRIVE_ROOT_FOLDER_ID` con permiso `drive` (hay que reconectar) y la subida (ventana, con Guardar) exige carpeta de evento: existente o nueva | Ver `ENTREGA-Y-CONTINUIDAD.md` (registro 2026-12-03). |
 | Devoluciones / arrepentimiento | **Apagadas** | Decisión del propietario; reversibles por migración nueva. |
-| **Producción** | 31 de 37 migraciones (faltan la 32, correo único; la 33, avisos a la dueña; la 34, lista de entradas de la puerta; la 35, entradas ya usadas; la 36, margen de 48 h de la puerta; y la 37, correos del comprador primero); código nuevo pendiente de despliegue | Ver sección 5, `docs/PENDIENTES-PRODUCCION.md` y `docs/PASE-A-PRODUCCION.md`. |
+| **Producción** | **37 de 37 migraciones** (verificado en solo lectura el 2026-12-22: coincide con `supabase/migrations/`); código desplegado hasta el commit `412fc1b` (2026-12-22) | Ver sección 5, `docs/PENDIENTES-PRODUCCION.md` y `docs/PASE-A-PRODUCCION.md`. |
 
 ## 5. Pendientes y decisiones abiertas
 
