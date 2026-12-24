@@ -22,7 +22,6 @@ export interface PublicEvent {
   /** La foto subida en el panel; null si el evento no tiene (se muestra el fondo tornasolado). */
   photo: string | null;
   photoAlt: string;
-  photoPosition: string;
 }
 
 function toEvent(r: AgendaRow): PublicEvent {
@@ -39,7 +38,6 @@ function toEvent(r: AgendaRow): PublicEvent {
     salesOpensAt: r.sales_opens_at,
     photo: r.cover_path ? mediaUrl(r.cover_path) : null,
     photoAlt: r.cover_alt ?? "",
-    photoPosition: "50% 50%",
   };
 }
 

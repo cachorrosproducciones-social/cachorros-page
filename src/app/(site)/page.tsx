@@ -19,11 +19,11 @@ export default async function HomePage() {
       <HomeHero settings={settings} />
       <Marquee />
       <FeaturedEvent event={next} />
+      <SponsorsBand sponsors={sponsors} />
       <MoreDates events={more} />
       <HowItWorks event={next} />
       <About />
       <Mosaic items={pieces.length ? pieces : coversAsGallery(gallery)} />
-      <SponsorsBand sponsors={sponsors} />
       <Faq />
       <FinalCta event={next} settings={settings} />
     </MotionScope>

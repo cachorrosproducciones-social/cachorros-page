@@ -10,8 +10,9 @@ const SPEED = 40;
 /**
  * Tira de sponsors en loop continuo, como la cinta que sigue al héroe. La lista original se repite las veces necesarias para
  * cubrir el ancho de la pantalla (pocos sponsors también pasan sin huecos) y ese tramo se duplica para que la vuelta empalme:
- * la pista avanza la mitad de su ancho y vuelve a empezar sin salto. Solo la primera lista es real; las copias son `inert` y
- * `aria-hidden` (ni el teclado ni el lector de pantalla las ven).
+ * la pista avanza la mitad de su ancho y vuelve a empezar sin salto. Solo la primera lista es real; las copias son `aria-hidden`
+ * con sus enlaces fuera del Tab (ni el teclado ni el lector de pantalla las ven), pero se pueden clicar: casi todo lo que se
+ * ve en pantalla son copias, así que no pueden ser `inert`.
  * Sin botón de pausa (decisión del propietario 2026-12-08, igual que el héroe): se detiene al pasar el puntero. Con el foco del teclado adentro deja de moverse
  * y el logo enfocado se desplaza a la vista (WCAG 2.4.11). Con «reducir movimiento» no se mueve: se recorre deslizando de costado.
  */
@@ -45,6 +46,8 @@ export function SponsorsStrip({ sponsors }: { sponsors: Sponsor[] }) {
   return (
     <div className="spn" data-loop={loop || undefined} data-manual={(loop && manual) || undefined}>
       <div ref={viewport} className="spn__viewport"
+        // El clic o el toque no toman el foco: si lo tomaran, la tira saltaría a modo manual justo debajo del puntero.
+        onMouseDown={(e) => e.preventDefault()}
         onFocus={(e) => { setManual(true); const el = e.target as HTMLElement; requestAnimationFrame(() => el.scrollIntoView({ block: "nearest", inline: "nearest" })); }}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setManual(false); }}>
         <div className="spn__track" style={{ "--spn-dur": `${duration}s` } as CSSProperties}>
@@ -52,9 +55,9 @@ export function SponsorsStrip({ sponsors }: { sponsors: Sponsor[] }) {
             {sponsors.map((s) => <Cell key={s.id} sponsor={s} />)}
           </ul>
           {Array.from({ length: copies }, (_, i) => (
-            // Copias solo visuales: inert las saca del orden de foco y del árbol de accesibilidad.
-            <ul key={i} className="spn__list" aria-hidden="true" inert>
-              {sponsors.map((s) => <Cell key={s.id} sponsor={s} />)}
+            // Copias de la vuelta: fuera del árbol de accesibilidad y del Tab, pero clicables.
+            <ul key={i} className="spn__list" aria-hidden="true">
+              {sponsors.map((s) => <Cell key={s.id} sponsor={s} copy />)}
             </ul>
           ))}
         </div>
@@ -63,7 +66,7 @@ export function SponsorsStrip({ sponsors }: { sponsors: Sponsor[] }) {
   );
 }
 
-function Cell({ sponsor: s }: { sponsor: Sponsor }) {
+function Cell({ sponsor: s, copy }: { sponsor: Sponsor; copy?: boolean }) {
   // Con logo: si el nombre se ve escrito debajo, el logo es decorativo (el enlace ya se llama como el sponsor); si no, el logo
   // habla. Sin logo: el nombre se muestra como marca escrita.
   const body = s.src ? (
@@ -77,7 +80,7 @@ function Cell({ sponsor: s }: { sponsor: Sponsor }) {
   ) : <span className="spn__word">{s.label ?? s.alt}</span>;
   return (
     <li className="spn__item">
-      {s.url ? <ExternalLink href={s.url} className="spn__cell spn__cell--link">{body}</ExternalLink> : <div className="spn__cell">{body}</div>}
+      {s.url ? <ExternalLink href={s.url} className="spn__cell spn__cell--link" tabIndex={copy ? -1 : undefined}>{body}</ExternalLink> : <div className="spn__cell">{body}</div>}
     </li>
   );
 }

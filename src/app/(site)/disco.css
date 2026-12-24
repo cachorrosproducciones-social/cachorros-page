@@ -225,6 +225,12 @@
 
 /* ---------- Nos acompañan (sponsors): rótulos en la voz condensada de los créditos ---------- */
 .shell :is(.lp-sponsors__kicker,.spn__name){font-stretch:var(--wd-label)}
+/* La banda va sobre cartulina para cortar entre «La próxima noche» y la agenda; la tira de logos sigue oscura.
+   Sin más fechas en agenda queda pegada a «Cómo sacar tu entrada», también blanca: un filete de tinta las separa. */
+.shell .lp-sponsors{background:var(--paper);color:var(--ink);border-top:0}
+.shell .lp-sponsors__kicker{color:color-mix(in srgb,var(--ink) 72%,var(--paper))}
+.shell .lp-sponsors + .invert{border-top:2px solid var(--ink)}
+.shell .lp-sponsors + #proximas{padding-block-start:clamp(3rem,6vw,5rem)}
 
 /* Navegación pública: la misma estructura en la cabecera y la hoja móvil. */
 .shell .appbar .nav-desk { display: none; gap: clamp(.7rem, 1.55vw, 1.75rem); white-space: nowrap; }
@@ -261,6 +267,19 @@
   @media (prefers-reduced-motion: no-preference) {
     .shell .appbar { transition: opacity 180ms var(--ease); }
   }
+}
+/* Portada en vertical: el logo va arriba y deja libre el centro del video; frase y botón quedan abajo. */
+@media (max-width: 1279px) and (orientation: portrait) {
+  .shell .lp-video { padding-block-start: clamp(1.5rem, 5svh, 3.5rem); }
+  .shell .lp-video .lp-hero__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-block: 0;
+    padding-block-end: clamp(3rem, 30svh - 7rem, 14rem);
+  }
+  .shell .lp-video__brand { margin-block-end: auto; padding-block-end: 1.5rem; }
 }
 .audience-header { margin-block-end: clamp(1.25rem, 4vw, 2.5rem); }
 .shell .foot__rows .social a.social__follow { display: inline-flex; width: auto; gap: .5rem; padding-inline: .75rem; }

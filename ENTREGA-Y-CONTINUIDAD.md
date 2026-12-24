@@ -901,3 +901,34 @@ Pedido del propietario: probar el flujo con la cuenta real de administración y 
 - **No se cambió** la validación de cada pantalla (`getUser()`): conserva el corte inmediato de una sesión revocada. Pendientes y decisiones del propietario en el informe (cargador de marca, precarga de fuente en el panel por `not-found.tsx`, índices).
 - Verificado en local (Docker): ingreso y navegación del panel con una cuenta temporal (borrada), 130 unitarias, `tsc` y `eslint` sin errores. Sin e2e.
 - **Resultado en producción (2026-12-22, tras el despliegue `412fc1b`):** región `pdx1` confirmada por `x-vercel-id`; contenido tras un clic en el panel de ~2,3 s a ~0,76 s (mediana) y primer cambio visible en 1–2 ms; `/admin` primer pintado 2,84 s → 0,82 s, `/admin/puerta` 1,71 → 0,76 s, `/cuenta` 2,06 → 0,95 s. Tabla completa en `docs/AUDITORIA-PRODUCCION-2026-12-22.md`. Producción tiene las 37 migraciones.
+
+### Registro 2026-12-23 · Logo de la portada más arriba en celular
+
+- **Pedido del cliente:** en el celular el logo tapaba las imágenes del video y sobraba espacio arriba.
+- **Cambio:** solo CSS en `src/app/(site)/disco.css`, para pantallas en vertical de hasta 1279 px: huella y nombre suben al borde superior (mismo tamaño); frase y botón quedan casi donde estaban. Escritorio y horizontal sin cambios. Se mantiene el velo del video.
+- **Verificado:** capturas antes y después en Chromium (320×568 a 820×1180, escritorio y horizontal) contra el contenedor local; WebKit con las mismas medidas; logo legible en 8 cuadros del video; la cabecera sigue apareciendo al desplazar. `lint` (solo el aviso previo de `proof-panel.tsx`), `typecheck`, 130 unitarias, build y `npm run contrast:photos` (titular cumple) pasan. E2E en Chromium y WebKit celular: pasan loader, menú móvil y smoke de `/`; `responsive` de `/` y el zoom al 200 % fallan, y el único hallazgo es la tira de sponsors ya conocida (`spn__viewport`).
+- **Sin probar** en un celular físico. **Sin desplegar.**
+
+### Registro 2026-12-23 (2) · La foto del evento se ve completa
+
+- **Pedido del propietario:** las imágenes de los eventos no se deben cortar en ningún dispositivo.
+- **Causa:** cajas de proporción fija (4:3, 4:5, 16:9, 1:1) con `object-fit: cover`; además el sello de fecha y los velos tapaban texto del flyer. El archivo subido no se modifica.
+- **Cambio:** componente `src/components/event-photo.tsx` (`.flyer`) en la portada, la ficha y la compra; vista previa del panel sin recorte; flyers de la galería de reemplazo con `contain`. Se quitó `photoPosition`. La galería de Drive (mosaico) no cambió. Sin cambios en base ni servidor.
+- **Verificado:** portada, ficha, compra y panel con el flyer real y con imágenes 16:9, cuadrada y 1:4, de 320×568 a 1920×1080, en Chromium escritorio y WebKit celular: misma proporción que el archivo, sin recorte ni desborde. Prueba temporal, no quedó en el repositorio. `typecheck`, `lint` (solo el aviso previo) y 130 unitarias.
+- **Sin probar** en celular físico. **Sin desplegar.**
+
+### Registro 2026-12-23 (3) · Sponsors después del evento principal
+
+- **Pedido del propietario:** en la portada el orden es evento principal → «Nos acompañan» → «También en agenda» → resto. Antes los sponsors iban después de «Ustedes!».
+- **Cambio:** se movió `SponsorsBand` en `src/app/(site)/page.tsx`. **Sin desplegar.**
+
+### Registro 2026-12-23 (4) · «Nos acompañan» sobre fondo blanco
+
+- **Pedido del propietario:** próxima noche, sponsors y agenda se veían iguales (todo negro) y pasaban desapercibidos.
+- **Cambio:** solo CSS (`src/app/(site)/disco.css`): la banda de sponsors va sobre `--paper` con texto en tinta; la tira de logos sigue oscura. No se usó el acento como fondo (regla de `DESIGN.md`). **Sin desplegar.**
+
+### Registro 2026-12-23 (5) · El clic en un sponsor abre su enlace
+
+- **Pedido del propietario:** al clicar un sponsor debe abrirse en otra pestaña el enlace cargado en el panel.
+- **Causa:** las copias que arman la vuelta de la tira eran `inert`, que también bloquea el clic; solo respondía el logo original (en celular, casi nunca visible).
+- **Cambio:** `src/components/sponsors-strip.tsx`: copias sin `inert`, con `aria-hidden` y `tabIndex={-1}`; el clic ya no toma el foco (evita que la tira salte). Prueba `tests/e2e/sponsors.spec.ts` actualizada. **Sin desplegar.**

@@ -41,7 +41,7 @@ export default async function BuyPage({ params }: Props) {
     <div className="page">
       <p className="crumbs"><Link href={`/eventos/${e.slug}`}>← {e.title}</Link></p>
       <CheckoutFlow
-        event={{ title: e.title, when: eventLong(e.startsAt), place: [e.venue, e.city].join(", "), photo: e.photo, photoAlt: e.photoAlt, photoPosition: e.photoPosition }}
+        event={{ title: e.title, when: eventLong(e.startsAt), place: [e.venue, e.city].join(", "), photo: e.photo, photoAlt: e.photoAlt }}
         eventId={offer.eventId} batchId={offer.batchId} batchLabel={`${offer.typeName} · ${offer.batchName}`} unitCents={offer.priceCents} maxQty={offer.maxQty} available={offer.available}
       />
     </div>

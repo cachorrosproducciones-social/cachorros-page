@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventPhoto } from "@/components/event-photo";
 import { EventStatus } from "@/components/event-row";
 import { Icon } from "@/components/icons";
 import { LinkButton } from "@/components/ui";
@@ -38,9 +38,7 @@ export default async function EventPage({ params }: Props) {
       <div className="page cols-buy">
         <div className="stack-lg">
           <h1 className="display d-xl">{e.title}</h1>
-          <div className="cover" style={{ borderRadius: 24, position: "relative" }}>
-            {e.photo ? <Image src={e.photo} alt={e.photoAlt} fill priority unoptimized sizes="(min-width:900px) 60vw, 100vw" style={{ objectFit: "cover", objectPosition: e.photoPosition }} /> : <span className="iris" aria-hidden="true" />}
-          </div>
+          {e.photo ? <EventPhoto src={e.photo} alt={e.photoAlt} priority /> : <div className="cover" style={{ borderRadius: 24 }}><span className="iris" aria-hidden="true" /></div>}
           {e.summary ? <p className="lead">{e.summary}</p> : null}
           <dl className="facts" style={{ margin: 0 }}>
             <div><dt>Cuándo</dt><dd>{eventLong(e.startsAt)}</dd></div>

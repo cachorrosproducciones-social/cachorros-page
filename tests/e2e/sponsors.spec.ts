@@ -161,7 +161,7 @@ test("sponsors: logo o nombre (al menos uno), enlace opcional, y la tira de la p
 
   {
     const { p, close } = await publicHome(page);
-    const real = p.locator("section.lp-sponsors ul:not([inert])");
+    const real = p.locator("section.lp-sponsors ul:not([aria-hidden])");
     await expect(real.locator(".spn__word", { hasText: "E2E Bodega" })).toBeVisible();
     await expect(real.getByRole("link")).toHaveCount(1); // solo el de «Solo Nombre» tiene enlace
     await close();
@@ -199,8 +199,17 @@ test("sponsors: con muchos, la tira pasa en loop, se frena con el puntero y el t
     const sp = p.locator("section.lp-sponsors .spn");
     await expect(sp).toHaveAttribute("data-loop", "true");
     // la copia de la vuelta no existe para el teclado ni para el lector de pantalla
-    await expect(sp.locator("ul[aria-hidden=true][inert]").first()).toBeAttached();
-    await expect(sp.locator("ul:not([inert])")).toHaveCount(1);
+    await expect(sp.locator("ul[aria-hidden=true]").first()).toBeAttached();
+    await expect(sp.locator("ul:not([aria-hidden])")).toHaveCount(1);
+    await expect(sp.locator("ul[aria-hidden=true] a:not([tabindex='-1'])")).toHaveCount(0);
+    // las copias se pueden clicar: abren el enlace del sponsor en otra pestaña (se responde localmente, sin salir a internet)
+    await p.context().route(/\.example\.com/, (r) => r.fulfill({ contentType: "text/html", body: "ok" }));
+    const copy = sp.locator("ul[aria-hidden=true] a").first();
+    const popup = p.context().waitForEvent("page");
+    await copy.dispatchEvent("click");
+    const opened = await popup;
+    expect(opened.url()).toBe(await copy.getAttribute("href"));
+    await opened.close();
     await expect(p.locator("section.lp-sponsors").getByRole("link")).toHaveCount(11);
     // sin botón de pausa; se frena al pasar el puntero
     await expect(p.locator("section.lp-sponsors").getByRole("button")).toHaveCount(0);

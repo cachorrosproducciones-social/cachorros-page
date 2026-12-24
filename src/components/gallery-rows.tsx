@@ -35,7 +35,7 @@ export function GalleryRows({ items, label, sizes = "(min-width:900px) 30vw, 60v
                 {it.kind === "video" ? (
                   <GalleryVideo src={it.src} poster={it.poster} label={it.alt} />
                 ) : (
-                  <Image className="pin__media" src={it.src} alt={it.alt} fill unoptimized sizes={sizes} style={{ objectFit: "cover" }} />
+                  <Image className="pin__media" src={it.src} alt={it.alt} fill unoptimized sizes={sizes} style={{ objectFit: it.id.startsWith("cover-") ? "contain" : "cover" }} />
                 )}
                 <span className="pin__cap">
                   <span className="pin__n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>

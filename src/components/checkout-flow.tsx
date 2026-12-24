@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import * as m from "motion/react-m";
 import { MotionScope } from "./motion-provider";
 import { useRef, useState, useTransition } from "react";
 import { reserveAction } from "@/app/(site)/comprar/[slug]/actions";
 import { formatArs } from "@/lib/format";
+import { EventPhoto } from "./event-photo";
 import { Icon } from "./icons";
 import { Button, Status } from "./ui";
 
@@ -18,7 +18,7 @@ function newKey() {
 }
 
 type Props = {
-  event: { title: string; when: string; place: string; photo: string | null; photoAlt: string; photoPosition: string };
+  event: { title: string; when: string; place: string; photo: string | null; photoAlt: string };
   eventId: string; batchId: string; batchLabel: string; unitCents: number; maxQty: number; available: number;
 };
 
@@ -47,9 +47,7 @@ export function CheckoutFlow({ event, eventId, batchId, batchLabel, unitCents, m
       </header>
 
       <section className="checkout__event" aria-label="La fecha que estás comprando">
-        <div className="cover checkout__cover">
-          {event.photo ? <Image src={event.photo} alt={event.photoAlt} fill priority unoptimized sizes="(min-width:900px) 640px, 7rem" style={{ objectFit: "cover", objectPosition: event.photoPosition }} /> : <span className="iris" aria-hidden="true" />}
-        </div>
+        {event.photo ? <EventPhoto src={event.photo} alt={event.photoAlt} priority className="checkout__flyer" /> : <div className="cover checkout__cover"><span className="iris" aria-hidden="true" /></div>}
         <div className="checkout__info">
           <h2 className="checkout__name">{event.title}</h2>
           <dl className="facts">

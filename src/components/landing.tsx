@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getEventVenueAddress, type PublicEvent } from "@/lib/catalog";
 import type { GalleryItem } from "@/lib/gallery";
 import { countdownText, eventDay, eventLong, eventMonthShort, formatArs } from "@/lib/format";
+import { EventPhoto } from "./event-photo";
 import { EventCard, EventStatus } from "./event-row";
 import { ExternalLink } from "./external-link";
 import { GalleryRows } from "./gallery-rows";
@@ -55,13 +56,16 @@ export async function FeaturedEvent({ event: e }: { event: PublicEvent | null })
       </div>
       <div className="page feature">
         <Sr kind="zoom" className="feature__media">
-          <div className="feature__photo">
-            {e.photo ? <Image src={e.photo} alt={e.photoAlt} fill unoptimized sizes="(min-width:900px) 45vw, 100vw" style={{ objectFit: "cover", objectPosition: e.photoPosition }} /> : <span className="iris" aria-hidden="true" />}
-            <Sr kind="stamp" className="feature__stamp">
-              <span aria-hidden="true" className="feature__day">{eventDay(e.startsAt)}</span>
-              <span aria-hidden="true" className="feature__mon">{eventMonthShort(e.startsAt)}</span>
-            </Sr>
-          </div>
+          {/* Con foto, el flyer entero y sin nada encima (la fecha ya está en «Cuándo»); sin foto, fondo y sello */}
+          {e.photo ? <EventPhoto src={e.photo} alt={e.photoAlt} className="feature__flyer" /> : (
+            <div className="feature__photo">
+              <span className="iris" aria-hidden="true" />
+              <Sr kind="stamp" className="feature__stamp">
+                <span aria-hidden="true" className="feature__day">{eventDay(e.startsAt)}</span>
+                <span aria-hidden="true" className="feature__mon">{eventMonthShort(e.startsAt)}</span>
+              </Sr>
+            </div>
+          )}
         </Sr>
         <div className="feature__copy">
           <Words as="h2" id="t-feature" className="display d-l" text="La próxima noche" />

@@ -2,7 +2,7 @@
 
 > **Si llegás acá desde otro chat u otra IA: leé este archivo primero, entero.** Es una *foto* de cómo está el proyecto hoy. El *historial* (qué se hizo y cuándo) está en [`ENTREGA-Y-CONTINUIDAD.md`](ENTREGA-Y-CONTINUIDAD.md).
 >
-> **Última actualización:** 2026-12-22 · **Última verificación contra el código y las pruebas:** 2026-12-14 (sección 6).
+> **Última actualización:** 2026-12-23 · **Última verificación contra el código y las pruebas:** 2026-12-14 (sección 6).
 
 ## ⚠ Esta documentación está VIVA: actualizala a medida que trabajes
 
@@ -102,7 +102,7 @@ docker compose --env-file .env.docker up -d --build web
 
 **Sitio público, dirección visual «Funda de disco»** (2026-12-07): Archivo variable (`src/app/fonts.ts`) y `src/app/(site)/disco.css`, todo bajo `.shell`; el panel no cambia. Ver `DESIGN.md`.
 
-**Portada (landing):** video MP4 de hasta 4 MB y fotograma público en `hero-media`, editables desde Panel → Portada. Huella grande y fija, frase editable y botón «Tickets» troquelado con impulso breve, flecha animada y destello sutil con Motion para React, y enlace a la agenda. Sin video cargado (y en eventos sin foto) se muestra un fondo negro, gris y blanco tornasolado: el sitio no usa imágenes de ejemplo. El cierre usa `public/img-footer.webp`. Se conserva el contenido de las bandas inferiores.
+**Portada (landing):** video MP4 de hasta 4 MB y fotograma público en `hero-media`, editables desde Panel → Portada. Huella grande y fija, frase editable y botón «Tickets» troquelado con impulso breve, flecha animada y destello sutil con Motion para React, y enlace a la agenda. En celular y tablet en vertical el logo va arriba y la frase con el botón abajo, para despejar el video (2026-12-23, **sin desplegar**). La foto de cada evento se muestra entera, sin recortes ni elementos encima, en portada, ficha, compra y panel (2026-12-23, **sin desplegar**). Sin video cargado (y en eventos sin foto) se muestra un fondo negro, gris y blanco tornasolado: el sitio no usa imágenes de ejemplo. El cierre usa `public/img-footer.webp`. Se conserva el contenido de las bandas inferiores.
 
 **Panel:** un solo armazón (`StaffPage` + `Panel` + `Meter` + `DateTile`), un ancho por tarea, bloques con encabezado propio y filas de lista; ingreso del personal en una pantalla propia. Sin rótulos de «demostración». Detalle y razones: `DESIGN.md`.
 
